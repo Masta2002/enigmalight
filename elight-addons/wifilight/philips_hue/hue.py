@@ -53,6 +53,7 @@ COMMANDS_PER_SECOND = 10
 MINIMAL_SOFTWARE = 1948086000  # older bridges do not have the version 2 of the API
 
 STREAM_PORT = 2100
+STREAM_CHECK = 10  # seconds between two checks of the stream
 STREAM_CHANNELS = 20  # more do not fit into one message
 STREAM_CIPHER = b"PSK-AES128-GCM-SHA256"
 
@@ -598,6 +599,38 @@ class NormalOutput:
 		pass
 
 
+class StreamWatch(threading.Thread):
+	"""
+	Asks the bridge if the area is still active.
+
+	The stream only goes to the bridge. Without this nobody notices that the bridge had no power or was restarted.
+	"""
+
+	def __init__(self, bridge, area):
+		threading.Thread.__init__(self, daemon=True)
+		self.bridge = Bridge(bridge.address, bridge.key, bridge.fingerprint, bridge.port)  # a connection only for this thread
+		self.path = "entertainment_configuration/" + area
+		self.stopped = threading.Event()
+		self.error = None
+
+	def run(self):
+		failed = 0
+		while not self.stopped.wait(2 if failed else STREAM_CHECK):
+			try:
+				if any(x.get("status") == "inactive" for x in self.bridge.resource("GET", self.path)):
+					self.error = "The bridge has ended the stream"
+					break
+				failed = 0
+			except HueError as err:
+				if getattr(err, "status", None) is not None:
+					continue  # it answers, that is enough
+				failed += 1
+				if failed == 2:
+					self.error = str(err)
+					break
+		self.bridge.close()
+
+
 class StreamOutput:
 
 	def __init__(self, bridge, area, channels, clientkey):
@@ -606,6 +639,7 @@ class StreamOutput:
 		self.channels = channels
 		self.clientkey = clientkey
 		self.stream = None
+		self.watch = None
 
 	def start(self):
 		identity = self.bridge.getApplicationId() or self.bridge.key
@@ -621,10 +655,14 @@ class StreamOutput:
 				raise
 			log("%s, second try" % err)
 			self.stream = DtlsStream(self.bridge.address, self.bridge.key, self.clientkey)
+		self.watch = StreamWatch(self.bridge, self.area)
+		self.watch.start()
 
 	def run(self, source):
 		number = sequence = 0
 		while not source.closed:
+			if self.watch.error:
+				raise HueError(self.watch.error)
 			number, values = source.get(number)
 			if values:
 				colors = [[channel] + color for channel, color in zip(self.channels, values)]
@@ -632,6 +670,9 @@ class StreamOutput:
 				sequence += 1
 
 	def stop(self):
+		if self.watch is not None:
+			self.watch.stopped.set()
+			self.watch = None
 		if self.stream is not None:
 			self.stream.close()
 			self.stream = None
