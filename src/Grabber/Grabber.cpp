@@ -37,8 +37,6 @@
 
 using namespace std;
 
-volatile bool m_stop = false;
-
 CGrabber::CGrabber(CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient* g_client, volatile bool& stop, bool sync) : m_guiserver(g_guiserver), m_enigmalight(g_enigmalight), m_client(g_client), m_stop(stop), m_timer(&stop)
 {   
 
@@ -50,12 +48,15 @@ CGrabber::CGrabber(CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient
 	
 	stopLoop		= false;
 	m_3d_mode       = 1;        // Normal mode
+	m_hdr           = 0;		// Normal colors
 	m_delay         = 0;		// Video Delay	
 	m_blackbar_h	= false;	//
 	m_blackbar_v	= false;	//
 	m_vscan_depth	= 0;
 	m_hscan_depth	= 0;
 	m_blackbar_f	= 10;
+	m_picdump		= false;
+	m_manadjust		= false;
 }
 
 CGrabber::~CGrabber()
@@ -69,12 +70,6 @@ bool CGrabber::Setup()
     nrlights = m_enigmalight->GetNrLights();
     int channels = nrlights*3;
    
-	// set up for the timer
-	if (m_interval > 0.0)
-	{
-        m_timer.SetInterval(Round64(m_interval * 1000000.0));
-	}
-
 	// Clear errors
 	m_error.clear();
 
@@ -115,8 +110,8 @@ bool CGrabber::Run()
     	//
     	// Setup the frameGrabber
     	//
-    	if(!m_framegrabber->Setup())                           
-    		return false;
+    	m_framegrabber->Setup();
+    	m_enigmalight->m_delayed.clear(); // no pictures from the last time
     	
     	//
     	// Constructor for blackbardetection
@@ -131,9 +126,9 @@ bool CGrabber::Run()
     		//		    	
 			// Get a RGB Frame from decoder
 			//
-    		if(!m_framegrabber->grabFrame(m_frameImage, 2))
-    			if(!m_framegrabber->m_noVideo)
-    				continue;
+    		if(!m_framegrabber->grabFrame(m_frameImage) && !m_framegrabber->m_noVideo)
+    			continue;	// keep the last picture
+
     		//
     		// Check resolution on changes
     		//
@@ -158,8 +153,7 @@ bool CGrabber::Run()
            	//    
             // Add filters and send to leds.
             //
-            if (!SendRGB(1, NULL,m_cluster)) 
-	            PrintError(m_enigmalight->GetError());	            
+            SendRGB();
 
             //
     	    // Update fps and info for gui
@@ -183,12 +177,29 @@ bool CGrabber::Run()
     return true;
 }
 
-bool CGrabber::SendRGB(int sync, int* outputused, int cluster_leds = 1)
-{	
-	if (!m_enigmalight->SendRGB(sync, outputused, m_client, cluster_leds))
-   		return false;
-   	
-   	return true;
+void CGrabber::SendRGB()
+{
+	// Only possible with another daemon in the network, the main loop connects again
+	if (!m_enigmalight->SendRGB(1, NULL, m_client, m_cluster))
+	{
+		LogError("%s", m_enigmalight->GetError());
+		stopLoop = true;
+	}
+}
+
+void CGrabber::SetInterval(double interval)
+{
+	m_interval = Max(interval, 0.01);
+	m_timer.SetInterval(Round64(m_interval * 1000000.0));
+}
+
+void CGrabber::SetScanRange(int width, int height)
+{
+	m_enigmalight->SetScanRange(width, height);
+
+	// this also removed the depth of the blackbars
+	m_vscan_depth = 0;
+	m_hscan_depth = 0;
 }
 
 void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* blackbarDetector, Bounds m_bounds)
@@ -214,7 +225,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 			
 			//Set scanning depth vertical
 			if(m_vscan_depth != m_bounds.Y and blackbarDetector->m_blackCounter_h == m_blackbar_f){
-				m_enigmalight->SetVscanDepth(m_bounds.Y, m_frameImage->GetXres(), m_frameImage->GetYres());
+				m_enigmalight->SetVscanDepth(m_bounds.Y);
 				m_vscan_depth = m_bounds.Y;
 			}
 
@@ -227,7 +238,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 
 			//Restore default scanning depth
 			if(m_vscan_depth != 0 and blackbarDetector->m_blackCounter_h == 0){
-				m_enigmalight->SetVscanDepth(0, m_frameImage->GetXres(), m_frameImage->GetYres());;
+				m_enigmalight->SetVscanDepth(0);
 				m_vscan_depth = 0;
 			}
 		}
@@ -247,7 +258,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 				blackbarDetector->m_blackCounter_v = m_blackbar_f;
 
 			if(m_hscan_depth != m_bounds.X and blackbarDetector->m_blackCounter_v == m_blackbar_f){
-				m_enigmalight->SetHscanDepth(m_bounds.X, m_frameImage->GetXres(), m_frameImage->GetYres());
+				m_enigmalight->SetHscanDepth(m_bounds.X);
 				m_hscan_depth = m_bounds.X;
 			}
 		}
@@ -260,7 +271,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 
 			//Restore default scanning depth
 			if(m_hscan_depth != 0 and blackbarDetector->m_blackCounter_v == 0){
-				m_enigmalight->SetHscanDepth(0, m_frameImage->GetXres(), m_frameImage->GetYres());;
+				m_enigmalight->SetHscanDepth(0);
 				m_hscan_depth = 0;
 			}					
 		}
@@ -272,7 +283,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 	if(!m_blackbar_h) //horizontal lines, top and bottom
 	{
 		if(m_vscan_depth != 0){
-			m_enigmalight->SetVscanDepth(0, m_frameImage->GetXres(), m_frameImage->GetYres());;
+			m_enigmalight->SetVscanDepth(0);
 			m_vscan_depth = 0;
 			blackbarDetector->m_blackCounter_h =0;
 		}	
@@ -281,7 +292,7 @@ void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* black
 	if(!m_blackbar_v) //vertical lines left and right
 	{
 		if(m_hscan_depth != 0){
-			m_enigmalight->SetHscanDepth(0, m_frameImage->GetXres(), m_frameImage->GetYres());;
+			m_enigmalight->SetHscanDepth(0);
 			m_hscan_depth = 0;
 			blackbarDetector->m_blackCounter_v =0;
 		}

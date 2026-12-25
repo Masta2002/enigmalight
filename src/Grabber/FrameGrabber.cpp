@@ -24,8 +24,14 @@
 #include <iostream>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 // Util includes
 #include "Util/Inclstdint.h"
@@ -35,271 +41,199 @@
 #include "Util/Log.h"
 
 // Grabber includes
+#include "Grabber/BmpReader.h"
 #include "Grabber/FrameGrabber.h"
+#include "GuiServer/GuiServer.h"
 
 using namespace std;
 
-CStb m_stb;
+//a picture of this size is enough, one pixel is less than one percent of the TV
+#define GRABSIZE     128
+
+//how long the last picture is kept when grab fails or needs longer
+#define GRABTIMEOUT  5000000LL
 
 CFrameGrabber::CFrameGrabber(CGrabber* grabber) : m_grabber(grabber)
-{	
-	xres_tmp    = 0;
-	yres_tmp    = 0;
-	m_last_res_process  = 0.0;
+{
+	m_old_3d_mode = 0;
+	m_noVideo     = true;
+	m_errorGiven  = false;
+	m_stateBlank  = false;
+	m_lastframe   = 0;
 }
 
 CFrameGrabber::~CFrameGrabber() {}
 
-bool CFrameGrabber::Setup()
+void CFrameGrabber::Setup()
 {
-	try
-  	{
-		//Detect stb
-		if (!m_stb.DetectSTB()) { //If unknown then return.
-			LogError("STB Detection failed!");
-			return false; //Stop enigmalight
-		}
-		else
-		{      
-	        if(m_grabber->m_debug){
-	            Log("DBG -> settings: chr_luma_stride %x", m_stb.chr_luma_stride);
-	            Log("DBG -> settings: chr_luma_register_offset %x", m_stb.chr_luma_register_offset);
-	            Log("DBG -> settings: registeroffset %x", m_stb.registeroffset);
-	            Log("DBG -> settings: mem2memdma_register %x", m_stb.mem2memdma_register);
-	        }
-	        
-		if(m_grabber->m_3d_mode != 1)
-	    	Log("3D mode: %i",m_grabber->m_3d_mode);
-		if (m_grabber->m_debug) 
-			Log("Debug mode: enabled");
+	if(m_grabber->m_3d_mode != 1)
+		Log("3D mode: %i",m_grabber->m_3d_mode);
+	if (m_grabber->m_debug)
+		Log("Debug mode: enabled");
 
-		// Set some vars to default values
-		m_errorGiven = false;
-		m_fps=0;
-		}
-		//Set fps counters, updateInfo() uses them in every mode
-		fps_lastupdate		= GetTimeUs();
-		fps_framecount		= 0;
-		m_lastupdate		= GetTimeSec<long double>();
-		m_lastmeasurement	= m_lastupdate;
-		m_measurements 		= 0.0;
-		m_nrmeasurements 	= 0.0;
+	m_errorGiven = false;
+	m_fps        = 0;
 
-		return true; // All ok? then return true and start Run();
-  	}
-	catch (string &error)
-  	{
-    	PrintError(error);
-    	return false;
-  	}
+	//Set fps counters, updateInfo() uses them in every mode
+	m_lastupdate      = GetTimeSec<long double>();
+	m_lastmeasurement = m_lastupdate;
+	m_measurements    = 0.0;
+	m_nrmeasurements  = 0;
+	m_lastframe       = GetTimeUs();
 }
 
-#define PERROR(R, C, S) (R) = (C); if ((R) < 0) { perror((S)); exit(errno); }
-
-ssize_t readall(int fd, void *buf, ssize_t count) {
-	ssize_t nbytes, bytesleft = count;
-	char *p = (char *)buf;
-	while (bytesleft) {
-		PERROR(nbytes, read(fd, p, bytesleft), "read");
-		if (nbytes == 0) break; // EOF
-		bytesleft -= nbytes;
-		p += nbytes;
-	}
-	return count - bytesleft;
+bool CFrameGrabber::isStopped()
+{
+	return m_grabber->m_stop || m_grabber->stopLoop || m_grabber->m_guiserver.GetMode() != 2;
 }
 
-bool CFrameGrabber::grabFrame(CBitmap* bitmap, int skiplines)
+//starts grab and reads its output into m_buffer
+bool CFrameGrabber::runGrab()
 {
-	m_noVideo = true;
-	int xres_orig = 1920;
-	int yres_orig = 1080;
-	int skipres = yres_orig;
-	if(xres_orig > yres_orig)
-		skipres = xres_orig;
-	while(skipres/skiplines > 128){
-		skiplines *= 2;
+	int outpipe[2];
+	if (pipe2(outpipe, O_CLOEXEC) == -1)
+	{
+		LogError("pipe() %s", GetErrno().c_str());
+		return false;
 	}
-	if (yres_orig%2 == 1)
-		yres_orig--;
-	bitmap->SetYres(yres_orig/skiplines);
-	bitmap->SetXres(xres_orig/skiplines);
-	bitmap->SetYresOrig(yres_orig);
-	bitmap->SetXresOrig(xres_orig);
-	int r, outpipe[2], errpipe[2];
-	pid_t pid;
-	PERROR(r, pipe(outpipe), "pipe");
-	PERROR(r, pipe(errpipe), "pipe");
-	PERROR(pid, fork(), "fork");
-	if (pid == 0) {
-		//child
-		dup2 (outpipe[1], STDOUT_FILENO);
+
+	char size[16];
+	snprintf(size, sizeof(size), "%i", GRABSIZE);
+
+	pid_t pid = fork();
+	if (pid == -1)
+	{
+		LogError("fork() %s", GetErrno().c_str());
 		close(outpipe[0]);
 		close(outpipe[1]);
-		dup2 (errpipe[1], STDERR_FILENO);
-		close(errpipe[0]);
-		close(errpipe[1]);
-		PERROR(r, execl("/usr/bin/grab", "grab", "-v", "-s", (char *)0), "execl");
-	} else {
-		// parent
-		unsigned char buf[1920 * 1080 * 3 + 54];
-		readall(outpipe[0], buf, 1920 * 1080 * 3 + 54);
-		close(outpipe[1]);
-		close(errpipe[1]);
-		close(errpipe[0]);
-		close(outpipe[0]);
-		wait(NULL);
-		unsigned char *bmp = buf + 54; // skip bmp header
-		if (bitmap->m_data) {
-			free(bitmap->m_data);
-		}
-		int xres = bitmap->GetXres(), yres = bitmap->GetYres();
-		if (!(bitmap->m_data = (unsigned char *)malloc(xres * yres * 3))) {
-			Log("out of memory");
-			exit(EXIT_FAILURE);
-		}
-		for (int y = 0; y < yres; ++y) {
-			for (int x = 0; x < xres; ++x) {
-				int src_offset = 3 * (1920 * ((yres - 1 - y) * skiplines + skiplines / 2) + (x * skiplines + skiplines / 2));
-				int dst_offset = 3 * (xres * y + x);
-				bitmap->m_data[dst_offset]     = bmp[src_offset + 2];
-				bitmap->m_data[dst_offset + 1] = bmp[src_offset + 1];
-				bitmap->m_data[dst_offset + 2] = bmp[src_offset];
-			}
-		}
-		m_noVideo = false;
-		/*
-		int im = open("/tmp/s.dat", O_WRONLY | O_CREAT);
-		if (im < 0) {
-			perror("open");
-			exit(EXIT_FAILURE);
-		}
-		write(im, bitmap->m_data, xres * yres * 3);
-		close(im);
-		*/
+		return false;
 	}
-	return true;
+	if (pid == 0)
+	{
+		//child, only async-signal-safe functions are allowed here
+		int null = open("/dev/null", O_WRONLY);
+		if (null != -1)
+			dup2(null, STDERR_FILENO);
+		dup2(outpipe[1], STDOUT_FILENO);
+		execl("/usr/bin/grab", "grab", "-v", "-s", "-r", size, (char *)0);
+		_exit(127);
+	}
+
+	close(outpipe[1]);
+	m_buffer.clear();
+
+	int64_t end = GetTimeUs() + GRABTIMEOUT;
+	bool complete = false;
+	while (!isStopped() && GetTimeUs() < end)
+	{
+		struct pollfd fd = { outpipe[0], POLLIN, 0 };
+		int returnv = poll(&fd, 1, 200);
+		if (returnv == 0 || (returnv == -1 && errno == EINTR))
+			continue;
+		if (returnv == -1)
+			break;
+
+		unsigned char chunk[16384];
+		ssize_t nbytes = read(outpipe[0], chunk, sizeof(chunk));
+		if (nbytes == -1 && errno == EINTR)
+			continue;
+		if (nbytes <= 0)
+		{
+			complete = nbytes == 0;
+			break;
+		}
+		m_buffer.insert(m_buffer.end(), chunk, chunk + nbytes);
+	}
+	close(outpipe[0]);
+
+	if (!complete)
+		kill(pid, SIGKILL);
+	int status = 0;
+	while (waitpid(pid, &status, 0) == -1 && errno == EINTR);
+
+	return complete && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-void CFrameGrabber::getResolution(CBitmap* bitmap, int stride, long double now)
+//Returns false if there is no new picture. m_noVideo is only set if that lasts longer, so the lights don't flicker
+bool CFrameGrabber::grabFrame(CBitmap* bitmap)
 {
-    ///Check for resolution every 10 seconds or if xres/yres is not ok    
-    if (now - m_last_res_process >= 10.0 || m_last_res_process <= 0.0 || stride != xres_tmp || yres_tmp <= 0 || xres_tmp <= 0){
-        m_last_res_process = now;
-        
-	    // get resolutions from the proc filesystem and save it to tmpvar
-	    yres_tmp = 1080; //hexFromFile("/proc/stb/vmpeg/0/yres");
-	    xres_tmp = 1920; //hexFromFile("/proc/stb/vmpeg/0/xres");
-    }
-    
-    // Save orginal resolution
-    bitmap->SetXresOrig(xres_tmp);
-    bitmap->SetYresOrig(yres_tmp);
+	int xres, yres;
+	if (runGrab() && ReadBmp(m_buffer.empty() ? NULL : &m_buffer[0], m_buffer.size(), GRABSIZE, m_rgb, xres, yres))
+	{
+		if (bitmap->GetXres() != xres || bitmap->GetYres() != yres)
+			bitmap->SetData((unsigned char*)malloc(xres * yres * 4), xres, yres);
+		m_hdrcolor.SetMode(m_grabber->m_hdr);
+		m_hdrcolor.Convert(&m_rgb[0], (size_t)xres * yres);
+		memcpy(bitmap->m_data, &m_rgb[0], m_rgb.size());
+		m_lastframe = GetTimeUs();
+		m_noVideo   = false;
+		return true;
+	}
+
+	if (!isStopped())
+	{
+		if (!m_errorGiven)
+			LogError("grab: no picture (%zu bytes)", m_buffer.size());
+		m_errorGiven = true;
+		USleep(200000LL, &m_grabber->m_stop);
+	}
+	m_noVideo = GetTimeUs() - m_lastframe > GRABTIMEOUT;
+	return false;
 }
 
 void CFrameGrabber::sendBlank(CBitmap* bitmap)
 {
-	int xres = bitmap->GetXres();
-	int yres = bitmap->GetYres();
+	m_stateBlank = true;
 
-    // Set black
-    m_stateBlank = true;
+	//a small black picture, the scan range is set again with the next real one
+	int xres = 16, yres = 9;
+	bitmap->SetData((unsigned char*)malloc(xres * yres * 4), xres, yres);
+	bitmap->SetXresOld(0);
+	bitmap->SetYresOld(0);
+	m_grabber->SetScanRange(xres, yres);
 
-    // Set new bitmap size
-    bitmap->SetData((unsigned char*)malloc(xres*yres*4), xres, yres);
-    
-    m_grabber->m_enigmalight->ProcessImage(&bitmap->m_data[0], xres, yres, m_grabber->m_delay);  //send bitmap, there it will filter al the values  
-    if (!m_grabber->SendRGB(1, NULL,m_grabber->m_cluster))
-        PrintError(m_grabber->m_enigmalight->GetError());
-    
-    yres_tmp=xres_tmp=0;
-    
-    if(m_grabber->m_debug)
-        Log("Nothing to grab, Lights off");
-        
+	m_grabber->m_enigmalight->ProcessImage(&bitmap->m_data[0], xres, yres, 0);
+	m_grabber->SendRGB();
+
+	Log("Nothing to grab, Lights off");
 }
 
+//Returns true if there is no video
 bool CFrameGrabber::CheckRes(CBitmap* bitmap)
-{	
-	// Scaled resolution
+{
+	if (m_noVideo)
+	{
+		if (!m_stateBlank)
+			sendBlank(bitmap);
+		return true;
+	}
+	m_stateBlank = false;
+	m_errorGiven = false;
+
 	int xres = bitmap->GetXres();
 	int yres = bitmap->GetYres();
+	if (m_old_3d_mode != m_grabber->m_3d_mode || bitmap->GetXresOld() != xres || bitmap->GetYresOld() != yres)
+	{
+		bitmap->SetXresOld(xres);
+		bitmap->SetYresOld(yres);
+		m_old_3d_mode = m_grabber->m_3d_mode;
 
-	// Old saved resolution
-	int yres_old = bitmap->GetYresOld();
-	int xres_old = bitmap->GetXresOld();
-	
-	// Orginal resolution
-	int xres_orig = bitmap->GetXresOrig();
-	int yres_orig = bitmap->GetYresOrig();
+		const char* mode = "";
+		if (m_old_3d_mode == 2)
+		{
+			yres /= 2;
+			mode = ", 3D Mode: TAB";
+		}
+		else if (m_old_3d_mode == 3)
+		{
+			xres /= 2;
+			mode = ", 3D Mode: SBS";
+		}
+		m_grabber->SetScanRange(xres, yres);
+		Log("Set Scanrange to %dx%d%s", xres, yres, mode);
+	}
 
-	if  (m_old_3d_mode != m_grabber->m_3d_mode || (yres_old != yres) || (xres_old != xres) 
-    	|| yres <= 1 || yres >= yres_orig/2 || xres <= 1 || xres >= xres_orig/2) 
-    {  
-        m_noVideo = true;
-        if(m_old_3d_mode != m_grabber->m_3d_mode || (xres > 2 && yres > 2))
-        {   
-            bitmap->SetYresOld(yres); bitmap->SetXresOld(xres);
-
-            if(xres != xres_orig && yres != yres_orig && yres_orig > 0 && xres_orig > 0)
-    		{
-    			//
-    			// Set new scanrange
-    			//
-			    if(m_grabber->m_3d_mode == 1)
-			    {
-			        m_grabber->m_enigmalight->SetScanRange(xres, yres); //normal
-			        Log("Set Scanrange to %dx%d (Source %dx%d)",xres,yres,xres_orig,yres_orig);
-			    }
-			    else if(m_grabber->m_3d_mode == 2)
-			    {
-			        m_grabber->m_enigmalight->SetScanRange(xres, yres/2); //topandbottom
-			        Log("Set Scanrange to %dx%d (Source %dx%d)",xres,yres/2,xres_orig,yres_orig/2);
-			        Log("3D Mode: TAB");        
-			    }
-			    else if(m_grabber->m_3d_mode == 3)
-			    {
-			        m_grabber->m_enigmalight->SetScanRange(xres/2, yres); //sidebyside
-			        Log("Set Scanrange to %dx%d (Source %dx%d)",xres/2,yres,xres_orig/2,yres_orig);
-			        Log("3D Mode: SBS");
-			    }    
-    
-
-    			//Saves the 3dmode to check every loop for changes
-    			m_old_3d_mode = m_grabber->m_3d_mode;
-    			
-	            // Remove old bitmap and malloc a newone
-	        	bitmap->SetData((unsigned char*)malloc(bitmap->GetXres()*bitmap->GetYres()*4), xres, yres);
-	     	}       
-        }
-    }
-
-    //
-    // If there is no video or xres,yres are 1 or lower then send blankFrame
-    //
-    if(m_noVideo || yres <= 1 || xres <= 1){
-        
-        //If set_black is false then send once black to lights
-        if(!m_stateBlank)
-        {
-        	sendBlank(bitmap);
-        }
-        
-        #define SLEEPTIME 100000
-		
-		USleep(SLEEPTIME, &m_noVideo);
-
-        return true; // Video is blank
-    }
-    else{
-      
-        // Set state m_noVideo to false
-        m_stateBlank = false;
-
-        // Set to false so we can receive new errors.
-        m_errorGiven = false; 		    	
-    }
-
-    return false; // Video is not blank
+	return false;
 }
 
 void CFrameGrabber::updateInfo(CBitmap* bitmap, CGuiServer& g_guiserver)
@@ -319,15 +253,11 @@ void CFrameGrabber::updateInfo(CBitmap* bitmap, CGuiServer& g_guiserver)
 		m_measurements = 0.0;
 		m_nrmeasurements = 0;
 
-		g_guiserver.SetInfo(m_fps,bitmap->GetXres(),bitmap->GetYres(),bitmap->GetXresOrig(),bitmap->GetYresOrig());
+		g_guiserver.SetInfo(m_fps,bitmap->GetXres(),bitmap->GetYres());
 		
 		if(m_grabber->m_debug)
 		{
-		    if(!m_noVideo){
-		         Log("DBG -> gFPS:%2.1Lf | Res:%dx%d (%dx%d)",m_fps,bitmap->GetXres(),bitmap->GetYres(),bitmap->GetXresOrig(),bitmap->GetYresOrig());
-		    }else{
-		         Log("DBG -> gFPS:%2.1Lf | No video input...",m_fps);
-		    }
+		    Log("DBG -> gFPS:%2.1Lf | Res:%dx%d",m_fps,bitmap->GetXres(),bitmap->GetYres());
 		}
 	}
 }

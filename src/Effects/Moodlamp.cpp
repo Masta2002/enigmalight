@@ -58,8 +58,7 @@ bool CMoodlamp::Run()
 
 	        m_enigmalight->AddPixel( -1, rgb);
 
-	        if (!m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1))
-	            PrintError(m_enigmalight->GetError());
+	        m_effect->SendRGB();
 	        
 	        usleep(100 * 1000);
 
@@ -69,7 +68,7 @@ bool CMoodlamp::Run()
         newRGB[2] = rand() % 0xFF;       
 
         actualBrightness = sqrt(newRGB[0] * newRGB[0] * 0.299 + newRGB[1] * newRGB[1] * 0.578 + newRGB[2] * newRGB[2] * 0.114);
-        factor = m_effect->m_guiserver.m_brightness / actualBrightness;
+        factor = m_effect->m_guiserver.m_brightness / Max(actualBrightness, 1.0f);
         newRGB[0] *= factor;
         newRGB[1] *= factor;
         newRGB[2] *= factor;	

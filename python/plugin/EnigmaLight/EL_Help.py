@@ -19,127 +19,34 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-#=================================
-#IMPORT
-#=================================
 from Components.ActionMap import ActionMap
-from Components.Label import Label
-from Components.config import config
-from Components.Pixmap import Pixmap
+from Components.ScrollLabel import ScrollLabel
 
-from Screens.Screen import Screen
-
-from .__common__ import EnigmaLight_log as log
 from . import _
-from .__init__ import _ # _ is translation
+from .EL_ScreenBase import EL_ScreenBase
 
-from threading import currentThread
-from .EL_ThreadHelper import callOnMainThread
-#===============================================================================
-#
-#===============================================================================
-class EL_Screen_Help(Screen):
-	_session = None
 
-	#===========================================================================
-	#
-	#===========================================================================
-	def __init__(self, session):
-		log("",self)
-		Screen.__init__(self, session)
+class EL_Screen_Help(EL_ScreenBase):
 
-		self._session = session
-		self.controller = None
-		self["content"] = Label()
-
-		self["statusbar"] = Pixmap()
-		self["txt_statusbar"] = Label()
-		self["txt_statusbar_info"] = Label()
-
-		self["setupActions"] = ActionMap(["SetupActions", "ColorActions"],
-		{
-			"cancel": self.keyCancel,
+	def __init__(self, session, controller):
+		EL_ScreenBase.__init__(self, session, controller)
+		questions = (
+			(_("How do I start?"), _("Open the Config Editor, choose your device and the number of LEDs and press the yellow key to test the colors.")),
+			(_("How do I use WLED?"), _("In the network: device type WLED and OK on \"Search WLED\". On a USB port: device type Adalight/Momo with rate 115200.")),
+			(_("How do I use Philips Hue?"), _("Device type Philips Hue, press OK on \"Connect the bridge\" and then the button on the bridge. Give every lamp its place, or create an entertainment area in the Hue app for fast lights.")),
+			(_("How do I use LIFX, Yeelight, Govee or Nanoleaf?"), _("Choose this device type and press OK on \"Search the lamps\". Then give every lamp its place. Yeelight and Govee need LAN Control in their app.")),
+			(_("Are HDR videos possible?"), _("Yes, the format is detected and the colors are corrected automatically. For streams from the internet choose it in the settings.")),
+			(_("Can I use my boblight.conf?"), _("Yes, copy it to /etc/enigmalight.conf.")),
+			(_("Can I use one key of the remote control?"), _("Yes, put an entry of EnigmaLight on a key in the hotkey settings: on/off, next profile or dynamic/moodlamp.")),
+			(_("The lights hang, what can I do?"), _("Press 0 in the main menu, this stops EnigmaLight.")),
+		)
+		self["content"] = ScrollLabel("\n\n".join("%s\n%s" % x for x in questions))
+		self["setupActions"] = ActionMap(["OkCancelActions", "NavigationActions"], {
+			"cancel": self.close,
+			"ok": self.close,
+			"up": self["content"].pageUp,
+			"down": self["content"].pageDown,
+			"left": self["content"].pageUp,
+			"right": self["content"].pageDown
 		}, -2)
-
-		self.onLayoutFinish.append(self.finishLayout)
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def finishLayout(self):
-		log("",self)
 		self.setTitle(_("Help"))
-
-		self["content"].setText(self.getContentText())
-
-		if not config.plugins.enigmalight.showstatusbar.getValue():
-			self["statusbar"].hide()
-			self["txt_statusbar"].hide()
-			self["txt_statusbar_info"].hide()
-		else:
-			self["statusbar"].show()
-			self["txt_statusbar"].show()
-			self["txt_statusbar_info"].show()
-
-	#==========================================================================
-	# Functions for use from others thread
-	#==========================================================================
-	def handleFromThread(self,func,*args):
-		if args:
-			callOnMainThread(func,args[0])
-		else:
-			callOnMainThread(func)
-
-
-	def setStatusBarInfo(self,text):
-		self["txt_statusbar_info"].setText(text)
-
-	def setStatusBarTxt(self,text):
-		self["txt_statusbar"].setText(text)
-
-	def showStatusBar(self,value):
-		if value:
-			self["statusbar"].hide()
-			self["txt_statusbar_info"].hide()
-			self["txt_statusbar"].hide()
-		else:
-			self["statusbar"].show()
-			self["txt_statusbar_info"].show()
-			self["txt_statusbar"].show()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def setController(self, controller):
-		self.controller = controller
-		self.controller.setSession(self.session)
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyCancel(self):
-		log("",self)
-		self.close()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def getContentText(self):
-		log("",self)
-		content = ""
-		content += "Q: I get only white color when i run EnigmaLight ?\n"
-		content += "A: Try another version in settings, i gues a version with FPU.\n\n"
-
-		content += "Q: Can i use the boblight.conf ?\n"
-		content += "A: Yes you can use this, rename that file to enigmalight.conf.\n\n"
-
-		content += "Q: Can i use the multiquickbutton plugin ? \n"
-		content += "A: Yes for start and stop the lights\n\n"
-
-		content += "Q: Enigmalight is freezed, what can i do ?\n"
-		content += "A: In MainMenu press 0 to forcekill enigmalight.\n\n"
-
-		content += "Q: How to get support ? \n"
-		content += "A: Contact me over email info@enigmalight.net.\n\n"
-
-		return content

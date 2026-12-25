@@ -19,429 +19,182 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-from . import _
-import _thread, os
-from enigma import eListboxPythonMultiContent, gFont, RT_HALIGN_LEFT, RT_VALIGN_CENTER
-
-from threading import Thread, Timer
-
 from Components.ActionMap import ActionMap
-from Components.ConfigList import ConfigListScreen
-from Components.MenuList import MenuList
-from Components.Sources.StaticText import StaticText
-from Components.config import config, getConfigListEntry
+from Components.config import config
 from Components.Label import Label
 from Components.Pixmap import Pixmap
-from Components.AVSwitch import AVSwitch
 
-from Screens.Screen import Screen
-from Screens.HelpMenu import HelpableScreen
+from . import _, PLUGIN_PATH
+from .__common__ import logException, setClosest, showMessage
+from .EL_Profiles import PROFILE, readProfile, writeProfile
+from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
 
-from .__common__ import EnigmaLight_log as log, showMessage, Clamp, getAspect
-from .__init__ import getCrashFilePath, getVersion, _ # _ is translation
+ALPHA = "/proc/stb/video/alpha"
 
-from .EL_PathSelector import EL_Screen_PathSelector
 
-from threading import currentThread
-from .EL_ThreadHelper import callOnMainThread
+def writeProc(filename, value):
+	try:
+		with open(filename, "w") as handle:
+			handle.write(value)
+	except OSError as err:
+		print("[EnigmaLight] can't write %s: %s" % (filename, err))
 
-#===============================================================================
-#
-#===============================================================================
-class EL_Screen_Tuning(Screen, ConfigListScreen, HelpableScreen):
 
-	_hasChanged = False
-	_session = None
-	skins = None
+class EL_Screen_Tuning(EL_ConfigScreenBase):
 
-	def __init__(self, session):
-		Screen.__init__(self, session)
-		HelpableScreen.__init__(self)
-		self.cfglist = []
-		ConfigListScreen.__init__(self, self.cfglist, session, on_change = self._changed)
-		self._session = session
-		self._hasChanged = False
-		self.version = getVersion()
-		self.controller = None
-		self.selected = None
-		self.sampleUse = False
-		self.aspect = getAspect()
-		self.old_service = self.session.nav.getCurrentlyPlayingServiceReference()
-		self["txt_green"] = Label()
+	def __init__(self, session, controller):
+		EL_ConfigScreenBase.__init__(self, session, controller)
+		settings = config.plugins.enigmalight
+		self.sliders = (settings.adjustr, settings.adjustg, settings.adjustb)
+		self.profileElements = [getattr(settings, name) for name in PROFILE]
+		self.profile = settings.presets.value
+		self.profiles = {}  # changed ones, name: values. They are written with the other settings
+		self.oldService = None
+		self.sampleShown = False
+		self["txt_green"] = Label(_("Save"))
 		self["btn_green"] = Pixmap()
-		self["statusbar"] = Pixmap()
-		self["txt_arrows"] = Label()
-		self["txt_statusbar"] = Label()
-		self["txt_statusbar_info"] = Label()
-		self["version"] = StaticText()
-		self["txt_green"].setText(_("Save"))
-		self["txt_arrows"].setText(_("Use < > to jump with 10 in slider"))
-		self["version"].text = self.version
-		# Disable OSD Transparency
-		try:
-			self.can_osd_alpha = open("/proc/stb/video/alpha", "r") and True or False
-		except:
-			self.can_osd_alpha = False
-		if config.plugins.enigmalight.sampleBackground.getValue() == True:
-			self.showBackground()
-
-		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"],
-		{
+		self["txt_arrows"] = Label(_("Use < > to jump with 10 in slider"))
+		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"], {
 			"green": self.keySave,
-			"cancel": self.exitTuning,
-			"ok": self.ok,
-			"left": self.keyLeft,
-			"right": self.keyRight,
-			"bouquet_up":	self.keyBouquetUp,
-			"bouquet_down":	self.keyBouquetDown,
-			"jumpNextMark":	self.keyNext,
-			"jumpPreviousMark": self.keyPrev,
+			"cancel": self.keyCancel,
+			"ok": self.passKey,
+			"bouquet_up": self.keyBouquetUp,
+			"bouquet_down": self.keyBouquetDown,
+			"jumpNextMark": self.keyNext,
+			"jumpPreviousMark": self.keyPrev
 		}, -2)
-
-		self.createSetup()
-
-		log("",self,"Finisch layout..")
-
-		#self["config"].onSelectionChanged.append(self.updateHelp)
-		self.onLayoutFinish.append(self.finishLayout)
-	#===========================================================================
-	#
-	#===========================================================================
-	def setController(self, controller):
-		self.controller = controller
-		self.controller.setSession(self.session)
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def finishLayout(self):
 		self.setTitle(_("Tuning"))
+		self.refreshList()
+		self.onClose.append(self.hideSample)
+		self.onClose.append(self.endTuning)
+		self.controller.setTuning(True)
+		if settings.sampleBackground.value:
+			self.showSample()
 
-		if config.plugins.enigmalight.showstatusbar.getValue():
-			if config.plugins.enigmalight.showstatusbar_tuning.getValue():
-				self["statusbar"].hide()
-				self["txt_statusbar"].hide()
-				self["txt_statusbar_info"].hide()
+	def isStatusBarVisible(self):
+		return config.plugins.enigmalight.showstatusbar.value and not config.plugins.enigmalight.showstatusbar_tuning.value
+
+	def getEntries(self):
+		settings = config.plugins.enigmalight
+		separator = "_" * 120
+		entries = [
+			section(_("[ Color Tuning ]") + separator),
+			entry(_("- Profile:"), settings.presets, _("Profile: \nCreate your own profiles.")),
+			entry(_("- Led speed:"), settings.speed),
+			entry(_("- Auto speed:"), settings.autospeed),
+			entry(_("- Brightness:"), settings.value),
+			entry(_("- Minimal Brightness:"), settings.valuemin, _(" Min 0.00 | Max 1.00 | Default 0.00")),
+			entry(_("- Maximal Brightness:"), settings.valuemax, _(" Min 0.00 | Max 1.00 | Default 1.00")),
+			entry(_("- Saturation 0-20:"), settings.saturation),
+			entry(_("- Minimal Saturation 0.00-1.00:"), settings.saturationmin),
+			entry(_("- Maximal Saturation 0.00-1.00:"), settings.saturationmax),
+			entry(_("- Gamma correction 1-10:"), settings.gamma, _("Gamma correction:\n Set this to 2.2 for default, since this is a default value for movies.")),
+			entry(_("- Threshold:"), settings.threshold, _("Threshold:\nFilter/Remove the almost dark pixels, 15 is a nice value.")),
+			section(_("[ Color Adjustment, only local ]") + separator),
+			entry(_("- Use ColorAdjust Settings:"), settings.use_live_adjust)
+		]
+		if settings.use_live_adjust.value == "true":
+			entries += [
+				entry(_("- Adjust RED\t%s") % settings.adjustr.value, settings.adjustr),
+				entry(_("- Adjust GREEN\t%s") % settings.adjustg.value, settings.adjustg),
+				entry(_("- Adjust BLUE\t%s") % settings.adjustb.value, settings.adjustb)
+			]
+		entries.append(entry(_("- Show sample pictures:"), settings.sampleBackground))
+		if settings.sampleBackground.value:
+			entries.append(entry(_("- Sample picture:"), settings.sampleBackground_mvi))
+		entries += [
+			section(_("[ Blackbar detection]") + separator),
+			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
+			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),
+			entry(_("- Delay before remove:"), settings.blackbar_f, _("Count from 0 to the given number,\nif the black bars are still there then remove them."))
+		]
+		return entries
+
+	def valueChanged(self):
+		settings = config.plugins.enigmalight
+		selected = self.getSelected()
+		if selected is settings.presets:
+			self.loadProfile()
+		elif any(selected is x for x in self.profileElements):
+			self.profiles[self.profile] = self.getProfileValues()
+		elif selected is settings.sampleBackground or selected is settings.sampleBackground_mvi:
+			if settings.sampleBackground.value:
+				self.showSample()
 			else:
-				self["statusbar"].show()
-				self["txt_statusbar"].show()
-				self["txt_statusbar_info"].show()
+				self.hideSample()
+		EL_ConfigScreenBase.valueChanged(self)
 
-	#==========================================================================
-	# Functions for use from others thread
-	#==========================================================================
-	def handleFromThread(self,func,*args):
-		if args:
-			callOnMainThread(func,args[0])
-		else:
-			callOnMainThread(func)
+	#===============================================================================
+	# Profiles
+	#===============================================================================
+	def getProfileValues(self):
+		return [x.value for x in self.profileElements]
 
-	def printWithThread(self,res):
-		print("%s :: {%s}" %(res, currentThread().getName()))
-
-	def setStatusBarInfo(self,text):
-		#self.printWithThread("setStatusBarInfo())")
-		self["txt_statusbar_info"].setText(text)
-
-	def setStatusBarTxt(self,text):
-		#self.printWithThread("setStatusBarTxt()")
-		self["txt_statusbar"].setText(text)
-
-	def showStatusBar(self,value):
-		if value:
-			self["statusbar"].hide()
-			self["txt_statusbar_info"].hide()
-			self["txt_statusbar"].hide()
-		else:
-			self["statusbar"].show()
-			self["txt_statusbar_info"].show()
-			self["txt_statusbar"].show()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def createSetup(self):
-		separator = "".ljust(120,"_")
-
-		self.cfglist = []
-
-		# COLOR SETTINGS
-		self.cfglist.append(getConfigListEntry(_("[ Color Tuning ]") + separator, config.plugins.enigmalight.about, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Profile:'), config.plugins.enigmalight.presets, _("Profile: \nCreate your own profiles.")))
-		#self.cfglist.append(getConfigListEntry(_('- Smoothing:'),config.plugins.enigmalight.interpolation, _("Smoothing: \nThis option will make the image smoother.")))
-		self.cfglist.append(getConfigListEntry(_('- Led speed:'), config.plugins.enigmalight.speed,_("Led speed/fade​​: \nGeneral setting for the led-speed how fast is changing the colour. 40 is a nice setting.")))
-		self.cfglist.append(getConfigListEntry(_('- Auto speed:'),config.plugins.enigmalight.autospeed, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Brightness:'),config.plugins.enigmalight.value, _("Brightness:\nThis is a nice option, especially even more important than the saturation setting. Why? Simply because there are colours like brown, turquoise, purple and eggplant that only exist with the clarity they have. Huh! Well, for example, a dark brown orange and dark turquoise aqua. So if you set the brightness to 2.0 then multiply the brightness of the colour you see with 2.0 (I think) and therefore can not show brown Ambilight. A nice value is 1.0 otherwise it quickly distorts the colours.")))
-		self.cfglist.append(getConfigListEntry(_('- Minimal Brightness:'),config.plugins.enigmalight.valuemin, _(" Min 0.00 | Max 1.00 | Default 0.00")))
-		self.cfglist.append(getConfigListEntry(_('- Maximal Brightness:'),config.plugins.enigmalight.valuemax, _(" Min 0.00 | Max 1.00 | Default 1.00")))
-		self.cfglist.append(getConfigListEntry(_('- Saturation 0-20:'),config.plugins.enigmalight.saturation, _(" Saturation:\nSimply a strengthening of the average colour planes. The best option is between 1:00 and 1:20. This is because you are going to reinforce colours and this is so unnatural. \nExample:\n many films have a colour grading over it. A well-known example is a blue tint. This affects all the colours on the screen so that even a light Gray sky has some blue tones in it. When you try saturation on 2, it will thus be seen as good this blue tint twice while it appears white on your screen.")))
-		self.cfglist.append(getConfigListEntry(_('- Minimal Saturation 0.00-1.00:'),config.plugins.enigmalight.saturationmin, _("Minimal Brightness:\nIf you set this as example to 0.01, then the LEDs will not completely dark is there is black but soft grey")))
-		self.cfglist.append(getConfigListEntry(_('- Maximal Saturation 0.00-1.00:'),config.plugins.enigmalight.saturationmax, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Gamma correction 1-10:'),config.plugins.enigmalight.gamma, _("Gamma correction:\n Set this to 2.2 for default, since this is a default value for movies.")))
-		self.cfglist.append(getConfigListEntry(_('- Threshold:') ,config.plugins.enigmalight.threshold, _("Threshold:\nFilter/Remove the almost dark pixels, 15 is a nice value.")))
-
-		self.cfglist.append(getConfigListEntry(_("[ Color Adjustment, only local ]") + separator, config.plugins.enigmalight.about, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Use ColorAdjust Settings:'), config.plugins.enigmalight.use_live_adjust))
-
-		if config.plugins.enigmalight.use_live_adjust.getValue() == str("true"):
-
-			r = config.plugins.enigmalight.adjustr.getValue()
-			g = config.plugins.enigmalight.adjustg.getValue()
-			b = config.plugins.enigmalight.adjustb.getValue()
-
-			#if config.plugins.enigmalight.color_order.value == "0":
-			self.cfglist.append(getConfigListEntry(_('- Adjust RED\t%s')% str(r), config.plugins.enigmalight.adjustr))
-			self.cfglist.append(getConfigListEntry(_('- Adjust GREEN\t%s')% str(g), config.plugins.enigmalight.adjustg))
-			self.cfglist.append(getConfigListEntry(_('- Adjust BLUE\t%s')% str(b), config.plugins.enigmalight.adjustb))
-			# elif config.plugins.enigmalight.color_order.value == "1":
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust BLUE  %s\t   ')% str(r), config.plugins.enigmalight.adjustr))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust GREEN %s\t   ')% str(g), config.plugins.enigmalight.adjustg))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust RED   %s\t   ')% str(b), config.plugins.enigmalight.adjustb))
-			# elif config.plugins.enigmalight.color_order.value == "2":
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust GREEN %s\t   ')% str(r), config.plugins.enigmalight.adjustr))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust BLUE  %s\t   ')% str(g), config.plugins.enigmalight.adjustg))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust RED   %s\t   ')% str(b), config.plugins.enigmalight.adjustb))
-			# elif config.plugins.enigmalight.color_order.value == "3":
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust GREEN %s\t   ')% str(r), config.plugins.enigmalight.adjustr))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust RED  %s\t   ')% str(g), config.plugins.enigmalight.adjustg))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust BLUE   %s\t   ')% str(b), config.plugins.enigmalight.adjustb))
-			# elif config.plugins.enigmalight.color_order.value == "4":
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust BLUE %s\t   ')% str(r), config.plugins.enigmalight.adjustr))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust RED  %s\t   ')% str(g), config.plugins.enigmalight.adjustg))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust GREEN   %s\t   ')% str(b), config.plugins.enigmalight.adjustb))
-			# elif config.plugins.enigmalight.color_order.value == "5":
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust RED %s\t   ')% str(r), config.plugins.enigmalight.adjustr))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust BLUE  %s\t   ')% str(g), config.plugins.enigmalight.adjustg))
-			# 	self.cfglist.append(getConfigListEntry(_('- Adjust GREEN   %s\t   ')% str(b), config.plugins.enigmalight.adjustb))
-
-		self.cfglist.append(getConfigListEntry(_('- Show sample pictures:'), config.plugins.enigmalight.sampleBackground))
-		if config.plugins.enigmalight.sampleBackground.getValue() == True:
-			self.cfglist.append(getConfigListEntry(_('- Sample picture:'), config.plugins.enigmalight.sampleBackground_mvi))
-
-		self.cfglist.append(getConfigListEntry(_("[ Blackbar detection]") + separator, config.plugins.enigmalight.about, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Remove Blackbars top and bottom:'),config.plugins.enigmalight.blackbar_h, _("Remove horizontal blackbars from lights.")))
-		self.cfglist.append(getConfigListEntry(_('- Remove Blackbars left and right:'),config.plugins.enigmalight.blackbar_v, _("Remove vertical blackbars from lights.")))
-		self.cfglist.append(getConfigListEntry(_('- Delay before remove:'), config.plugins.enigmalight.blackbar_f, _("Count from 0 to given number\nif the blackbars are still there then remove them.")))
-
-		self["config"].list = self.cfglist
-
-		self.selected = self["config"].getCurrent()[1]
-
-		#save profile
-
-		if self.selected == config.plugins.enigmalight.presets:
-			self.getCustom(config.plugins.enigmalight.presets.getValue());
-
-	#===========================================================================
-	#
-	#===========================================================================
-
-	def getCustom(self,profilenr):
+	def loadProfile(self):
+		self.profile = config.plugins.enigmalight.presets.value
 		try:
-			log("",self)
-			fo = open("/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/profiles/custom_%s.profile" %(str(profilenr)), "r")
-			customsettings = fo.read(256)
-			fo.close()
+			values = self.profiles.get(self.profile)
+			if values is None:
+				values = list(readProfile(self.profile).values())
+		except OSError:
+			logException()
+			showMessage(self.session, _("Can't get settings from profile..."), "W", 10)
+			return
+		for element, value in zip(self.profileElements, values):
+			if not setClosest(element, value):
+				element.value = element.default
+		self["config"].list = self.getEntries()
+		if self.controller.lightsEnabled:
+			self.controller.writeSettings()
 
-			customsettings = customsettings.split("|")
-			config.plugins.enigmalight.saturation.setValue(customsettings[0])
-			config.plugins.enigmalight.value.setValue(customsettings[1])
-			config.plugins.enigmalight.speed.setValue(customsettings[2])
-			config.plugins.enigmalight.valuemax.setValue(customsettings[3])
-			config.plugins.enigmalight.valuemin.setValue(customsettings[4])
-			config.plugins.enigmalight.saturationmin.setValue(customsettings[5])
-			config.plugins.enigmalight.saturationmax.setValue(customsettings[6])
-			config.plugins.enigmalight.gamma.setValue(customsettings[7])
-			config.plugins.enigmalight.threshold.setValue(customsettings[8])
-			config.plugins.enigmalight.autospeed.setValue(customsettings[9])
-
-			if self.controller.lightsEnabled:
-				self.controller.writeSettings()
-
-		except:
-			from traceback import format_exc
-			log("Error: " + format_exc(),self)
-			try:
-				open(getCrashFilePath(),"w").write(format_exc())
-				showMessage(self._session,_("Can't get settings from profile...", "W", timeout = 10))
-			except:
-				pass
-
-	#===========================================================================
-	#
-	#===========================================================================
-
-	def saveCustom(self,profilenr):
+	def saveProfiles(self):
 		try:
-			log("",self)
-			fo = open("/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/profiles/custom_%s.profile" %(str(profilenr)), "wb")
-			fo.write(str(config.plugins.enigmalight.saturation.value)+"|")
-			fo.write(str(config.plugins.enigmalight.value.value)+"|")
-			fo.write(str(config.plugins.enigmalight.speed.value)+"|")
-			fo.write(str(config.plugins.enigmalight.valuemax.value)+"|")
-			fo.write(str(config.plugins.enigmalight.valuemin.value)+"|")
-			fo.write(str(config.plugins.enigmalight.saturationmin.value)+"|")
-			fo.write(str(config.plugins.enigmalight.saturationmax.value)+"|")
-			fo.write(str(config.plugins.enigmalight.gamma.value)+"|")
-			fo.write(str(config.plugins.enigmalight.threshold.value)+"|")
-			fo.write(str(config.plugins.enigmalight.autospeed.value))
+			for name, values in self.profiles.items():
+				writeProfile(name, values)
+		except OSError:
+			logException()
+			showMessage(self.session, _("Can't write settings to profile..."), "W", 10)
 
-			fo.close();
+	#===============================================================================
+	# Sample pictures
+	#===============================================================================
+	def showSample(self):
+		if not self.sampleShown:
+			self.oldService = self.session.nav.getCurrentlyPlayingServiceReference()
+			self.session.nav.stopService()
+			writeProc(ALPHA, "255")
+			self.sampleShown = True
+		picture = "%s/mvi/%s.mvi" % (PLUGIN_PATH, config.plugins.enigmalight.sampleBackground_mvi.value)
+		# without a function for the end Enigma2 waits for the program
+		self.controller.console.ePopen("/usr/bin/showiframe '%s'" % picture, lambda *args: None)
 
-		except:
-			from traceback import format_exc
-			log("Error:" +format_exc(),self)
-			try:
-				open(getCrashFilePath(),"w").write(format_exc())
-				showMessage(self._session,_("Can't write settings to profile...", "W", timeout = 10))
-			except:
-				pass
-
-	#===========================================================================
-	#
-	#===========================================================================
-
-	def _changed(self):
-		self._hasChanged = True
-
-		self.selected = self["config"].getCurrent()[1]
-
-		#save profile
-		if self.selected != config.plugins.enigmalight.presets:
-			self.saveCustom(config.plugins.enigmalight.presets.getValue())
-
-		#get profile
-		if self.selected == config.plugins.enigmalight.presets:
-			self.getCustom(config.plugins.enigmalight.presets.getValue());
-
-			#refresch
-			self.createSetup()
-
-		if self.selected is config.plugins.enigmalight.sampleBackground or self.selected is config.plugins.enigmalight.sampleBackground_mvi:
-			if config.plugins.enigmalight.sampleBackground.getValue() is True:
-				self.showBackground()
-				self.sampleUse = True
-			else:
-				self.showOldService()
-				self.sampleUse = False
-
-			self.createSetup()
-
-		self.controller.changeValue(self.selected)
-
-	def showOldService(self):
-		log("",self)
-		# Restart old service
-		self.session.nav.stopService()
-		self.session.nav.playService(self.old_service)
-
-		## Restore OSD Transparency Settings
-		os.system("echo " + hex(0)[2:] + " > /proc/stb/vmpeg/0/dst_top")
-		os.system("echo " + hex(0)[2:] + " > /proc/stb/vmpeg/0/dst_left")
-		os.system("echo " + hex(720)[2:] + " > /proc/stb/vmpeg/0/dst_width")
-		os.system("echo " + hex(576)[2:] + " > /proc/stb/vmpeg/0/dst_height")
-
-		if self.can_osd_alpha:
-			try:
-				open("/proc/stb/video/alpha", "w").write(str(config.av.osd_alpha.value))
-			except:
-				print("Set OSD Transparacy failed")
-		self.sampleUse = False
-
-	def showBackground(self):
-		log("",self)
-		### TEST ###
-		self.session.nav.stopService()
-
-		# Disable OSD Transparency
+	def hideSample(self):
+		if not self.sampleShown:
+			return
+		self.sampleShown = False
+		if self.oldService:
+			self.session.nav.playService(self.oldService)
+		# The picture may have changed the size of the video window
+		for name, value in (("top", "0"), ("left", "0"), ("width", "2d0"), ("height", "240")):
+			writeProc("/proc/stb/vmpeg/0/dst_" + name, value)
 		try:
-			self.can_osd_alpha = open("/proc/stb/video/alpha", "r") and True or False
-		except:
-			self.can_osd_alpha = False
+			writeProc(ALPHA, str(config.av.osd_alpha.value))
+		except (AttributeError, KeyError):
+			pass  # not on every receiver
 
-		if self.can_osd_alpha:
-			open("/proc/stb/video/alpha", "w").write(str("255"))
+	def endTuning(self):
+		self.controller.setTuning(False)
 
-		# Show Background MVI
-		os.system("/usr/bin/showiframe /usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/mvi/"+str(config.plugins.enigmalight.sampleBackground_mvi.getValue())+".mvi &")
-
-		self.sampleUse = True
-		### END TEST ###
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def ok(self):
-		cur = self["config"].getCurrent()
-
-	#===========================================================================
-	#
-	#===========================================================================
+	#===============================================================================
+	# Keys
+	#===============================================================================
 	def keySave(self):
-		self.saveAll()
-		self.exitTuning()
+		self.saveProfiles()
+		self.saveSettings()
+		self.close()
 
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyLeft(self):
-		ConfigListScreen.keyLeft(self)
-		self.selected = self["config"].getCurrent()[1]
-		if self.selected is config.plugins.enigmalight.use_live_adjust or self.selected is config.plugins.enigmalight.adjustr or self.selected is config.plugins.enigmalight.adjustg or self.selected is config.plugins.enigmalight.adjustb or self.selected is config.plugins.enigmalight.color_order:
-			self.createSetup()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyRight(self):
-		ConfigListScreen.keyRight(self)
-		self.selected = self["config"].getCurrent()[1]
-		if self.selected is config.plugins.enigmalight.use_live_adjust or self.selected is config.plugins.enigmalight.adjustr or self.selected is config.plugins.enigmalight.adjustg or self.selected is config.plugins.enigmalight.adjustb or self.selected is config.plugins.enigmalight.color_order:
-			self.createSetup()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyBouquetUp(self):
-		self["config"].instance.moveSelection(self["config"].instance.pageUp)
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyBouquetDown(self):
-		self["config"].instance.moveSelection(self["config"].instance.pageDown)
-
-	#===========================================================================
-	#
-	#===========================================================================
 	def keyNext(self):
-		log("",self)
-		self.selected = self["config"].getCurrent()[1]
-		if self.selected == config.plugins.enigmalight.adjustr:
-			config.plugins.enigmalight.adjustr.setValue(Clamp(config.plugins.enigmalight.adjustr.getValue()+10,0,255))
-		elif self.selected == config.plugins.enigmalight.adjustg:
-			config.plugins.enigmalight.adjustg.setValue(Clamp(config.plugins.enigmalight.adjustg.getValue()+10,0,255))
-		elif self.selected == config.plugins.enigmalight.adjustb:
-			config.plugins.enigmalight.adjustb.setValue(Clamp(config.plugins.enigmalight.adjustb.getValue()+10,0,255))
-		self.createSetup()
-		self._changed()
+		self.jump(self.sliders, 10)
 
-	#===========================================================================
-	#
-	#===========================================================================
 	def keyPrev(self):
-		log("",self)
-		self.selected = self["config"].getCurrent()[1]
-		if self.selected == config.plugins.enigmalight.adjustr:
-			config.plugins.enigmalight.adjustr.setValue(Clamp(config.plugins.enigmalight.adjustr.getValue()-10,0,255))
-		elif self.selected == config.plugins.enigmalight.adjustg:
-			config.plugins.enigmalight.adjustg.setValue(Clamp(config.plugins.enigmalight.adjustg.getValue()-10,0,255))
-		elif self.selected == config.plugins.enigmalight.adjustb:
-			config.plugins.enigmalight.adjustb.setValue(Clamp(config.plugins.enigmalight.adjustb.getValue()-10,0,255))
-		self.createSetup()
-		self._changed()
-
-	def exitTuning(self):
-		if self.sampleUse:
-			self.showOldService()
-		self.close(None)
+		self.jump(self.sliders, -10)

@@ -1,0 +1,14 @@
+name: compile
+
+on:
+  push:
+    branches: [python3]
+  pull_request:
+    branches:
+      - "*"
+
+jobs:
+  build:
+    uses: oe-alliance-plugins/.github/.github/workflows/compile.yml@main  # NOSONAR
+    with:
+      path: python/plugin

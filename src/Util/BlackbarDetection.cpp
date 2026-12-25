@@ -359,7 +359,7 @@ void CBlackbarDetection::ScanLine(int line, int start, int end, bool horizontal)
 /// </summary>
 void CBlackbarDetection::ResetHistograms()
 {
-  for (int i = 0; i < 255; i++)
+  for (int i = 0; i < 256; i++)
   {
     histR[i] = 0;
     histG[i] = 0;
@@ -381,7 +381,7 @@ bool CBlackbarDetection::IsContent(int start, int end)
   int sumB = 0;
 
   //Check for brightest pixel value
-  for (int i = 0; i < 255; i++)
+  for (int i = 0; i < 256; i++)
   {
     if (histR[i] > 0 && i >= maxR)
     {

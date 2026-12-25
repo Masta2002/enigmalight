@@ -41,9 +41,6 @@
 void          PrintError(const std::string& error);
 bool          GetWord(std::string& data, std::string& word);
 void          ConvertFloatLocale(std::string& strfloat);
-int           hexFromFile(const char *filename);
-const char*   file_getline(const char *filename);
-int           file_scanf_line(const char *filename, const char *fmt, ...);
 
 typedef struct {
   int R, G, B;
@@ -218,30 +215,5 @@ inline bool StrToBool(const std::string& data, bool& value)
 
   return false;
 }
-
-inline unsigned long createRGB(int r, int g, int b)
-{   
-    return ((r & 0xff) << 16) + ((g & 0xff) << 8) + (b & 0xff);
-}
-
-inline std::string RGBToHex(int rNum, int gNum, int bNum)
-{
-  std::string result;
-
-  char r[255];  
-  sprintf(r, "%.2X", rNum);
-  result.append(r );
-
-  char g[255];  
-  sprintf(g, "%.2X", gNum);
-  result.append(g );
-
-  char b[255];  
-  sprintf(b, "%.2X", bNum);
-  result.append(b );
-  
-  return result;
-}
-
 
 #endif //MISCUTIL

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnigmaLight</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 36rem; padding: 1rem; background: #181818; color: #eee; font: 16px/1.4 sans-serif; }
+header { text-align: center; }
+header img { width: 350px; max-width: 60%; }
+fieldset { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid #444; border-radius: .5rem; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+button { padding: .8rem; border: 1px solid #555; border-radius: .5rem; background: #2a2a2a; color: inherit; font: inherit; cursor: pointer; }
+button[aria-pressed="true"] { background: #b9443b; border-color: #e17e76; }
+label { display: grid; grid-template-columns: 1fr auto; margin: .6rem 0; }
+.row { display: flex; gap: .75rem; align-items: center; margin-top: .75rem; }
+.row select, .row input[type="color"] { flex: 1; width: auto; min-height: 2.6rem; border: 1px solid #555; border-radius: .5rem; background: #2a2a2a; color: inherit; font: inherit; }
+input { grid-column: 1 / 3; width: 100%; accent-color: #e17e76; }
+#status { min-height: 1.4em; font-size: .85rem; color: #bbb; text-align: center; }
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="EnigmaLight"></header>
+<p id="status" role="status">...</p>
+<fieldset class="buttons">
+	<legend>Lights</legend>
+	<button type="button" data-lights="on">On</button>
+	<button type="button" data-lights="off">Off</button>
+	<button type="button" data-lights="dynamic">Dynamic</button>
+	<button type="button" data-lights="moodlamp">Moodlamp</button>
+</fieldset>
+<fieldset>
+	<legend>Moodlamp and profile</legend>
+	<div class="buttons">
+		<button type="button" data-moodlamp="static">Static color</button>
+		<button type="button" data-moodlamp="fader">Color fader</button>
+		<button type="button" data-moodlamp="rainbow">Rainbow</button>
+		<button type="button" data-moodlamp="test">RGB test</button>
+	</div>
+	<div class="row"><label for="color">Color</label><input type="color" id="color"></div>
+	<div class="row"><label for="profile">Profile</label><select id="profile"></select></div>
+</fieldset>
+<fieldset id="options">
+	<legend>Color tuning</legend>
+</fieldset>
+<script>
+"use strict";
+const OPTIONS = [
+	["brightness", "Brightness", 0, 20, 0.1],
+	["brightnessmin", "Minimal brightness", 0, 1, 0.01],
+	["brightnessmax", "Maximal brightness", 0, 1, 0.01],
+	["saturation", "Saturation", 0, 20, 0.1],
+	["saturationmin", "Minimal saturation", 0, 1, 0.01],
+	["saturationmax", "Maximal saturation", 0, 1, 0.01],
+	["speed", "Speed", 0, 100, 1],
+	["gamma", "Gamma", 1, 10, 0.1]
+];
+const buttons = document.querySelectorAll("button[data-lights]");
+const status = document.getElementById("status");
+const moodlamps = document.querySelectorAll("button[data-moodlamp]");
+const color = document.getElementById("color");
+const profile = document.getElementById("profile");
+const sliders = {};
+let touched = 0;
+
+for (const [name, text, min, max, step] of OPTIONS) {
+	const label = document.createElement("label");
+	const output = document.createElement("output");
+	const input = document.createElement("input");
+	Object.assign(input, { type: "range", min, max, step });
+	label.append(text, output, input);
+	document.getElementById("options").append(label);
+	sliders[name] = { input, output };
+	input.addEventListener("input", () => {
+		touched = Date.now();
+		// Above 0.1 the receiver only knows steps of 0.1
+		if (step < 0.1 && input.value > 0.09) {
+			input.value = Math.round(input.value * 10) / 10;
+		}
+		output.value = input.value;
+	});
+	input.addEventListener("change", () => send({ option: name, value: input.value }));
+}
+
+for (const button of buttons) {
+	button.addEventListener("click", () => send({ lights: button.dataset.lights }));
+}
+
+for (const button of moodlamps) {
+	button.addEventListener("click", () => send({ moodlamp: button.dataset.moodlamp }));
+}
+
+for (let number = 0; number < 7; number++) {
+	profile.append(new Option(`Custom Profile ${number}`, number));
+}
+profile.addEventListener("change", () => send({ profile: profile.value }));
+color.addEventListener("input", () => { touched = Date.now(); });
+color.addEventListener("change", () => send({ color: color.value }));
+
+async function send(data) {
+	try {
+		const answer = await fetch("api/set", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data)
+		});
+		if (!answer.ok) {
+			status.textContent = "The receiver refused this value.";
+			return;
+		}
+	} catch (error) {
+		status.textContent = "No connection to the receiver.";
+		return;
+	}
+	// The lights need a moment to start
+	setTimeout(refresh, 700);
+}
+
+async function refresh() {
+	let state;
+	try {
+		state = await (await fetch("api/status")).json();
+	} catch (error) {
+		status.textContent = "No connection to the receiver.";
+		return;
+	}
+	status.textContent = state.status;
+	for (const button of buttons) {
+		const name = button.dataset.lights;
+		const active = name === "on" ? state.lights : name === "off" ? !state.lights : name === state.mode;
+		button.setAttribute("aria-pressed", active);
+	}
+	for (const button of moodlamps) {
+		button.setAttribute("aria-pressed", state.lights && state.mode === "moodlamp" && button.dataset.moodlamp === state.moodlamp);
+	}
+	profile.value = state.profile;
+	// Do not move a slider while somebody uses it
+	if (Date.now() - touched > 2000) {
+		color.value = `#${state.color}`;
+		for (const name in state.options) {
+			sliders[name].input.value = state.options[name];
+			sliders[name].output.value = state.options[name];
+		}
+	}
+}
+
+refresh();
+setInterval(() => document.hidden || refresh(), 3000);
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@
 #include "Configuration.h"
 
 #include "Device/DevicePopen.h"
+#include "Device/DeviceUdp.h"
 #include "Device/DeviceLTBL.h"
 
 //Lightpack and IBelight needs libusb !
@@ -648,13 +649,7 @@ bool CConfig::BuildColorConfig(std::vector<CColor>& colors)
         StrToFloat(value, gamma);
         color.SetGamma(gamma);
       }
-      /*else if (key == "adjust")
-      {
-        float adjust;
-        ConvertFloatLocale(value);
-        StrToFloat(value, adjust);
-        color.SetAdjust(adjust);
-      }*/
+      //adjust is allowed but not used, the GUI has settings for it
       else if (key == "blacklevel")
       {
         float blacklevel;
@@ -692,6 +687,17 @@ bool CConfig::BuildDeviceConfig(std::vector<CDevice*>& devices, CMainLoop& mainl
     {
       CDevice* device = NULL;
       if (!BuildPopen(device, i, mainloop))
+      {
+        if (device)
+          delete device;
+        return false;
+      }
+      devices.push_back(device);
+    }
+    else if (type == "wled" || type == "udpraw")
+    {
+      CDevice* device = NULL;
+      if (!BuildUdp(device, i, mainloop, type))
       {
         if (device)
           delete device;
@@ -878,6 +884,32 @@ bool CConfig::BuildPopen(CDevice*& device, int devicenr, CMainLoop& mainloop)
   SetDeviceThreadPriority(device, devicenr);
 
   device->SetType(POPEN);
+
+  return true;
+}
+
+bool CConfig::BuildUdp(CDevice*& device, int devicenr, CMainLoop& mainloop, const std::string& type)
+{
+  device = new CDeviceUdp(mainloop);
+
+  if (!SetDeviceName(device, devicenr))
+    return false;
+
+  if (!SetDeviceOutput(device, devicenr))
+    return false;
+
+  if (!SetDeviceChannels(device, devicenr))
+    return false;
+
+  if (!SetDeviceInterval(device, devicenr))
+    return false;
+
+  SetDeviceAllowSync(device, devicenr);
+  SetDeviceDebug(device, devicenr);
+  SetDeviceDelayAfterOpen(device, devicenr);
+  SetDeviceThreadPriority(device, devicenr);
+
+  device->SetType(type == "wled" ? WLED : UDPRAW);
 
   return true;
 }
@@ -1339,7 +1371,7 @@ bool CConfig::SetDeviceBits(CDeviceRS232* device, int devicenr)
 
   int bits;
   StrToInt(strvalue, bits);
-  device->SetMax((1 << (int64_t)bits) - 1);
+  device->SetMax(((int64_t)1 << bits) - 1);
 
   return true;
 }

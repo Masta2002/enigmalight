@@ -42,7 +42,6 @@
 using namespace std;
 
 volatile bool g_stop = false;
-bool usocket;
 
 void SignalHandler(int signum);
 
@@ -56,13 +55,17 @@ int main (int argc, char *argv[])
   
   FILE* pipe = popen("pidof enigmalight |wc -w", "r");
   std::string result = "";
-  if (!pipe) result = "999";
-  char buffer[128];
-  while(!feof(pipe)) {
-    if(fgets(buffer, 128, pipe) != NULL)
-      result += buffer;
+  if (!pipe)
+  {
+    result = "999";
   }
-  pclose(pipe);
+  else
+  {
+    char buffer[128];
+    while(fgets(buffer, sizeof(buffer), pipe) != NULL)
+      result += buffer;
+    pclose(pipe);
+  }
   
   //Check if EnigmaLight already runnning
   if (atoi(result.c_str()) == 999)
@@ -111,6 +114,7 @@ int main (int argc, char *argv[])
   SetLogFile("enigmalight.log");                                //Set Logfile
 
   //set up signal handlers
+  signal(SIGPIPE, SIG_IGN); //a script of a device that ends must not end the other devices
   signal(SIGTERM, SignalHandler);
   signal(SIGINT, SignalHandler);
   
@@ -155,9 +159,6 @@ int main (int argc, char *argv[])
       devices[i]->StartThread();   
     }
 
-    //Set the socket
-    mainloop.SetSocket(usocket);
-
     g_enigmalight->SetLocal(true);  //Set m_local to true
   
     if(!g_enigmalight->InitLocal(lights,mainloop)){ //Init Lights for local use
@@ -167,8 +168,7 @@ int main (int argc, char *argv[])
   }
   
   //Start mainprocess
-  while(!g_stop)
-    mainloop.Process();
+  mainloop.Process();
 
   if(!g_flagmanager.m_network)
   {
@@ -188,6 +188,10 @@ int main (int argc, char *argv[])
     if(!g_flagmanager.m_grabber_enabled)
       mainloop.Cleanup();
   }  
+
+  //the GUI can ask until here, so it does not start the program again too early
+  g_guiserver.StopThread();
+  g_guiserver.Cleanup();
 
   // Delete enigmalight
   delete g_enigmalight;
@@ -210,20 +214,8 @@ void PrintFlags(int argc, char *argv[])
   Log("%s", flags.c_str());
 }
 
+//only async-signal-safe functions are allowed here, so no log
 void SignalHandler(int signum)
 {
-  if (signum == SIGTERM)
-  {
-    Log("caught SIGTERM");
-    g_stop = true;
-  }
-  else if (signum == SIGINT)
-  {
-    Log("caught SIGINT");
-    g_stop = true;
-  }
-  else
-  {
-    Log("caught %i", signum);
-  }
+  g_stop = true;
 }

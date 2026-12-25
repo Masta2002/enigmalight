@@ -20,12 +20,11 @@
 #include <pthread.h>
 #include <sched.h>
 #include <stdlib.h>
+#include <math.h>
 
 #include "Device/Device.h"
 #include "Util/Log.h"
 #include "Util/TimeUtils.h"
-
-#include "Util/fastapprox/fastpow.h"
 
 CChannel::CChannel()
 {
@@ -44,6 +43,7 @@ CChannel::CChannel()
   m_gamma = 1.0;
   m_adjust = 1.0;
   m_blacklevel = 0.0;
+  m_master = 1.0;
 }
 
 void CChannel::SetSingleChange(float singlechange)
@@ -74,9 +74,9 @@ float CChannel::GetValue(int64_t time)
   {
     float diff = m_wantedvalue - m_currentvalue; //difference between where we want to be, and where we are
     float timediff = time - m_lastupdate; //difference in time in microseconds between now and the last update
-    float speed = fastpow(2.0, (m_speed - 100.0) / 15.0); //exponential speed, makes the value a lot saner
+    float speed = powf(2.0, (m_speed - 100.0) / 15.0); //exponential speed, makes the value a lot saner
                                                       //the value is halved for every 15 counts that speed lowers by
-    float speedadjust = 1.0 - fastpow(1.0 - speed, timediff / 20000.0); //speed adjustment value, corrected for time
+    float speedadjust = 1.0 - powf(1.0 - speed, timediff / 20000.0); //speed adjustment value, corrected for time
 
     //move the current value closer to the wanted value
     m_currentvalue += diff * speedadjust;
@@ -97,7 +97,7 @@ float CChannel::GetValue(int64_t time)
 
   //gamma correction
   if (m_gamma != 1.0)
-    outputvalue = fastpow(outputvalue, m_gamma);
+    outputvalue = powf(outputvalue, m_gamma);
 
   //adjust correction
   if (m_adjust != 1.0)
@@ -107,8 +107,10 @@ float CChannel::GetValue(int64_t time)
   if (m_blacklevel != 1.0)
     outputvalue = (outputvalue * (1.0 - m_blacklevel)) + m_blacklevel;
   
-  return outputvalue;
+  return outputvalue * m_master;
 }
+
+#define RETRYTIME 10000000 //microseconds until a device that failed is set up again
 
 CDevice::CDevice(CMainLoop& mainloop) : m_mainloop(mainloop)
 {
@@ -138,47 +140,38 @@ void CDevice::Process()
       LogError("%s: error setting thread priority to %i: %s", m_name.c_str(), m_threadpriority, GetErrno(returnv).c_str());
   }
 
-  int64_t setuptime;
-
+  //a device that is missing or fails must not end the other ones, it is tried again
   while(!m_stop)
   {
-    //keep trying to set up the device every 10 seconds
-    while(!m_stop)
-    {
-      Log("%s: setting up", m_name.c_str());
+    Log("%s: setting up", m_name.c_str());
 
-      setuptime = GetTimeUs();
-      if (!SetupDevice())
-      {
-        CloseDevice();
-        LogError("%s: setting up failed...", m_name.c_str());
-        Log("Exiting EnigmaLight...");
-        exit(1);
-      }
-      else
-      {
-	      Log("%s: setup succeeded", m_name.c_str());
-        break;
-      }
-    }
-
-    //keep calling writeoutput until we're asked to stop or writeoutput fails
-    while(!m_stop)
+    if (SetupDevice())
     {
-      if (!WriteOutput())
+      Log("%s: setup succeeded", m_name.c_str());
+      int64_t setuptime = GetTimeUs();
+      bool    reported  = false;
+
+      //keep calling writeoutput until we're asked to stop or writeoutput fails
+      while(!m_stop && WriteOutput())
       {
-        //make sure to wait at least one second before trying to set up again
-        Log("%s: io operation failed...", m_name.c_str());
-        Log("Exiting EnigmaLight...");
-        exit(1);
-        //USleep(Max(1000000LL - (GetTimeUs() - setuptime), 0));
-        //break;
+        //some errors only show up with the first writes
+        if (!reported && GetTimeUs() - setuptime > 2000000)
+        {
+          m_mainloop.m_guiserver.SetError(m_name, false);
+          reported = true;
+        }
       }
     }
 
     CloseDevice();
-
     Log("%s: closed", m_name.c_str());
+
+    if (!m_stop)
+    {
+      m_mainloop.m_guiserver.SetError(m_name, true);
+      LogError("%s: failed, next try in %i seconds", m_name.c_str(), RETRYTIME / 1000000);
+      USleep(RETRYTIME, &m_stop);
+    }
   }
 
   Log("%s: stopped", m_name.c_str());

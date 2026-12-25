@@ -71,7 +71,7 @@ class CTcpSocket //base class
     std::string m_error;
 
     int     m_sock;
-    int     m_usectimeout;
+    int     m_usectimeout = 1000000;
     int     m_port;
 
     int SetNonBlock(bool nonblock = true);

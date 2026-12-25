@@ -23,8 +23,14 @@ bool printlogtofile = true;
 
 static CMutex   g_logmutex;
 static ofstream g_logfile;
+static string   g_logfilename;
 
-//returns hour:minutes:seconds:microseconds
+//the log may be in the flash, it starts again when it gets too big
+#define MAXLOGSIZE 2000000
+
+static int g_logday = -1; //day of the last line
+
+//returns hour:minutes:seconds.milliseconds, the first line of a day or file also gets a line with the date
 string GetStrTime()
 {
   struct timeval tv;
@@ -37,14 +43,24 @@ string GetStrTime()
   localtime_r(&now, &time); //convert to hours, minutes, seconds
 
   char buff[100];
-  sprintf(buff, "%02i:%02i:%02i.%06i", time.tm_hour, time.tm_min, time.tm_sec, (int)tv.tv_usec);
+  snprintf(buff, sizeof(buff), "%02i:%02i:%02i.%03i", time.tm_hour, time.tm_min, time.tm_sec, (int)(tv.tv_usec / 1000));
+
+  if (time.tm_yday != g_logday)
+  {
+    char date[200];
+    snprintf(date, sizeof(date), "%s === %04i-%02i-%02i ===\n", buff, time.tm_year + 1900, time.tm_mon + 1, time.tm_mday);
+    g_logday = time.tm_yday;
+    return string(date) + buff;
+  }
 
   return buff;
 }
 
 bool InitLog(string filename, ofstream& logfile)
 {
-  string directory = "/tmp/enigmalight/";
+  //the plugin sets the folder that is chosen in its settings
+  const char* logpath = getenv("ELIGHT_LOGPATH");
+  string directory = logpath && *logpath ? string(logpath) + "/" : "/tmp/enigmalight/";  // NOSONAR
   string fullpath = directory + filename;
 
   //try to make the directory the log goes in
@@ -72,6 +88,7 @@ bool InitLog(string filename, ofstream& logfile)
     return false;
   }
 
+  g_logfilename = fullpath;
   Log("start of log %s", fullpath.c_str());
 
   return true;
@@ -102,7 +119,7 @@ void SetLogFile(std::string filename)
   }
 }
 
-void PrintLog(const char* fmt, const char* function, bool error, ...)
+void PrintLog(const char* fmt, const char* function, int error, ...)
 {
   string                logstr;
   string                funcstr;
@@ -152,6 +169,15 @@ void PrintLog(const char* fmt, const char* function, bool error, ...)
         g_logfile << logstrings[i] << flush;
       }
       logstrings.clear();
+    }
+    if (g_logfile.tellp() > MAXLOGSIZE)
+    {
+      g_logfile.close();
+      rename(g_logfilename.c_str(), string(g_logfilename + ".old.1").c_str());
+      g_logfile.open(g_logfilename.c_str());
+      g_logday = -1;
+      if (g_logfile.fail()) //no more lines, they would only fill the memory
+        printlogtofile = false;
     }
     //write the string to the logfile
     g_logfile << GetStrTime() << " " << funcstr << " " << logstr << '\n' << flush;

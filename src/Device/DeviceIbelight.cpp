@@ -174,7 +174,7 @@ void CDeviceiBeLight::CloseDevice()
       //set all leds to 0
       memset(m_chanbuffer, 0, m_channels.size());
       SetColors();
-      delete m_chanbuffer;
+      delete[] m_chanbuffer;
       m_chanbuffer = NULL;
     }
 

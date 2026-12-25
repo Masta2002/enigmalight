@@ -19,1114 +19,454 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-#=================================
-#IMPORT
-#=================================
 import os
+import shutil
+from threading import Thread
 
 from Components.ActionMap import ActionMap
-from Components.ConfigList import ConfigListScreen
-from Components.MenuList import MenuList
-from Components.Sources.StaticText import StaticText
-from Components.config import config, getConfigListEntry
+from Components.config import config
 from Components.Label import Label
 from Components.Pixmap import Pixmap
-
-from Screens.Screen import Screen
 from Screens.MessageBox import MessageBox
-from Screens.HelpMenu import HelpableScreen
 
-from Screens.Screen import Screen
-from .__common__ import checkSymbolic, EnigmaLight_log as log, showMessage, showError
-from .__plugin__ import Plugin
-from .__init__ import getCrashFilePath, _ # _ is translation
+from . import _, CONFIG_FILE, TMP_PATH
+from .__common__ import showMessage
+from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLampLights, buildLights, ConfigError, distribute, LAMP_TYPES
+from .EL_Control import TEST_CONFIG
+from .EL_Hue import Hue
+from .EL_Lamps import Lamps
+from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
+from .EL_Sedu import Sedu
+from .EL_ThreadHelper import callLater, callOnMainThread
 
-from .EL_PathSelector import EL_Screen_PathSelector
+# start point -> widget with the picture
+PICTURES = {
+	"left-bottom": "pic_leftb",
+	"left-top": "pic_leftt",
+	"top-left": "pic_topl",
+	"top-right": "pic_topr",
+	"right-top": "pic_rightt",
+	"right-bottom": "pic_rightb",
+	"bottom-left": "pic_botl",
+	"bottom-right": "pic_botr",
+	"bottom-middle-left": "pic_botml",
+	"bottom-middle-right": "pic_botmr"
+}
 
-from threading import currentThread
-from .EL_ThreadHelper import callOnMainThread
+# device type -> rate, color order, True if the device may also be a ttyACM0
+DEFAULTS = {
+	"Oktolight": (57600, "1", False),
+	"Karatelight": (57600, "2", True),
+	"Atmolight": (38400, "0", False),
+	"Adalight/Momo": (115200, "0", True),
+	"Sedulight 5A A0 A5": (500000, None, False),
+	"Sedulight 5A A1 A5": (500000, None, False),
+	"Sedulight 5A A2 A5": (500000, None, False),
+	"Sedulight 5A B0 A5": (500000, None, False),
+	"Ambioder": (None, None, False)
+}
 
-#===============================================================================
-#
-#===============================================================================
-class EL_Screen_ConfigEditor(Screen, ConfigListScreen):
-	_session = None
+# The controller knows the color order of its LEDs itself
+UDP_PORTS = {"WLED": 21324, "UDP": 19446}
 
-	#===========================================================================
-	#
-	#===========================================================================
-	def __init__(self, session):
-		try:
-			Screen.__init__(self, session)
-			self.cfglist = []
-			ConfigListScreen.__init__(self, self.cfglist, session, on_change = self.changedEntry)
-			self._session = session
-			self.controller = None
-			#globals
-			self.createfile = False
-			self.controller = None
-			self.devicepath = None
-			self.begin = None
-			self.floor = None
-			self.seqq = None
-			self.leds_top = None
-			self.leds_right = None
-			self.leds_left = None
-			self.leds_bottom = None
-			self.leds_bottom_left = None
-			self.leds_bottom_right = None
-			self.leds_bottom_center = None
-			self.channels = None
-			self.total = None
-			self.current = None
-			self.selected = None
+# These do not have a strip around the TV
+ONE_LAMP = ("Ambioder", "WifiLight")
+NO_STRIP = ONE_LAMP + LAMP_TYPES
 
-			self["infoblock"] = Label()
-			self["btn_greenText"] = Label()
-			self["btn_yellowText"] = Label()
 
-			self["btn_yellow"] = Pixmap()
-			self["btn_green"] = Pixmap()
-			self["pic_leftb"] = Pixmap()
-			self["pic_leftt"] = Pixmap()
-			self["pic_topl"] = Pixmap()
-			self["pic_topr"] = Pixmap()
-			self["pic_rightt"] = Pixmap()
-			self["pic_rightb"] = Pixmap()
-			self["pic_botr"] = Pixmap()
-			self["pic_botml"] = Pixmap()
-			self["pic_botmr"] = Pixmap()
-			self["pic_botl"] = Pixmap()
-			self["pic_floor"] = Pixmap()
+class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
-			self["setupActions"] = ActionMap(["SetupActions", "ColorActions"],
-			{
-				"cancel":	self.keyCancel,
-				"green":	self.keyGreen,
-				"yellow":	self.keyYellow,
-				"ok":		self.keyOk,
-			}, -2)
-
-			self.onLayoutFinish.append(self.finishLayout)
-		except:
-			from traceback import format_exc
-			log("",self,"Error:" + format_exc())
-			try:
-				open(getCrashFilePath(),"w").write(format_exc())
-			except:
-				pass
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def finishLayout(self):
+	def __init__(self, session, controller):
+		EL_ConfigScreenBase.__init__(self, session, controller)
+		self.hue = Hue(self.showText, self.hueChanged)
+		self.onClose.append(self.hue.close)
+		self.lamps = Lamps(self.showText, self.hueChanged)
+		self.onClose.append(self.lamps.close)
+		self.searching = False
+		self.isClosed = False
+		self.onClose.append(self.setClosed)
+		self.sedu = Sedu(controller, self.showText)
+		self.onClose.append(self.sedu.close)
+		self["infoblock"] = Label()
+		self["btn_green"] = Pixmap()
+		self["btn_greenText"] = Label(_("Create configfile"))
+		self["btn_yellow"] = Pixmap()
+		self["btn_yellowText"] = Label(_("Create and test"))
+		self["pic_floor"] = Pixmap()
+		for name in PICTURES.values():
+			self[name] = Pixmap()
+		self["setupActions"] = ActionMap(["SetupActions", "ColorActions"], {
+			"cancel": self.keyCancel,
+			"green": self.keyGreen,
+			"yellow": self.keyYellow,
+			"ok": self.ok
+		}, -2)
 		self.setTitle(_("EnigmaLight ConfigEditor"))
+		self.refreshList()
+		self.onLayoutFinish.append(self.drawTv)
 
-		self["pic_leftb"].hide()
-		self["pic_leftt"].hide()
-		self["pic_topl"].hide()
-		self["pic_topr"].hide()
-		self["pic_rightt"].hide()
-		self["pic_rightb"].hide()
-		self["pic_botr"].hide()
-		self["pic_botml"].hide()
-		self["pic_botmr"].hide()
-		self["pic_botl"].hide()
-		self["pic_floor"].hide()
+	def isStatusBarVisible(self):
+		return False  # there is no place for it
 
-		self["infoblock"].setText(_("Infoblock, blablablabla"))
-		self["btn_greenText"].setText(_("Create configfile"))
-		self["btn_yellowText"].setText(_("Create and Test this config with [RGB Test]"))
-
-		self.createSetup()
-		self.setTv()
-
-		if self.current != None:
-			self.current.show()
-	#==========================================================================
-	# Functions for use from others thread
-	#==========================================================================
-	def handleFromThread(self,func,*args):
-		if args:
-			callOnMainThread(func,args[0])
-		else:
-			callOnMainThread(func)
-
-	def setStatusBarInfo(self,text):
-		pass
-	def setStatusBarTxt(self,text):
-		pass
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def createSetup(self):
-		separator = "".ljust(120,"_")
-
-		self.cfglist = []
-
-		# COLOR SETTINGS
-		self.cfglist.append(getConfigListEntry(_("[ Device ]") , config.plugins.enigmalight.about, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Device type:'), config.plugins.enigmalight.type))
-
-		if config.plugins.enigmalight.type.value != "WifiLight":
-			if config.plugins.enigmalight.type.value == "Lightpack1":
-				self.cfglist.append(getConfigListEntry(_('- Bus:'), config.plugins.enigmalight.bus))
-				self.cfglist.append(getConfigListEntry(_('- Address:'), config.plugins.enigmalight.laddress))
-			elif config.plugins.enigmalight.type.value == "Lightpack2":
-				self.cfglist.append(getConfigListEntry(_('- Serial:'), config.plugins.enigmalight.serial))
+	def getEntries(self):
+		settings = config.plugins.enigmalight
+		kind = settings.type.value
+		entries = [
+			section(_("[ Device ]")),
+			entry(_("- Device type:"), settings.type)
+		]
+		if kind == "WifiLight":
+			entries += [
+				entry(_("- WifiLight IP:"), settings.wifilight_ip),
+				entry(_("- WifiLight PORT:"), settings.wifilight_port)
+			]
+		elif kind in UDP_PORTS:
+			if kind == "WLED":
+				entries.append(entry(_("- Search WLED:"), settings.wled_search))
+			entries += [
+				entry(_("- IP address:"), settings.udp_ip),
+				entry(_("- Port:"), settings.udp_port)
+			]
+		elif kind == "Lightpack1":
+			entries += [
+				entry(_("- Bus:"), settings.bus),
+				entry(_("- Address:"), settings.laddress)
+			]
+		elif kind == "Lightpack2":
+			entries.append(entry(_("- Serial:"), settings.serial))
+		elif kind != "iBelight" and kind not in LAMP_TYPES:
+			entries += [
+				entry(_("- Device output:"), settings.output),
+				entry(_("- Device rate:"), settings.rate)
+			]
+		if kind == "Ambioder":
+			entries.append(entry(_("- Ambioder precision:"), settings.precision))
+		if kind.startswith("Sedulight"):
+			entries += self.sedu.getEntries()
+		if kind not in NO_STRIP:
+			entries += [
+				section(_("[ Lights ]")),
+				entry(_("- Arrangement:"), settings.layout)
+			]
+		if self.isMatrix():
+			entries += [
+				entry(_("- LEDs per row:"), settings.matrix_width),
+				entry(_("- LEDs per column:"), settings.matrix_height),
+				entry(_("- Where is the first LED:"), settings.matrix_begin),
+				entry(_("- The LEDs are connected in:"), settings.matrix_lines),
+				entry(_("- Every second line backwards:"), settings.matrix_zigzag)
+			]
+		elif kind not in NO_STRIP:
+			entries += [
+				entry(_("- With (floor) stand:"), settings.floorstand)
+			]
+			if settings.floorstand.value == "2":
+				entries += [
+					entry(_("-- How many lights Bottom-left:"), settings.lights_bottom_left),
+					entry(_("-- Bottom center (how many places are empty):"), settings.lights_bottom_center),
+					entry(_("-- How many lights Bottom-right:"), settings.lights_bottom_right)
+				]
 			else:
-				self.devicepath = getConfigListEntry(_('- Device output:'), config.plugins.enigmalight.output)
-				self.cfglist.append(self.devicepath)
-				self.cfglist.append(getConfigListEntry(_('- Device rate:'), config.plugins.enigmalight.rate))
+				entries.append(entry(_("- How many lights Bottom:"), settings.lights_bottom))
+			entries += [
+				entry(_("- How many lights Top:"), settings.lights_top),
+				entry(_("- How many lights Left:"), settings.lights_left),
+				entry(_("- How many lights Right:"), settings.lights_right),
+				entry(_("- Where is the first LED:"), self.getBeginElement()),
+				entry(_("- Clockwise or Backwards:"), settings.clockwise),
+				entry(_("- Scan depth Left:"), settings.scanl),
+				entry(_("- Scan depth Right:"), settings.scanr),
+				entry(_("- Scan depth Top:"), settings.scant),
+				entry(_("- Scan depth Bottom:"), settings.scanb)
+			]
+		entries.append(section(_("[ Additional lamps ]")))
+		if kind != "Philips Hue":
+			entries.append(entry(_("- Also use Philips Hue lamps:"), settings.hue_also))
+		if kind != "Lamps":
+			entries.append(entry(_("- Also use LIFX, Yeelight, Govee, Nanoleaf:"), settings.lamps_also))
+		if self.usesHue():
+			entries += self.hue.getEntries()
+		if self.usesLamps():
+			entries += self.lamps.getEntries()
+		entries.append(section(_("[ Color ]")))
+		if kind not in LAMP_TYPES:
+			entries.append(entry(_("- Color order:"), settings.color_order))
+		entries += [
+			entry(_("- Red Gamma:"), settings.config_r_gamma),
+			entry(_("- Red Blacklevel:"), settings.config_r_blacklevel),
+			entry(_("- Green Gamma:"), settings.config_g_gamma),
+			entry(_("- Green Blacklevel:"), settings.config_g_blacklevel),
+			entry(_("- Blue Gamma:"), settings.config_b_gamma),
+			entry(_("- Blue Blacklevel:"), settings.config_b_blacklevel)
+		]
+		return entries
 
-			if config.plugins.enigmalight.type.value == "Ambioder":
-				self.cfglist.append(getConfigListEntry(_('- Ambioder precision:'), config.plugins.enigmalight.precision))
-			else:
-				self.cfglist.append(getConfigListEntry(_("[ Lights ]") , config.plugins.enigmalight.about, _(" ")))
-				self.cfglist.append(getConfigListEntry(_('- With (floor) stand:'), config.plugins.enigmalight.floorstand))
-				if config.plugins.enigmalight.floorstand.value == str(2):
-					self.cfglist.append(getConfigListEntry(_('-- How many lights Bottom-left:'), config.plugins.enigmalight.lights_bottom_left))
-					self.cfglist.append(getConfigListEntry(_('-- Bottom center (how many places are empty):'), config.plugins.enigmalight.lights_bottom_center))
-					self.cfglist.append(getConfigListEntry(_('-- How many lights Bottom-right:'), config.plugins.enigmalight.lights_bottom_right))
-				else:
-					self.cfglist.append(getConfigListEntry(_('- How many lights Bottom:'), config.plugins.enigmalight.lights_bottom))
+	def isMatrix(self):
+		settings = config.plugins.enigmalight
+		return settings.layout.value == "matrix" and settings.type.value not in NO_STRIP
 
-				self.cfglist.append(getConfigListEntry(_('- How many lights Top:'), config.plugins.enigmalight.lights_top))
-				self.cfglist.append(getConfigListEntry(_('- How many lights Left:'), config.plugins.enigmalight.lights_left))
-				self.cfglist.append(getConfigListEntry(_('- How many lights Right:'), config.plugins.enigmalight.lights_right))
+	def usesHue(self):
+		return self.usesScript("Philips Hue", config.plugins.enigmalight.hue_also, self.hue)
 
-				if config.plugins.enigmalight.clockwise.value is str(1):
-					self.cfglist.append(getConfigListEntry(_('- Where starts led 1:'), config.plugins.enigmalight.begincount_cw))
-				elif config.plugins.enigmalight.clockwise.value is str(2):
-					self.cfglist.append(getConfigListEntry(_('- Where starts led 1:'), config.plugins.enigmalight.begincount_bw))
+	def usesLamps(self):
+		return self.usesScript("Lamps", config.plugins.enigmalight.lamps_also, self.lamps)
 
-				self.cfglist.append(getConfigListEntry(_('- Clockwise or Backwards:'), config.plugins.enigmalight.clockwise))
-				self.cfglist.append(getConfigListEntry(_('- Scan depth Left:'), config.plugins.enigmalight.scanl))
-				self.cfglist.append(getConfigListEntry(_('- Scan depth Right:'), config.plugins.enigmalight.scanr))
-				self.cfglist.append(getConfigListEntry(_('- Scan depth Top:'), config.plugins.enigmalight.scant))
-				self.cfglist.append(getConfigListEntry(_('- Scan depth Bottom:'), config.plugins.enigmalight.scanb))
-		else:
-			self.cfglist.append(getConfigListEntry(_("[ WifiLight ]") , config.plugins.enigmalight.about, _(" ")))
-			self.cfglist.append(getConfigListEntry(_('- WifiLight IP:'), config.plugins.enigmalight.wifilight_ip))
-			self.cfglist.append(getConfigListEntry(_('- WifiLight PORT:'), config.plugins.enigmalight.wifilight_port))
+	def usesScript(self, kind, also, lamps):
+		settings = config.plugins.enigmalight
+		used = settings.type.value == kind or also.value
+		if used:
+			try:
+				lamps.load()
+			except (OSError, ImportError) as err:
+				also.value = False
+				if settings.type.value == kind:
+					settings.type.value = settings.type.default
+				# no message can be opened while this screen opens
+				callLater(0, showMessage, self.session, _("The program for these lamps is missing:\n%s") % err, "W", 10)
+				return False
+		return used
 
-		self.cfglist.append(getConfigListEntry(_("[ Color ]") , config.plugins.enigmalight.about, _(" ")))
-		self.cfglist.append(getConfigListEntry(_('- Color order:'), config.plugins.enigmalight.color_order))
-		self.cfglist.append(getConfigListEntry(_('- Red Adjust:'), config.plugins.enigmalight.config_r_adjust))
-		self.cfglist.append(getConfigListEntry(_('- Red Gamma:'), config.plugins.enigmalight.config_r_gamma))
-		self.cfglist.append(getConfigListEntry(_('- Red Blacklevel:'), config.plugins.enigmalight.config_r_blacklevel))
-		self.cfglist.append(getConfigListEntry(_('- Green Adjust:'), config.plugins.enigmalight.config_g_adjust))
-		self.cfglist.append(getConfigListEntry(_('- Green Gamma:'), config.plugins.enigmalight.config_g_gamma))
-		self.cfglist.append(getConfigListEntry(_('- Green Blacklevel:'), config.plugins.enigmalight.config_g_blacklevel))
-		self.cfglist.append(getConfigListEntry(_('- Blue Adjust:'), config.plugins.enigmalight.config_b_adjust))
-		self.cfglist.append(getConfigListEntry(_('- Blue Gamma:'), config.plugins.enigmalight.config_b_gamma))
-		self.cfglist.append(getConfigListEntry(_('- Blue Blacklevel:'), config.plugins.enigmalight.config_b_blacklevel))
+	def setClosed(self):
+		self.isClosed = True
 
-		self["config"].list = self.cfglist
+	def showText(self, text):
+		self["infoblock"].setText(text)
 
-		self.selected = self["config"].getCurrent()[1]
+	def hueChanged(self):
+		self.refreshList()
 
-	def setTv(self):
+	def getBeginElement(self):
+		settings = config.plugins.enigmalight
+		return settings.begincount_cw if settings.clockwise.value == "1" else settings.begincount_bw
 
-		self.begin = None
+	def getBuilderSettings(self):
+		settings = config.plugins.enigmalight
+		return {
+			"type": settings.type.value,
+			"color_order": settings.color_order.value,
+			"clockwise": settings.clockwise.value == "1",
+			"floorstand": settings.floorstand.value == "2",
+			"begin": self.getBeginElement().value,
+			"left": settings.lights_left.value,
+			"top": settings.lights_top.value,
+			"right": settings.lights_right.value,
+			"bottom": settings.lights_bottom.value,
+			"bottom_left": settings.lights_bottom_left.value,
+			"bottom_center": settings.lights_bottom_center.value,
+			"bottom_right": settings.lights_bottom_right.value,
+			"layout": settings.layout.value,
+			"matrix_width": settings.matrix_width.value,
+			"matrix_height": settings.matrix_height.value,
+			"matrix_begin": settings.matrix_begin.value,
+			"matrix_lines": settings.matrix_lines.value,
+			"matrix_zigzag": settings.matrix_zigzag.value,
+			"scanl": settings.scanl.value,
+			"scanr": settings.scanr.value,
+			"scant": settings.scant.value,
+			"scanb": settings.scanb.value,
+			"output": settings.output.value,
+			"rate": settings.rate.value,
+			"hue": self.hue.getBuilderSettings() if self.usesHue() else None,
+			"lamps": self.lamps.getBuilderSettings() if self.usesLamps() else None,
+			"wifilight_ip": settings.wifilight_ip.getText(),
+			"wifilight_port": settings.wifilight_port.value,
+			"ip": settings.udp_ip.getText(),
+			"port": settings.udp_port.value,
+			"serial": settings.serial.value.strip(),
+			"bus": settings.bus.value,
+			"address": settings.laddress.value,
+			"precision": settings.precision.value,
+			"colors": {
+				"r": (settings.config_r_gamma.value, settings.config_r_blacklevel.value),
+				"g": (settings.config_g_gamma.value, settings.config_g_blacklevel.value),
+				"b": (settings.config_b_gamma.value, settings.config_b_blacklevel.value)
+			}
+		}
 
-		if config.plugins.enigmalight.clockwise.value is str(1):
-			self.begin = config.plugins.enigmalight.begincount_cw.value
-		elif config.plugins.enigmalight.clockwise.value is str(2):
-			self.begin = config.plugins.enigmalight.begincount_bw.value
+	def drawTv(self):
+		settings = config.plugins.enigmalight
+		strip = settings.type.value not in NO_STRIP
+		pictures = strip and not self.isMatrix()
+		begin = self.getBeginElement().value
+		for name, picture in PICTURES.items():
+			self[picture].setVisible(name == begin and pictures)
+		self["pic_floor"].setVisible(settings.floorstand.value == "2" and pictures)
+		values = self.getBuilderSettings()
+		leds = len(buildLights(values)) if strip else int(settings.type.value in ONE_LAMP)
+		if values["hue"]:
+			leds += len(buildHueLights(values["hue"])[0])
+		if values["lamps"]:
+			leds += len(buildLampLights(values["lamps"])[0])
+		self["infoblock"].setText(_("LEDs: %d | Channels: %d") % (leds, leds * 3))
 
-		self.floor = config.plugins.enigmalight.floorstand.value
-		self.seqq  = config.plugins.enigmalight.clockwise.value
-		self.leds_top = config.plugins.enigmalight.lights_top.value
-		self.leds_right = config.plugins.enigmalight.lights_right.value
-		self.leds_left = config.plugins.enigmalight.lights_left.value
-		self.leds_bottom = config.plugins.enigmalight.lights_bottom.value
-		self.leds_bottom_center = config.plugins.enigmalight.lights_bottom_center.value
+	def valueChanged(self):
+		settings = config.plugins.enigmalight
+		if self.getSelected() is settings.type and settings.type.value in DEFAULTS:
+			rate, colorOrder, acm = DEFAULTS[settings.type.value]
+			if rate:
+				settings.rate.value = rate
+			if colorOrder:
+				settings.color_order.value = colorOrder
+			settings.output.value = "/dev/ttyACM0" if acm and os.path.exists("/dev/ttyACM0") else "/dev/ttyUSB0"
+		elif self.getSelected() is settings.type and settings.type.value in UDP_PORTS:
+			settings.udp_port.value = UDP_PORTS[settings.type.value]
+			settings.color_order.value = "0"
+		self.refreshList()
+		self.drawTv()
+		if self.getSelected() is self.sedu.effect:
+			self.sedu.changeEffect()
 
-		if config.plugins.enigmalight.type.value == "WifiLight":
-			self.leds_top = 1
+	def ok(self):
+		element = config.plugins.enigmalight.output
+		if self.getSelected() is self.hue.connection:
+			self.hue.connect()
+			return
+		if self.getSelected() is self.lamps.connection:
+			self.lamps.connect()
+			return
+		if self.getSelected() is config.plugins.enigmalight.wled_search:
+			self.searchWled()
+			return
+		if self.getSelected() is self.sedu.storage:
+			self.sedu.store()
+			return
+		if self.getSelected() is not element:
+			return 0  # Enigma2 opens the list of values
+		from .EL_PathSelector import EL_Screen_PathSelector
+		self.session.openWithCallback(self.savePath, EL_Screen_PathSelector, self.controller, element.value, _("Select devicepath"))
 
+	def savePath(self, path):
+		if path:
+			config.plugins.enigmalight.output.value = path
+			self["config"].invalidateCurrent()
 
-		if self.floor == str(2):
-			self.leds_bottom_left = config.plugins.enigmalight.lights_bottom_left.value
-			self.leds_bottom_right = config.plugins.enigmalight.lights_bottom_right.value
-		elif self.floor == str(1):
-			self.leds_bottom_left = 0
-			self.leds_bottom_right = 0
-
-		self.total = self.leds_top + self.leds_right + self.leds_left + self.leds_bottom + self.leds_bottom_left + self.leds_bottom_right
-		self.channels = (self.total)*3
-
-		if self.begin == "left-bottom":
-			if self.current != None:
-				self.current.hide()
-				self["pic_leftb"].show()
-			self.current = self["pic_leftb"]
-		elif self.begin == "left-top":
-			if self.current != None:
-				self.current.hide()
-				self["pic_leftt"].show()
-			self.current = self["pic_leftt"]
-		elif self.begin == "top-right":
-			if self.current != None:
-				self.current.hide()
-				self["pic_topr"].show()
-			self.current = self["pic_topr"]
-		elif self.begin == "top-left":
-			if self.current != None:
-				self.current.hide()
-				self["pic_topl"].show()
-			self.current = self["pic_topl"]
-		elif self.begin == "right-top":
-			if self.current != None:
-				self.current.hide()
-				self["pic_rightt"].show()
-			self.current = self["pic_rightt"]
-		elif self.begin == "right-bottom":
-			if self.current != None:
-				self.current.hide()
-				self["pic_rightb"].show()
-			self.current = self["pic_rightb"]
-		elif self.begin == "bottom-left":
-			if self.current != None:
-				self.current.hide()
-				self["pic_botl"].show()
-			self.current = self["pic_botl"]
-		elif self.begin == "bottom-right":
-			if self.current != None:
-				self.current.hide()
-				self["pic_botr"].show()
-			self.current = self["pic_botr"]
-		elif self.begin == "bottom-middle-left":
-			if self.current != None:
-				self.current.hide()
-				self["pic_botml"].show()
-			self.current = self["pic_botml"]
-		elif self.begin == "bottom-middle-right":
-			if self.current != None:
-				self.current.hide()
-				self["pic_botmr"].show()
-			self.current = self["pic_botmr"]
-
-		if self.floor == str(2):
-			self["pic_floor"].show()
-		elif self.floor == str(1):
-			self["pic_floor"].hide()
-
-		if self.seqq == str(1):
-			seq = "clockwise"
-		else:
-			seq = "backwards"
-
-		self["infoblock"].setText("Leds: %s | Channels %s" %(str(self.total),str(self.channels)))
-
-	def changedEntry(self):
-		if self["config"].getCurrent() and self["config"].getCurrent()[1] == config.plugins.enigmalight.type:
-
-			config.plugins.enigmalight.threadpriority.setValue(1)
-			output = "/dev/ttyUSB0"
-			if os.path.exists("/dev/ttyACM0"):
-				output = "/dev/ttyACM0"
-			if config.plugins.enigmalight.type.value == "Oktolight":
-				config.plugins.enigmalight.rate.setValue(57600)
-				config.plugins.enigmalight.color_order.setValue("1")
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "Karatelight":
-				config.plugins.enigmalight.rate.setValue(57600)
-				config.plugins.enigmalight.color_order.setValue("2")
-				config.plugins.enigmalight.output.setValue(output)
-			elif config.plugins.enigmalight.type.value == "Atmolight":
-				config.plugins.enigmalight.rate.setValue(38400)
-				config.plugins.enigmalight.color_order.setValue("0")
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "Adalight/Momo":
-				config.plugins.enigmalight.rate.setValue(115200)
-				config.plugins.enigmalight.color_order.setValue("0")
-				config.plugins.enigmalight.threadpriority.setValue(99)
-				config.plugins.enigmalight.output.setValue(output)
-			elif config.plugins.enigmalight.type.value == "Sedulight 5A A0 A5":
-				config.plugins.enigmalight.rate.setValue(500000)
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "Sedulight 5A A1 A5":
-				config.plugins.enigmalight.rate.setValue(500000)
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "Sedulight 5A A2 A5":
-				config.plugins.enigmalight.rate.setValue(500000)
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "Sedulight 5A B0 A5":
-				config.plugins.enigmalight.rate.setValue(500000)
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "iBelight":
-				config.plugins.enigmalight.output.setValue("/dev/usb/hiddev0")
-			elif config.plugins.enigmalight.type.value == "Ambioder":
-				config.plugins.enigmalight.output.setValue("/dev/ttyUSB0")
-			elif config.plugins.enigmalight.type.value == "WifiLight":
-				config.plugins.enigmalight.output.setValue("/home/elight-addons/wifilight/wifilight.py")
-				config.plugins.enigmalight.lights_left.setValue(0)
-				config.plugins.enigmalight.lights_top.setValue(0)
-				config.plugins.enigmalight.lights_right.setValue(0)
-				config.plugins.enigmalight.lights_bottom.setValue(0)
-				config.plugins.enigmalight.lights_bottom_right.setValue(0)
-				config.plugins.enigmalight.lights_bottom_left.setValue(0)
-				config.plugins.enigmalight.lights_bottom_center.setValue(0)
-				config.plugins.enigmalight.scanl.setValue(10)
-				config.plugins.enigmalight.scanr.setValue(10)
-				config.plugins.enigmalight.scant.setValue(10)
-				config.plugins.enigmalight.scanb.setValue(10)
-
-		self.setTv()
-
-		self.save()
-		self.createSetup()
-		self["config"].setList(self.cfglist)
-
-	def save(self):
-		self.saveAll()
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def keyOk(self):
-		cur = self["config"].getCurrent()
-
-		if cur == self.devicepath:
-			self.session.openWithCallback(self.SavePath,EL_Screen_PathSelector,self.devicepath[1].value, "devicepath", "Select devicepath")
-
-	#===========================================================================
-	#
-	#===========================================================================
-	def SavePath(self, pathValue, myType):
-		log("",self)
-		log("",self,"pathValue: " + str(pathValue))
-		log("",self,"type: " + str(myType))
-		if pathValue is not None:
-
-			if myType == "devicepath":
-				self.devicepath[1].value = pathValue
-
-	def keyGreen(self):
-		self.save()
-		self.createfile = True
-		self.test = False
-		self.BuildConfig(True)
-
-	def keyYellow(self):
-		self.save()
-		self.createfile = True
-		self.test = True
-		self.BuildConfig(False) #start and give no message after complete
-
-	#===========================================================================
-	#
-	#===========================================================================
 	def keyCancel(self):
+		self.saveSettings()
 		self.close()
 
-	#===========================================================================
-	#
-	#===========================================================================
-	def setController(self, controller):
-		self.controller = controller
-		self.controller.setSession(self.session)
-
-
-	#===========================================================================
-	#	Build configfile
-	#===========================================================================
-	def BuildConfig(self,message):
-
-		# make sure tmp path and prefix.txt exists
-		if not os.path.isdir("/tmp/enigmalight"):
-			os.system("mkdir /tmp/enigmalight")
-			os.system("touch /tmp/enigmalight/prefix.txt")
-		elif not os.path.isfile("/tmp/enigmalight/prefix.txt"):
-			os.system("touch /tmp/enigmalight/prefix.txt")
-
-		prefix  = ""
-
-		if self.createfile:
-			postfix = ""
-			type = ""
-			blacklevel = str(config.plugins.enigmalight.blacklevel.value[0])+"."+str(config.plugins.enigmalight.blacklevel.value[1])
-			interval= "interval 20000\n"
-			delayafteropen  = ""
-
-		#
-		# Set sections and depth
-		#
-
-		leds_bottom = config.plugins.enigmalight.lights_bottom.value
-		leds_top = config.plugins.enigmalight.lights_top.value
-		leds_left = config.plugins.enigmalight.lights_left.value
-		leds_right = config.plugins.enigmalight.lights_right.value
-		scanl = config.plugins.enigmalight.scanl.value
-		scanr = config.plugins.enigmalight.scanr.value
-		scant = config.plugins.enigmalight.scant.value
-		scanb = config.plugins.enigmalight.scanb.value
-
-		#
-		# Bottom values, for tv's with floorstand.
-		#
-
-		leds_bottom_center = config.plugins.enigmalight.lights_bottom_center.value
-		leds_bottom_left = config.plugins.enigmalight.lights_bottom_left.value
-		leds_bottom_right = config.plugins.enigmalight.lights_bottom_right.value
-		leds_bottom_total = (leds_bottom_left + leds_bottom_right + leds_bottom_center)
-
-		#
-		# Total channels
-		#
-
-		channels = (leds_top + leds_left + leds_right + leds_bottom)*3
-
-		#
-		# Floorstand calculation
-		#
-
-		if config.plugins.enigmalight.floorstand.value == str(2):
-			#print("[Boblight] Clockwise")
-			#print("[Boblight] Set floorstand to true")
-
-			channels = (leds_top + leds_left + leds_right + leds_bottom_total - leds_bottom_center)*3
-			#print("[Boblight] Channels: "+str(channels))
-
-			# total step
-			hScanStep = 100.0 / leds_bottom_total  # 100 / 20 lights = 5
-			hScan_center = (hScanStep*leds_bottom_center) # total center hscan // floorstand //  emptyplaces*hScanStep = ... 50
-			hScan_right  = (hScanStep*leds_bottom_right) # total right hscan /// light rights*hScanStep = ... 25
-
-			hScanCurrent = 0.0 + (hScan_center - hScan_right)  # 25
-
-			hScanBottom_left  = hScanCurrent  # = 25 is plus
-			hScanBottom_right = 100.0 # = 25 + 50 = 75 is min
-
-			# debug
-			#print("[Boblight] hScanBottom_left:"+str(hScanBottom_left)+" hScanBottom_right:"+str(hScanBottom_right))
-
-			if config.plugins.enigmalight.clockwise.value == str(2): #backwards
-				#print("[Boblight] Backwards")
-				#print("[Boblight] Set floorstand to true")
-
-				channels = (leds_top + leds_left + leds_right + leds_bottom_total - leds_bottom_center)*3
-				#print("[Boblight] channels:"+str(channels))
-
-				#total step
-				hScanStep = 100.0 / leds_bottom_total  # 100 / 20 lights = 5
-				hScan_center = (hScanStep*leds_bottom_center) # total center hscan // floorstand //  emptyplaces*hScanStep = ... 50
-				hScan_left = (hScanStep*leds_bottom_left) # total left hscan /// light left*hScanStep = ... 25
-				hScan_right = (hScanStep*leds_bottom_right)
-
-				hScanCurrent = (hScan_center + hScan_left)  # 75
-
-				hScanBottom_left  = 0.0  # = 75
-				hScanBottom_right = hScanCurrent  # = 75 + 50 = 25
-
-				#print("[Boblight] hScanBottom_left:"+str(hScanBottom_left)+" hScanBottom_right:"+str(hScanBottom_right))
-
-		elif self.begin == "bottom-right" or self.begin == "bottom-middle-right" or self.begin == "bottom-middle-left" or self.begin == "bottom-left":
-			leds_bottom_right = leds_bottom/2
-			leds_bottom_left = leds_bottom/2
-
-			if config.plugins.enigmalight.clockwise.value == str(2):
-
-				hScanStep = 100.0 / leds_bottom
-				hScan_left = (hScanStep*leds_bottom) # total left hscan /// light left*hScanStep = ... 25
-				hScan_right = (hScanStep*leds_bottom)
-
-				hScanCurrent = (hScan_left)  # 75
-
-				hScanBottom_right = 100.0  # = 75
-				hScanBottom_left = hScanCurrent  # = 75 + 50 = 25
-
-			elif config.plugins.enigmalight.clockwise.value == str(1):
-				hScanStep = 100.0 / leds_bottom
-				hScan_left = (hScanStep*leds_bottom) # total left hscan /// light left*hScanStep = ... 25
-				hScan_right = (hScanStep*leds_bottom)
-
-				hScanCurrent = (hScan_right)  # 75
-
-				hScanBottom_right = hScanCurrent  # = 75
-				hScanBottom_left = 50.0  # = 75 + 50 = 25
-		#
-		# Atmolight need 4 channels more.
-		#
-
-		if config.plugins.enigmalight.type.value == "Atmolight":
-			channels += 4
-
-		total_lights = channels / 3
-
-		if self.createfile:
-			#
-			# Set some vars
-			#
-
-			colorr = ""
-			colorg = ""
-			colorb = ""
-
-			if config.plugins.enigmalight.color_order.value == "1":
-				colorr = "0000FF"
-				colorg = "00FF00"
-				colorb = "FF0000"
-			if config.plugins.enigmalight.color_order.value == "0":
-				colorr = "FF0000"
-				colorg = "00FF00"
-				colorb = "0000FF"
-			if config.plugins.enigmalight.color_order.value == "2":
-				colorr = "00FF00"
-				colorg = "0000FF"
-				colorb = "FF0000"
-
-			#
-			# Set prefix, type and interval
-			#
-
-			if config.plugins.enigmalight.type.value == "Lightpack":
-				type = "lightpack\n"
-				interval = "interval 20000\n"
-				prefix = "\n"
-			if config.plugins.enigmalight.type.value == "Oktolight":
-				type = "karate\n"
-				interval= "interval 16000\n"
-				prefix = "\n"
-			if config.plugins.enigmalight.type.value == "Karatelight":
-				type = "karate\n"
-				interval= "interval 16000\n"
-				prefix = "\n"
-			if config.plugins.enigmalight.type.value == "Atmolight":
-				type = "atmo\n"
-				prefix  = "prefix FF\n"
-				interval= "interval 16000\n"
-			if config.plugins.enigmalight.type.value == "Adalight/Momo":
-				type = "momo\n"
-				interval= "interval 20000\n"
-				#delayafteropen = "delayafteropen  1000000\n"
-				prefix = "\n"
-
-				#
-				# Prefix calculation [This only works for arduino boards]
-				#
-				os.system("/usr/bin/elightprefix "+str(total_lights)+" > /tmp/enigmalight/prefix.txt")
-
-				fo = open("/tmp/enigmalight/prefix.txt", "r")
-				reading = fo.read(1000)
-				fo.close()
-
-				# remove tmpfile
-				os.system("rm -f /tmp/enigmalight/prefix.txt")
-
-				reading = reading.split("LEDS:  ")
-				if len(reading) > 1:
-					prefix = "prefix "+str(reading[1])+"\n"
-				# Removed the c binary used - moved to using python
-				else:
-					p = self.calc_prefix(int(total_lights))
-					reading = " ".join([format(b, "02x") for b in p])
-					prefix = "prefix "+str(reading)+"\n"
-
-			if config.plugins.enigmalight.type.value == "iBelight":
-				type = "ibelight\n"
-				interval = "interval 20000\n"
-				prefix = "\n"
-			if config.plugins.enigmalight.type.value == "Sedulight 5A A0 A5":
-				prefix = "prefix 5A A0\n"
-				postfix = "postfix A5\n"
-				type = "momo\n"
-				interval = "interval 10000\n"
-				delayafteropen = "delayafteropen 1000000\n"
-			if config.plugins.enigmalight.type.value == "Sedulight 5A A1 A5":
-				prefix = "prefix 5A A1\n"
-				postfix = "postfix A5\n"
-				type = "momo\n"
-				interval = "interval 10000\n"
-				delayafteropen = "delayafteropen 1000000\n"
-			if config.plugins.enigmalight.type.value == "Sedulight 5A A2 A5":
-				prefix = "prefix 5A A2\n"
-				postfix = "postfix A5\n"
-				type = "momo\n"
-				interval = "interval 10000\n"
-				delayafteropen = "delayafteropen 1000000\n"
-			if config.plugins.enigmalight.type.value == "Sedulight 5A B0 A5":
-				prefix = "prefix 5A B0\n"
-				postfix = "postfix A5\n"
-				type = "momo\n"
-				interval = "interval 10000\n"
-				delayafteropen = "delayafteropen 1000000\n"
-				channels = "768"
-
-			#
-			# set the name
-			#
-
-			name = "ambilight"
-
-		#
-		# Create file
-		#
-
-		if self.createfile:
-
-			fo = None
-
-			fo = open("/tmp/enigmalight/enigmalight.conf.new", "wb")
-
-			fo.write(b"[global]\n")
-			fo.write(b"interface 127.0.0.1\n")
-			fo.write(b"port 19333\n")
-			fo.write(b"\n")
-
-			fo.write(b"[device]\n")
-
-			if config.plugins.enigmalight.type.value == "WifiLight":
-				name = "wifilight"
-				fo.write(b"name "+name+"\n")
-
-				fo.write(b"output python /home/elight-addons/wifilight/wifilight.py\n")
-				fo.write(b"type popen\n")
-				fo.write(b"interval 100000\n")
-				fo.write(b"channels 3\n")
-			else:
-				fo.write(b"name " + name.encode('utf-8') + b"\n")
-				fo.write(b"output " + config.plugins.enigmalight.output.value.encode('utf-8') + b"\n")
-				fo.write(b"type " + type.encode('utf-8'))
-				fo.write(interval.encode('utf-8'))
-				fo.write(prefix.encode('utf-8'))
-				fo.write(postfix.encode('utf-8'))
-				fo.write(b"channels " + (str(channels)).encode('utf-8') + b"\n")
-
-			if config.plugins.enigmalight.type.value != "iBelight" and config.plugins.enigmalight.type.value != "Lightpack":
-				fo.write(b"rate " + (str(config.plugins.enigmalight.rate.value)).encode('utf-8') + b"\n")
-
-			fo.write(b"debug off\n")
-			fo.write(delayafteropen.encode('utf-8'))
-			fo.write(b"\n")
-
-			fo.write(b"[color]\n")
-			fo.write(b"name red\n")
-			fo.write(b"rgb " + colorr.encode('utf-8') + b"\n")
-			fo.write(b"gamma " + (str(config.plugins.enigmalight.config_r_gamma.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_r_gamma.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"adjust " + (str(config.plugins.enigmalight.config_r_adjust.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_r_adjust.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"blacklevel " + (str(config.plugins.enigmalight.config_r_blacklevel.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_r_blacklevel.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"\n")
-
-			fo.write(b"[color]\n")
-			fo.write(b"name green\n")
-			fo.write(b"rgb " + colorg.encode('utf-8') + b"\n")
-			fo.write(b"gamma " + (str(config.plugins.enigmalight.config_g_gamma.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_g_gamma.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"adjust " + (str(config.plugins.enigmalight.config_g_adjust.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_g_adjust.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"blacklevel " + (str(config.plugins.enigmalight.config_g_blacklevel.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_b_blacklevel.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"\n")
-
-			fo.write(b"[color]\n")
-			fo.write(b"name blue\n")
-			fo.write(b"rgb " + colorb.encode('utf-8') + b"\n")
-			fo.write(b"gamma " + (str(config.plugins.enigmalight.config_b_gamma.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_b_gamma.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"adjust " + (str(config.plugins.enigmalight.config_b_adjust.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_b_adjust.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"blacklevel " + (str(config.plugins.enigmalight.config_b_blacklevel.value[0])).encode('utf-8') + b"." + (str(config.plugins.enigmalight.config_b_blacklevel.value[1])).encode('utf-8') + b"\n")
-			fo.write(b"\n")
-
-		#
-		# begin to create lights section
-		#
-
-		# Set lightCount to 1
-		lightCount   = 1
-		channelCount = 1
-
-		# Atmolight need to start @ 4
-		if config.plugins.enigmalight.type.value == "Atmolight":
-			channelCount = 4
-
-		# Set v and h to 0
-		vScanCurrent = 0
-		hScanCurrent = 0
-
-		#
-		# Set the section order
-		#
-		order = "left,top,right,bottom"
-		if self.begin == "left-bottom" or self.begin == "left-top":
-			if config.plugins.enigmalight.clockwise.value == str(1):
-				order = "left,top,right,bottom" # Clockwise
-			else:
-				order = "left,bottom,right,top" # Backwards
-
-			if config.plugins.enigmalight.floorstand.value == str(2):
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "left,top,right,bottom-right,bottom-center,bottom-left" # Clockwise
-				else:
-					order = "left,bottom-left,bottom-center,bottom-right,right,top" # Backwards
-
-		if self.begin == "top-left" or self.begin == "top-right":
-			if config.plugins.enigmalight.clockwise.value == str(1):
-				order = "top,right,bottom,left" # Clockwise
-			else:
-				order = "top,left,bottom,right" # Backwards
-
-			if config.plugins.enigmalight.floorstand.value == str(2):
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "top,right,bottom-right,bottom-center,bottom-left,left" # Clockwise
-				else:
-					order = "top,left,bottom-left,bottom-center,bottom-right,right" # Backwards
-
-		if self.begin == "right-top" or self.begin == "right-bottom":
-			if config.plugins.enigmalight.clockwise.value == str(1):
-				order = "right,bottom,left,top" # Clockwise
-			else:
-				order = "right,top,left,bottom" # Backwards
-
-			if config.plugins.enigmalight.floorstand.value == str(2):
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "right,bottom-right,bottom-center,bottom-left,left,top" # Clockwise
-				else:
-					order = "right,top,left,bottom-left,bottom-center,bottom-right" # Backwards
-
-		if self.begin == "bottom-right" or self.begin == "bottom-middle-left" or self.begin == "bottom-middle-right" or self.begin == "bottom-left":
-			if self.begin == "bottom-middle-left":
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "bottom-left,left,top,right,bottom-right" # Clockwise
-				else:
-					order = "bottom-right,right,top,left,bottom-left" # Backwards
-			else:
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "bottom,left,top,right" # Clockwise
-				else:
-					order = "bottom,right,top,left" # Backwards
-			if config.plugins.enigmalight.floorstand.value == str(2):
-				if config.plugins.enigmalight.clockwise.value == str(1):
-					order = "bottom-center,bottom-left,left,top,right,bottom-right" # Clockwise
-				else:
-					order = "bottom-center,bottom-right,right,top,left,bottom-left" # Backwards
-
-
-		# Split the orderarray
-		order = order.split(",")
-
-		# Debug
-		#print("[Boblight] order   = "+str(order))
-		#print("[Boblight] begincount = "+config.plugins.enigmalight.begincount.value)
-
-		# 100 0 100 0 0 100 0 100 clockwards
-		# 0 100 100 0 100 0 0 100 backwards
-
-		#
-		# order loop
-		#
-
-		totalCount = 1
-		for section in order:
-
-			if section == "left":
-				lights = leds_left
-				vScanCurrent = 100.00 # From LEFT-bottom to LEFT-top # Clockwise
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					vScanCurrent = 0.00 # From LEFT-top to LEFT-bottom # Backwards
-
-			if section == "top":
-				lights = leds_top
-				hScanCurrent = 0.00 # From TOP-left to TOP-right  # Clockwise
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					hScanCurrent = 100.00 # From TOP-right to TOP-left # Backwards
-
-			if section == "right":
-				lights = leds_right
-				vScanCurrent = 0.00 # From RIGHT-top to RIGHT-bottom # Clockwise
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					vScanCurrent = 100.00 # From RIGHT-bottom to RIGHT-top # Backwards
-
-			if section == "bottom":
-				lights = leds_bottom
-				hScanCurrent = 100.00 # From BOTTOM-right to BOTTOM-left   # Clockwise
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					hScanCurrent = 0.00 # From BOTTOM-left to BOTTOM-right # Backwards
-
-			if section == "bottom-right":
-				lights = leds_bottom_right
-				hScanCurrent = float(hScanBottom_right)
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					hScanCurrent = float(hScanBottom_right)
-
-			if section == "bottom-left":
-				lights = leds_bottom_left
-				hScanCurrent = float(hScanBottom_left)
-				if config.plugins.enigmalight.clockwise.value == str(2):
-					hScanCurrent = float(hScanBottom_left)
-
-			'''###################  Bottom Center  ####################'''
-
-			if self.begin == "bottom-middle-left" or self.begin == "bottom-middle-right":
-				if section == "bottom":
-					lights = leds_bottom
-					lights = lights/2 # we start at middle so we need to deceide it.
-					hScanCurrent = 50.00
-
-				if section == "bottom-left":
-					lights = leds_bottom_left
-					hScanCurrent = hScanBottom_left
-
-				if section == "bottom-right":
-					lights = leds_bottom_right
-					hScanCurrent = hScanBottom_right
-
-			'''########################################################'''
-
-			#
-			# Set start value
-			#
-
-			if section == "left" and self.begin == "left-bottom":
-				vScanCurrent = 100.00 # Start @ LEFT-bottom
-
-			if section == "left" and self.begin == "left-top":
-				vScanCurrent = 0.00 # Start @ LEFT-top
-
-			if section == "top" and self.begin == "top-left":
-				hScanCurrent = 0.00 # Start @ TOP-left
-
-			if section == "top" and self.begin == "top-right":
-				hScanCurrent = 100.00 # Start @ TOP-right
-
-			if section == "right" and self.begin == "right-bottom":
-				vScanCurrent = 100.00 # Start @ RIGHT-bottom
-
-			if section == "right" and self.begin == "right-top":
-				vScanCurrent = 0.00 # Start @ RIGHT-top
-
-			if section == "bottom" and self.begin == "bottom-left":
-				hScanCurrent = 0.00 # Start @ BOTTOM-left
-
-			if section == "bottom" and self.begin == "bottom-right":
-				hScanCurrent = 100.00 # Start @ BOTTOM-right
-
-
-			lightCount = 1 #lights counter
-
-			# Atmolight need to start @ 4
-			if config.plugins.enigmalight.type.value == "Atmolight":
-				lightCount = 4
-
-			# Empty places for floorstand option
-			if section == "bottom-center":
-				lights = 0 #Set lights to 0, we want not into loop.
-
-			#
-			# check if section contains more then 0 lights
-			#
-
-			if lights > 0:
-
-				# Steps
-				vScanStep = 100.00 / lights
-				hScanStep = 100.00 / lights
-
-				# Set other step for floorstand option
-				if config.plugins.enigmalight.floorstand.value == str(2):
-					if section == "bottom-left" or section == "bottom-right" or section == "bottom-center":
-						hScanStep  = 100.00 / leds_bottom_total
-				elif self.begin == "bottom-middle-left" or self.begin == "bottom-middle-right":
-					if section == "bottom-left" or section == "bottom-right":
-						hScanStep  = 100.00 / leds_bottom
-
-				# Loop
-				while(lightCount <= lights):
-
-					if section == "right" or section == "top":
-						vScanEnd = vScanCurrent
-						hScanEnd = hScanCurrent
-
-						if config.plugins.enigmalight.clockwise.value == str(2): #backwards
-							vScanStart = vScanCurrent - vScanStep
-							hScanStart = hScanCurrent - hScanStep
-						else:
-							vScanStart = vScanCurrent + vScanStep
-							hScanStart = hScanCurrent + hScanStep
-
-						vScanCurrent = vScanStart
-						hScanCurrent = hScanStart
-
-					elif section == "left" or section == "bottom" or section == "bottom-left" or section == "bottom-right":
-						vScanStart = vScanCurrent
-						hScanStart = hScanCurrent
-
-						if config.plugins.enigmalight.clockwise.value == str(2): #backwards
-							vScanEnd = vScanCurrent + vScanStep
-							hScanEnd = hScanCurrent + hScanStep
-							if section == "bottom-right" and self.begin == "bottom-middle":
-								hScanEnd = hScanCurrent - hScanStep
-						else:
-							vScanEnd = vScanCurrent - vScanStep
-							hScanEnd = hScanCurrent - hScanStep
-
-						vScanCurrent = vScanEnd
-						hScanCurrent = hScanEnd
-
-					if self.createfile:
-						fo.write(b"\n")
-						fo.write(b"\n")
-
-					# Light name must be 3 chars
-					s = str(totalCount)
-					s += "XX"
-
-					length = len(s)
-					mini = length -3
-
-					if length == 4 or length > 4:
-						s = s[:-mini]
-
-					if self.createfile:
-						fo.write(b"[light]\n")
-						section_name = section
-						if section == "bottom-left" or section == "bottom-right" or section == "bottom-center":
-							section_name = "bottom"
-						fo.write(b"position " + (str(section_name)).encode('utf-8') + b"\n")
-						fo.write(b"name " + (str(s)).encode('utf-8') + b"\n")
-
-						fo.write(b"color red " +  name.encode('utf-8') + b" " + (str(channelCount)).encode('utf-8') + b"\n")
-						channelCount += 1
-
-						fo.write(b"color green " + name.encode('utf-8') + b" " + (str(channelCount)).encode('utf-8') + b"\n")
-						channelCount += 1
-
-						fo.write(b"color blue " + name.encode('utf-8') + b" " + (str(channelCount)).encode('utf-8') + b"\n")
-						channelCount += 1
-
-					# Swap end and start if it's clockwise
-					if config.plugins.enigmalight.clockwise.value == str(1):
-						v = vScanEnd
-						vScanEnd = vScanStart
-						vScanStart = v
-						h = hScanEnd
-						hScanEnd = hScanStart
-						hScanStart = h
-
-					# Set hscan and vscan
-					if section == "right":
-						vs = abs(round(vScanStart,2))
-						ve = abs(round(vScanEnd,2))
-						hd = 100.00 - scanr
-						if self.createfile:
-							fo.write(b"hscan " + (str(hd)).encode('utf-8') + b" 100 \n")
-							fo.write(b"vscan " + (str(vs)).encode('utf-8') + b" " + (str(ve)).encode('utf-8') + b"\n")
-
-						#step = i * (300 / config.plugins.enigmalight.lights_right.value)
-						#self.c.fill(390, vs*2, 5, 5, RGB(000,000,255))
-						#print "step-right %s" %(str(vs*2))
-
-						# Debug
-						#print("[Boblight] vScanStart  :  "+str(vs))
-						#print("[Boblight] vScanEnd :  "+str(ve))
-
-					elif section == "bottom" or section == "bottom-left" or section == "bottom-right":
-						hs = abs(round(hScanStart,2))
-						he = abs(round(hScanEnd,2))
-						vd = 100.00 - scanb
-
-						if self.createfile:
-							if he > hs:
-								fo.write(b"hscan " + (str(hs)).encode('utf-8') + b" " + (str(he)).encode('utf-8') + b"\n")
-							else:
-								fo.write(b"hscan " + (str(he)).encode('utf-8') + b" " + (str(hs)).encode('utf-8') + b"\n")
-							fo.write(b"vscan " + (str(vd)).encode('utf-8') + b" 100\n")
-
-						# Debug
-						#print("[Boblight] hScanStart :  "+str(hs))
-						#print("[Boblight] hScanEnd :  "+str(he))
-
-					elif section == "top":
-						hs = abs(round(hScanStart,2))
-						he = abs(round(hScanEnd,2))
-						vd = scant
-
-						if self.createfile:
-							if he > hs:
-								fo.write(b"hscan " + (str(hs)).encode('utf-8') + b" " + (str(he)).encode('utf-8') + b"\n")
-							else:
-								fo.write(b"hscan " + (str(he)).encode('utf-8') + b" " + (str(hs)).encode('utf-8') + b"\n")
-							fo.write(b"vscan 0 " + (str(vd)).encode('utf-8') + b"\n")
-
-						#self.c.fill(hs*4, 0, 5, 5, RGB(255,000,000))
-						#print "step-top %s" %(str(hs*4))
-
-						# Debug
-						#print("[Boblight] hScanStart  :  "+str(hs))
-						#print("[Boblight] hScanEnd	:  "+str(he))
-
-					elif section == "left":
-						vs = abs(round(vScanStart,2))
-						ve = abs(round(vScanEnd,2))
-						hd = scanl
-
-						if self.createfile:
-							fo.write(b"hscan 0 " + (str(hd)).encode('utf-8') + b"\n")
-							fo.write(b"vscan " + (str(vs)).encode('utf-8') + b" " + (str(ve)).encode('utf-8') + b"\n")
-
-						#self.c.fill(0, vs*2, 5, 5, RGB(000,255,000))
-						#print "step-left %s" %(str(vs*2))
-
-						# Debug
-						#print("[Boblight] vScanStart  :  "+str(vs))
-						#print("[Boblight] vScanEnd	:  "+str(ve))
-
-					lightCount += 1  # Counter for sections
-					totalCount += 1
-			# End loop
-		#self.c.flush()
-
-		if config.plugins.enigmalight.type.value == "WifiLight":
-			try:
-				fowifi = open("/home/elight-addons/wifilight/wifilight.conf", "wb")
-				fowifi.write(str(config.plugins.enigmalight.wifilight_ip.getText())+"|")
-				fowifi.write(str(config.plugins.enigmalight.wifilight_port.getText()))
-				fowifi.close()
-
-			except:
-				from traceback import format_exc
-				log("Error:" +format_exc(),self)
-				try:
-					open(getCrashFilePath(),"w").write(format_exc())
-					showMessage(self._session,_("Can't write settings to /home/elight-addons/wifilight/wifilight.conf..."), "W", timeout = 10)
-				except:
-					pass
-
-		fo.close()
-
-		if self.test:
-			#kill enigmalight and start the test
-			self.controller.killEnigmalight(None,self.doTest)
+	def keyGreen(self):
+		if self.createFile():
+			self.saveFile(True)
+
+	def keyYellow(self):
+		if self.createFile():
+			self.sedu.release()
+			self.controller.killEnigmalight("configtest")
+			self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=25, default=False)
+
+	#===============================================================================
+	# Search WLED
+	#===============================================================================
+	def searchWled(self):
+		if not self.searching:
+			self.searching = True
+			self.showText(_("Searching WLED..."))
+			Thread(target=self.searchThread, daemon=True).start()
+
+	def searchThread(self):
+		from .EL_Wled import findControllers
+		found = []
+		text = _("WLED was not found")
+		try:
+			found = findControllers()
+		except (OSError, ImportError) as err:
+			text = str(err)
+		callOnMainThread(self.searchFinished, found, text)
+
+	def searchFinished(self, found, text):
+		self.searching = False
+		if self.isClosed:
+			return
+		if not found:
+			self.showText(text)
+		elif len(found) == 1:
+			self.wledChosen(("", found[0]))
 		else:
-			self.MovetoEtc(True,True)
+			from Screens.ChoiceBox import ChoiceBox
+			choices = [("%s, %s: %d LEDs" % (x["name"], x["address"], x["leds"]), x) for x in found]
+			self.session.openWithCallback(self.wledChosen, ChoiceBox, title=_("Which WLED do you want to use?"), list=choices)
 
-	def calc_prefix(self, num_leds):
-		prefix = [ord(c) for c in "Ada"]
-		high_byte = ((num_leds - 1) >> 8) & 0xff
-		low_byte = (num_leds - 1) & 0xff
-		checksum = high_byte ^ low_byte ^ 0x55
-		prefix.extend([high_byte, low_byte, checksum])
-		return prefix
+	def wledChosen(self, choice):
+		if not choice:
+			self.drawTv()
+			return
+		settings = config.plugins.enigmalight
+		wled = choice[1]
+		settings.udp_ip.value = [int(x) for x in wled["address"].split(".")]
+		settings.udp_port.value = UDP_PORTS["WLED"]
+		if wled["width"] and wled["height"] > 1:
+			settings.layout.value = "matrix"
+			settings.matrix_width.value = min(128, wled["width"])
+			settings.matrix_height.value = min(128, wled["height"])
+			# WLED puts the LEDs in order itself
+			settings.matrix_begin.value = "top-left"
+			settings.matrix_lines.value = "rows"
+			settings.matrix_zigzag.value = False
+		self.refreshList()
+		self["config"].invalidateCurrent()
+		self.drawTv()
+		count = len(buildLights(self.getBuilderSettings()))
+		if settings.layout.value == "strip" and wled["leds"] and count != wled["leds"]:
+			text = _("%s has %d LEDs, %d are set here.\nDistribute the LEDs of WLED around the TV?") % (wled["name"], wled["leds"], count)
+			self.session.openWithCallback(lambda answer: self.distributeLeds(answer, wled["leds"]), MessageBox, text, MessageBox.TYPE_YESNO)
 
-	def doTest(self):
-		log("",self,"Test Started...")
-		self.controller.Control("grabber","configtest")
-		self.session.openWithCallback(self.testConfirmed, MessageBox, _("Red,Green,Blue Test Started.\nAre the lights on and are color order ok ?"), MessageBox.TYPE_YESNO, timeout = 20, default = True)
+	def distributeLeds(self, confirmed, count):
+		if confirmed:
+			settings = config.plugins.enigmalight
+			settings.floorstand.value = "1"
+			for element, number in zip((settings.lights_left, settings.lights_top, settings.lights_right, settings.lights_bottom), distribute(count)):
+				element.value = min(999, number)
+			self.refreshList()
+			self["config"].invalidateCurrent()
+			self.drawTv()
+
+	#===============================================================================
+	# Write and test the file
+	#===============================================================================
+	def saveSettings(self):
+		EL_ConfigScreenBase.saveSettings(self)
+		try:
+			self.hue.save()
+			self.lamps.save()
+		except OSError as err:
+			showMessage(self.session, str(err), "W", 10)
+
+	def createFile(self):
+		"""Writes the file for the test. Returns False and shows a message if that is not possible"""
+		self.saveSettings()
+		try:
+			text = buildConfig(self.getBuilderSettings())
+			os.makedirs(TMP_PATH, exist_ok=True)
+			with open(TEST_CONFIG, "w", encoding="utf-8") as handle:
+				handle.write(text)
+		except ConfigError as err:
+			text = _(err.text) % err.values if err.values else _(err.text)
+			showMessage(self.session, _("The configfile can't be created:\n%s") % text, "W", 10)
+			return False
+		except OSError as err:
+			showMessage(self.session, _("The configfile can't be created:\n%s") % err, "W", 10)
+			return False
+		return True
 
 	def testConfirmed(self, confirmed):
-		log("",self)
-		if self.test:
-				self.controller.Control("grabber","stop")
-
+		# This daemon runs with the test file, the next start has to read the real one
+		self.controller.killEnigmalight()
 		if confirmed:
-			self.session.openWithCallback(self.MovetoEtc, MessageBox, _("Save this configfile to /etc/ ?"), MessageBox.TYPE_YESNO, timeout = 20, default = True)
+			self.session.openWithCallback(self.saveFile, MessageBox, _("Save this configfile to /etc/ ?"), MessageBox.TYPE_YESNO)
 
-	def MovetoEtc(self, confirmed, message = False):
-		log("",self)
-		if confirmed:
-			exists = os.path.isfile("/tmp/enigmalight/enigmalight.conf.new")
-			if exists:
-				os.system("mv /tmp/enigmalight/enigmalight.conf.new /etc/enigmalight.conf")
-				if message:
-					self.session.open(MessageBox, _("enigmalight.conf succesfull saved in /etc/"), MessageBox.TYPE_INFO, timeout=4)
-		self.createfile = False
-		self.test = False
+	def saveFile(self, confirmed):
+		if not confirmed:
+			return
+		try:
+			if os.path.isfile(CONFIG_FILE):
+				shutil.copyfile(CONFIG_FILE, CONFIG_FILE + ".bak")
+			shutil.move(TEST_CONFIG, CONFIG_FILE)
+		except OSError as err:
+			showMessage(self.session, _("The configfile can't be created:\n%s") % err, "W", 10)
+			return
+		config.plugins.enigmalight.configfilepath.value = CONFIG_FILE
+		self.saveSettings()
+		showMessage(self.session, _("enigmalight.conf successfully saved in /etc/"), timeout=4)
+		if self.controller.sockClass.connected:
+			# read the new file, but only switch the lights on if they were on
+			self.controller.killEnigmalight("wakeup" if self.controller.lightsEnabled else None)

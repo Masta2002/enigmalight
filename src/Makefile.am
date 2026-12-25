@@ -33,13 +33,14 @@ enigmalight_SOURCES = \
 	Util/MessageQueue.cpp \
 	Util/SignalTimer.cpp \
 	Util/Daemonize.cpp \
-	Util/Modp_Numtoa.c \
 	Util/ColorTransform.cpp \
 	Util/BlackbarDetection.cpp \
+	Util/HdrColor.cpp \
+	Util/Fader.cpp \
 	GuiServer/GuiServer.cpp \
-	StbDetection/StbDetection.cpp \
 	Grabber/Grabber.cpp \
 	Grabber/FrameGrabber.cpp \
+	Grabber/BmpReader.cpp \
 	Lights/EnigmaLightOptions.cpp \
 	Lights/Light.cpp \
 	Lights/Color.cpp \
@@ -50,6 +51,8 @@ enigmalight_SOURCES = \
 	Effects/RGBTest.cpp \
 	Device/Device.cpp \
 	Device/DevicePopen.cpp \
+	Device/DeviceUdp.cpp \
+	Device/UdpPackets.cpp \
 	Device/DeviceRs232.cpp \
 	Device/DeviceLTBL.cpp \
 	Device/DeviceDioder.cpp \

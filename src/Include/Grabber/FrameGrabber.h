@@ -29,17 +29,14 @@
 #include <sstream>
 #include <stdio.h>
 #include <stdlib.h>
+#include <vector>
 
 #include "Util/Bitmap.h"
+#include "Util/HdrColor.h"
 #include "Util/TimeUtils.h"
 #include "Util/Lock.h"
 #include "Util/Log.h"
-#include "StbDetection/StbDetection.h"
 #include "Grabber/Grabber.h"
-
-// dont change SPARE_RAM and DMA_BLOCKSIZE until you really know what you are doing !!!
-#define SPARE_RAM 252*1024*1024 // 0XFC00000 // the last 4 MB is enough...
-#define DMA_BLOCKSIZE 0x3FF000 // should be big enough to hold a complete YUV 1920x1080 HD picture, otherwise it will not work properly on DM8000
 
 class CGuiServer; //Forward declaration
 
@@ -49,30 +46,24 @@ class CFrameGrabber
                 CFrameGrabber(CGrabber* grabber);
                 ~CFrameGrabber();
 
-                bool		Setup();
-                bool            grabFrame(CBitmap* bitmap, int skiplines);
-                bool            grabFrameNew(CBitmap* bitmap, int skiplines);
+                void		Setup();
+                bool            grabFrame(CBitmap* bitmap);
                 bool            CheckRes(CBitmap* bitmap);
                 
                 void            sendBlank(CBitmap* bitmap);
                 void            updateInfo(CBitmap* bitmap, CGuiServer& g_guiserver);
 
-                void            getResolution(CBitmap* bitmap, int stride, long double now);
 
-                int             mem_fd;                         // handle to the memory
-                int             xres_tmp, yres_tmp;             // store resolution                
                 int             m_old_3d_mode;
 
                 bool            m_noVideo;
                 bool            m_errorGiven;
                 bool            m_stateBlank;
 
-                long double     m_last_res_process;         
+                int64_t         m_lastframe;                    // time of the last good picture
                 long double     m_lastupdate;
                 long double     m_lastmeasurement;
                 long double     m_measurements;
-                int64_t         fps_lastupdate;
-                int             fps_framecount;
                 int             m_nrmeasurements;
                 long double     m_fps;     
 
@@ -80,6 +71,14 @@ class CFrameGrabber
                 std::string     m_error;                        // latest error
 
                 CGrabber*       m_grabber;                      // Handler
+
+	private:
+                bool            isStopped();
+                bool            runGrab();
+
+                std::vector<unsigned char> m_buffer;            // output of grab
+                std::vector<unsigned char> m_rgb;
+                CHdrColor       m_hdrcolor;
 
 };
 
