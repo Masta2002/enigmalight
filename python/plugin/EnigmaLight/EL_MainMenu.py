@@ -34,23 +34,13 @@ from .EL_ScreenBase import EL_ScreenBase
 BUTTONS = ("green", "red", "blue", "yellow")
 
 
-class EL_List(List):
-
-	def selectPrevious(self):
-		self.index = (self.index or self.count()) - 1
-
-	def selectNext(self):
-		self.index = (self.index + 1) % self.count()
-
-
 class EL_Screen_MainMenu(EL_ScreenBase, EL_Helper_HorizontalMenu):
 
 	def __init__(self, session, controller):
 		EL_ScreenBase.__init__(self, session, controller)
 		self.setHorMenuElements(depth=2)
-		self.translateNames()
 		# text, module, screen: the module is loaded when the screen is opened
-		self["menu"] = EL_List([
+		self["menu"] = List([
 			(_("Settings"), "EL_Settings", "EL_Screen_Settings"),
 			(_("Tuning"), "EL_Tuning", "EL_Screen_Tuning"),
 			(_("Moodlamp"), "EL_Moodlamp", "EL_Screen_Moodlamp"),
@@ -83,7 +73,7 @@ class EL_Screen_MainMenu(EL_ScreenBase, EL_Helper_HorizontalMenu):
 		self.controller.setMainScreen(True)
 
 	def layoutFinished(self):
-		self.refreshOrientationHorMenu(0)
+		self.refreshOrientationHorMenu()
 		self.showButtons()
 
 	def openScreen(self):

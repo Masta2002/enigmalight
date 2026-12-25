@@ -24,73 +24,18 @@ from skin import parseColor
 
 
 class EL_Helper_HorizontalMenu:
+	"""The entry in the middle is the selected one, the others move past it. The labels are named -2, -1, 0, +1, +2"""
 
 	def setHorMenuElements(self, depth):
-		self.depth = depth
+		self.labels = {i: "%+d" % i if i else "0" for i in range(-depth, depth + 1)}
+		for name in self.labels.values():
+			self[name] = MultiColorLabel()
+			self[name].foreColors = [parseColor("#e17e76"), parseColor("#ffffff")]
 
-		self.setRangeList()
-
-		highlighted = parseColor("#e17e76")
-		normal = parseColor("#ffffff")
-
-		for i in self.rangeList:
-			self[str(i)] = MultiColorLabel()
-			self[str(i)].foreColors = [highlighted, normal]
-			self[str(i)].show()
-
-	def setRangeList(self):
-		rangeList = []
-		for i in range(1, (self.depth+1)):
-			rangeList.append("-" + str(i))
-			rangeList.append("+" + str(i))
-
-		rangeList.append("0")
-
-		self.rangeList = rangeList
-
-	def translateNames(self):
-		for i in self.rangeList:
-			self.translatePositionToName(int(i), str(i))
-
-	def refreshOrientationHorMenu(self, value=None):
-		if value == 1:
-			self["menu"].selectNext()
-		elif value == -1:
-			self["menu"].selectPrevious()
-
-		currentIndex = self["menu"].index
-		content = self["menu"].list
-
-		count = len(content)
-
-		self[self.translatePositionToName(0)].setText(content[currentIndex][0])
-		self[self.translatePositionToName(0)].setForegroundColorNum(0)
-		for i in range(1, (self.depth+1)):
-			targetIndex = currentIndex + i
-			if targetIndex < count:
-				self[self.translatePositionToName(+i)].setText(content[targetIndex][0])
-			else:
-				firstResult = targetIndex - count
-
-				if firstResult >= count:
-					firstResult = currentIndex
-
-				self[self.translatePositionToName(+i)].setText(content[firstResult][0])
-
-			targetIndex = currentIndex - i
-			if targetIndex >= 0:
-				self[self.translatePositionToName(-i)].setText(content[targetIndex][0])
-			else:
-				secondResult = count + targetIndex
-
-				self[self.translatePositionToName(-i)].setText(content[secondResult][0])
-
-		return True
-
-	_translatePositionToName = {}
-	def translatePositionToName(self, name, value=None):
-		if value is None:
-
-			return self._translatePositionToName[name]
-		else:
-			self._translatePositionToName[name] = value
+	def refreshOrientationHorMenu(self, step=0):
+		menu = self["menu"]
+		count = len(menu.list)
+		menu.index = (menu.index + step) % count
+		for offset, name in self.labels.items():
+			self[name].setText(menu.list[(menu.index + offset) % count][0])
+		self["0"].setForegroundColorNum(0)

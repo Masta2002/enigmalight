@@ -167,7 +167,6 @@ config.plugins.enigmalight.saturationmax = ConfigSelection(default="1.0", choice
 config.plugins.enigmalight.speed = ConfigSelection(default="60", choices=INT_0_100)
 config.plugins.enigmalight.autospeed = ConfigSelection(default="0", choices=INT_0_100)
 config.plugins.enigmalight.delay = ConfigSelection(default="0", choices=[str(x) for x in range(21)])
-config.plugins.enigmalight.interpolation = ConfigOnOff(default=False)
 
 config.plugins.enigmalight.blackbar_h = ConfigOnOff(default=False)
 config.plugins.enigmalight.blackbar_v = ConfigOnOff(default=False)
@@ -285,9 +284,5 @@ config.plugins.enigmalight.timer_standby_onoff = ConfigYesNo(default=True)
 config.plugins.enigmalight.timer_onoff = ConfigOnOff(default=False)
 config.plugins.enigmalight.time_start = ConfigClock(default=clockTime(20))
 config.plugins.enigmalight.time_end = ConfigClock(default=clockTime(23))
-
-config.plugins.enigmalight.brightness_timer_onoff = ConfigOnOff(default=False)
-config.plugins.enigmalight.brightness_time_start = ConfigClock(default=clockTime(20))
-config.plugins.enigmalight.brightness_time_end = ConfigClock(default=clockTime(23))
 config.plugins.enigmalight.message_onoff = ConfigOnOff(default=False)
 config.plugins.enigmalight.message_error_onoff = ConfigOnOff(default=False)

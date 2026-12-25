@@ -80,7 +80,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		self["btn_green"] = Pixmap()
 		self["btn_greenText"] = Label(_("Create configfile"))
 		self["btn_yellow"] = Pixmap()
-		self["btn_yellowText"] = Label(_("Create and Test this config with [RGB Test]"))
+		self["btn_yellowText"] = Label(_("Create and test"))
 		self["pic_floor"] = Pixmap()
 		for name in PICTURES.values():
 			self[name] = Pixmap()

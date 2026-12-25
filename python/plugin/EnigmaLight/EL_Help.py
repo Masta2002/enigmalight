@@ -20,7 +20,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 """
 from Components.ActionMap import ActionMap
-from Components.Label import Label
+from Components.ScrollLabel import ScrollLabel
 
 from . import _
 from .EL_ScreenBase import EL_ScreenBase
@@ -38,9 +38,13 @@ class EL_Screen_Help(EL_ScreenBase):
 			(_("Can I use one key of the remote control?"), _("Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings.")),
 			(_("The lights hang, what can I do?"), _("Press 0 in the main menu, this stops EnigmaLight.")),
 		)
-		self["content"] = Label("\n\n".join("%s\n%s" % x for x in questions))
-		self["setupActions"] = ActionMap(["SetupActions", "ColorActions"], {
+		self["content"] = ScrollLabel("\n\n".join("%s\n%s" % x for x in questions))
+		self["setupActions"] = ActionMap(["OkCancelActions", "NavigationActions"], {
 			"cancel": self.close,
-			"ok": self.close
+			"ok": self.close,
+			"up": self["content"].pageUp,
+			"down": self["content"].pageDown,
+			"left": self["content"].pageUp,
+			"right": self["content"].pageDown
 		}, -2)
 		self.setTitle(_("Help"))

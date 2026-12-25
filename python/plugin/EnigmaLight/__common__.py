@@ -30,7 +30,7 @@ from Components.config import config
 
 from . import _, PLUGIN_PATH, TMP_PATH
 
-skinLoaded = False
+skinLoaded = None
 logDay = None
 
 MAX_LOG_SIZE = 1000000
@@ -102,15 +102,6 @@ def logException(session=None):
 		showError(session, error)
 
 
-def rmFile(filename):
-	try:
-		os.remove(filename)
-	except FileNotFoundError:
-		pass
-	except OSError as err:
-		print("[EnigmaLight] can't remove %s: %s" % (filename, err))
-
-
 def testDaemonConnectivity(ip, port):
 	"""Returns True if a boblight server answers on this address"""
 	try:
@@ -121,18 +112,18 @@ def testDaemonConnectivity(ip, port):
 
 
 def loadEnigmalightSkin():
-	"""Loads the font and the screens when the plugin is opened for the first time"""
+	"""Loads the font and the screens. Enigma2 forgets both when the skin is changed without a restart"""
 	global skinLoaded
-	if skinLoaded:
-		return
 	from enigma import addFont, getDesktop
-	from skin import loadSkin
+	from skin import domScreens, loadSkin
 
 	path = PLUGIN_PATH + "/skins/default/"
-	addFont(path + "OpenSans.ttf", "OpenSans", 100, False)
 	width = getDesktop(0).size().width()
-	loadSkin(path + ("skin-wqhd.xml" if width > 1920 else "skin-fullhd.xml" if width > 1280 else "skin-hd.xml"))
-	skinLoaded = True
+	filename = path + ("skin-wqhd.xml" if width > 1920 else "skin-fullhd.xml" if width > 1280 else "skin-hd.xml")
+	if skinLoaded != filename or "EL_Screen_MainMenu" not in domScreens:
+		addFont(path + "OpenSans.ttf", "OpenSans", 100, False)
+		loadSkin(filename)
+		skinLoaded = filename
 
 
 def readLine(filename):
