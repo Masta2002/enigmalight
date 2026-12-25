@@ -145,6 +145,8 @@ class Controller(threading.Thread):
 			place = _("Daemon %s:%s") % (settings.address.getText(), settings.port.value)
 		elif settings.type.value == "WifiLight":
 			place = _("Local [Wifilight] %s:%s") % (settings.wifilight_ip.getText(), settings.wifilight_port.value)
+		elif settings.type.value in ("WLED", "UDP"):
+			place = "%s %s" % (settings.type.value, settings.udp_ip.getText())
 		else:
 			place = _("Local")
 

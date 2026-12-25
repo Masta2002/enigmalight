@@ -32,10 +32,17 @@ USB_TYPES = {
 	"Lightpack2": "lightpack",
 	"iBelight": "ibelight",
 }
-INTERVALS = {"momo": 20000, "atmo": 16000, "karate": 16000, "ambioder": 20000, "lightpack": 20000, "ibelight": 20000}
+UDP_TYPES = {
+	"WLED": "wled",
+	"UDP": "udpraw",
+}
+INTERVALS = {"wled": 25000, "udpraw": 25000, "momo": 20000, "atmo": 16000, "karate": 16000, "ambioder": 20000, "lightpack": 20000, "ibelight": 20000}
 
 # The Sedulight protocols always transfer this number of channels
 SEDU_CHANNELS = {"5A A0": 96, "5A A1": 256, "5A A2": 512, "5A B0": 768}
+
+# One raw packet has to fit into a network packet, WLED gets more than one packet
+UDP_CHANNELS = 1470
 
 # The first three channels of an Atmolight are the sum channel
 ATMO_FIRST_CHANNEL = 4
@@ -120,7 +127,7 @@ def _deviceLines(s, lights):
 	if kind == "WifiLight":
 		return ["name wifilight", "output " + WIFILIGHT_COMMAND, "type popen", "interval 100000", "channels 3"]
 
-	device = SERIAL_TYPES.get(kind) or USB_TYPES.get(kind)
+	device = SERIAL_TYPES.get(kind) or USB_TYPES.get(kind) or UDP_TYPES.get(kind)
 	if device is None:
 		raise ConfigError("Unknown device type: %s" % kind)
 
@@ -137,6 +144,12 @@ def _deviceLines(s, lights):
 				lines.append("bus %d" % s["bus"])
 			if s["address"]:
 				lines.append("address %d" % s["address"])
+	elif kind in UDP_TYPES:
+		if s["ip"] == "0.0.0.0":
+			raise ConfigError("The IP address is missing")
+		lines.append("output %s:%d" % (s["ip"], s["port"]))
+		if kind == "UDP" and channels > UDP_CHANNELS:
+			raise ConfigError("Too many lights: %d of %d channels" % (channels, UDP_CHANNELS))
 	else:
 		lines.append("output " + s["output"])
 		lines.append("rate %d" % s["rate"])

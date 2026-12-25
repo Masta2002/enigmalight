@@ -30,6 +30,7 @@
 #include "Configuration.h"
 
 #include "Device/DevicePopen.h"
+#include "Device/DeviceUdp.h"
 #include "Device/DeviceLTBL.h"
 
 //Lightpack and IBelight needs libusb !
@@ -699,6 +700,17 @@ bool CConfig::BuildDeviceConfig(std::vector<CDevice*>& devices, CMainLoop& mainl
       }
       devices.push_back(device);
     }
+    else if (type == "wled" || type == "udpraw")
+    {
+      CDevice* device = NULL;
+      if (!BuildUdp(device, i, mainloop, type))
+      {
+        if (device)
+          delete device;
+        return false;
+      }
+      devices.push_back(device);
+    }
     else if (type == "momo" || type == "atmo" || type == "karate" || type == "sedu")
     {
       CDevice* device = NULL;
@@ -878,6 +890,32 @@ bool CConfig::BuildPopen(CDevice*& device, int devicenr, CMainLoop& mainloop)
   SetDeviceThreadPriority(device, devicenr);
 
   device->SetType(POPEN);
+
+  return true;
+}
+
+bool CConfig::BuildUdp(CDevice*& device, int devicenr, CMainLoop& mainloop, const std::string& type)
+{
+  device = new CDeviceUdp(mainloop);
+
+  if (!SetDeviceName(device, devicenr))
+    return false;
+
+  if (!SetDeviceOutput(device, devicenr))
+    return false;
+
+  if (!SetDeviceChannels(device, devicenr))
+    return false;
+
+  if (!SetDeviceInterval(device, devicenr))
+    return false;
+
+  SetDeviceAllowSync(device, devicenr);
+  SetDeviceDebug(device, devicenr);
+  SetDeviceDelayAfterOpen(device, devicenr);
+  SetDeviceThreadPriority(device, devicenr);
+
+  device->SetType(type == "wled" ? WLED : UDPRAW);
 
   return true;
 }

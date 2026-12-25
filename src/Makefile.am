@@ -50,6 +50,8 @@ enigmalight_SOURCES = \
 	Effects/RGBTest.cpp \
 	Device/Device.cpp \
 	Device/DevicePopen.cpp \
+	Device/DeviceUdp.cpp \
+	Device/UdpPackets.cpp \
 	Device/DeviceRs232.cpp \
 	Device/DeviceLTBL.cpp \
 	Device/DeviceDioder.cpp \

@@ -32,6 +32,7 @@ class EL_Screen_Help(EL_ScreenBase):
 		EL_ScreenBase.__init__(self, session, controller)
 		questions = (
 			(_("How do I start?"), _("Open the Config Editor, choose your device and the number of LEDs and press the yellow key to test the colors.")),
+			(_("How do I use WLED?"), _("In the network: device type WLED and the IP address of the controller. On a USB port: device type Adalight/Momo with rate 115200.")),
 			(_("Can I use my boblight.conf?"), _("Yes, copy it to /etc/enigmalight.conf.")),
 			(_("Can I use one key of the remote control?"), _("Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings.")),
 			(_("The lights hang, what can I do?"), _("Press 0 in the main menu, this stops EnigmaLight.")),

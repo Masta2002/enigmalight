@@ -63,6 +63,9 @@ DEFAULTS = {
 	"Ambioder": (None, None, False)
 }
 
+# The controller knows the color order of its LEDs itself
+UDP_PORTS = {"WLED": 21324, "UDP": 19446}
+
 
 class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
@@ -100,6 +103,11 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			entries += [
 				entry(_("- WifiLight IP:"), settings.wifilight_ip),
 				entry(_("- WifiLight PORT:"), settings.wifilight_port)
+			]
+		elif kind in UDP_PORTS:
+			entries += [
+				entry(_("- IP address:"), settings.udp_ip),
+				entry(_("- Port:"), settings.udp_port)
 			]
 		elif kind == "Lightpack1":
 			entries += [
@@ -179,6 +187,8 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			"scanb": settings.scanb.value,
 			"output": settings.output.value,
 			"rate": settings.rate.value,
+			"ip": settings.udp_ip.getText(),
+			"port": settings.udp_port.value,
 			"serial": settings.serial.value.strip(),
 			"bus": settings.bus.value,
 			"address": settings.laddress.value,
@@ -209,6 +219,9 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			if colorOrder:
 				settings.color_order.value = colorOrder
 			settings.output.value = "/dev/ttyACM0" if acm and os.path.exists("/dev/ttyACM0") else "/dev/ttyUSB0"
+		elif self.getSelected() is settings.type and settings.type.value in UDP_PORTS:
+			settings.udp_port.value = UDP_PORTS[settings.type.value]
+			settings.color_order.value = "0"
 		self.refreshList()
 		self.drawTv()
 
