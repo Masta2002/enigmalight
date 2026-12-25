@@ -19,8 +19,6 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-import os
-
 from Components.ActionMap import ActionMap
 from Components.config import config
 from Components.Label import Label
@@ -28,12 +26,9 @@ from Components.Pixmap import Pixmap
 
 from . import _, PLUGIN_PATH
 from .__common__ import logException, setClosest, showMessage
+from .EL_Profiles import PROFILE, readProfile, writeProfile
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
 
-# Order of the values in the profile files
-PROFILE = ("saturation", "value", "speed", "valuemax", "valuemin", "saturationmin", "saturationmax", "gamma", "threshold", "autospeed")
-
-PROFILE_PATH = "/etc/enigma2/enigmalight"
 ALPHA = "/proc/stb/video/alpha"
 
 
@@ -71,6 +66,8 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		self.setTitle(_("Tuning"))
 		self.refreshList()
 		self.onClose.append(self.hideSample)
+		self.onClose.append(self.endTuning)
+		self.controller.setTuning(True)
 		if settings.sampleBackground.value:
 			self.showSample()
 
@@ -130,13 +127,6 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	#===============================================================================
 	# Profiles
 	#===============================================================================
-	@staticmethod
-	def getProfileFile(name):
-		"""The own profile, or the one of the package. An update of the package replaces everything in its folders"""
-		filename = "custom_%s.profile" % name
-		own = os.path.join(PROFILE_PATH, filename)
-		return own if os.path.isfile(own) else os.path.join(PLUGIN_PATH, "profiles", filename)
-
 	def getProfileValues(self):
 		return [x.value for x in self.profileElements]
 
@@ -145,8 +135,7 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		try:
 			values = self.profiles.get(self.profile)
 			if values is None:
-				with open(self.getProfileFile(self.profile), encoding="utf-8") as handle:
-					values = handle.read().strip().split("|")
+				values = list(readProfile(self.profile).values())
 		except OSError:
 			logException()
 			showMessage(self.session, _("Can't get settings from profile..."), "W", 10)
@@ -161,9 +150,7 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	def saveProfiles(self):
 		try:
 			for name, values in self.profiles.items():
-				os.makedirs(PROFILE_PATH, exist_ok=True)
-				with open(os.path.join(PROFILE_PATH, "custom_%s.profile" % name), "w", encoding="utf-8") as handle:
-					handle.write("|".join(values))
+				writeProfile(name, values)
 		except OSError:
 			logException()
 			showMessage(self.session, _("Can't write settings to profile..."), "W", 10)
@@ -194,6 +181,9 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 			writeProc(ALPHA, str(config.av.osd_alpha.value))
 		except (AttributeError, KeyError):
 			pass  # not on every receiver
+
+	def endTuning(self):
+		self.controller.setTuning(False)
 
 	#===============================================================================
 	# Keys

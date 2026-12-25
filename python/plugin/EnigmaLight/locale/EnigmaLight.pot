@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 15:09+0100\n"
+"POT-Creation-Date: 2026-12-25 21:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24,6 +24,24 @@ msgid " Min 0.00 | Max 1.00 | Default 1.00"
 msgstr ""
 
 msgid " Use moodlamp or lights off in standby."
+msgstr ""
+
+#, python-format
+msgid "%d found"
+msgstr ""
+
+#, python-format
+msgid "%d lamps found"
+msgstr ""
+
+#, python-format
+msgid ""
+"%s has %d LEDs, %d are set here.\n"
+"Distribute the LEDs of WLED around the TV?"
+msgstr ""
+
+#, python-format
+msgid "%s seconds"
 msgstr ""
 
 msgid "- 3D Mode:"
@@ -44,6 +62,9 @@ msgstr ""
 msgid "- Adjust RED\t%s"
 msgstr ""
 
+msgid "- Also use LIFX, Yeelight, Govee, Nanoleaf:"
+msgstr ""
+
 msgid "- Also use Philips Hue lamps:"
 msgstr ""
 
@@ -60,6 +81,9 @@ msgid "- Blue Blacklevel:"
 msgstr ""
 
 msgid "- Blue Gamma:"
+msgstr ""
+
+msgid "- Brightness at night:"
 msgstr ""
 
 msgid "- Brightness:"
@@ -93,6 +117,9 @@ msgid "- Configuration File"
 msgstr ""
 
 msgid "- Connect the bridge:"
+msgstr ""
+
+msgid "- Correct the colors of HDR videos:"
 msgstr ""
 
 msgid "- Daemon port:"
@@ -137,10 +164,16 @@ msgstr ""
 msgid "- Enable network mode (connect with other daemon):"
 msgstr ""
 
+msgid "- End of the night:"
+msgstr ""
+
 msgid "- Entertainment area:"
 msgstr ""
 
 msgid "- Every second line backwards:"
+msgstr ""
+
+msgid "- Fade in and out:"
 msgstr ""
 
 #, python-format
@@ -189,6 +222,9 @@ msgstr ""
 msgid "- Led speed:"
 msgstr ""
 
+msgid "- Lights at night:"
+msgstr ""
+
 msgid "- Maximal Brightness:"
 msgstr ""
 
@@ -207,10 +243,19 @@ msgstr ""
 msgid "- Moodlamp Mode:"
 msgstr ""
 
+msgid "- Number of the WLED preset:"
+msgstr ""
+
+msgid "- Other brightness at night:"
+msgstr ""
+
 msgid "- Port:"
 msgstr ""
 
 msgid "- Profile:"
+msgstr ""
+
+msgid "- Radio channels:"
 msgstr ""
 
 msgid "- Red Blacklevel:"
@@ -258,6 +303,12 @@ msgstr ""
 msgid "- Scan depth Top:"
 msgstr ""
 
+msgid "- Search WLED:"
+msgstr ""
+
+msgid "- Search the lamps:"
+msgstr ""
+
 msgid "- Serial:"
 msgstr ""
 
@@ -279,13 +330,16 @@ msgstr ""
 msgid "- Standby mode:"
 msgstr ""
 
-msgid "- Switch off WLED with the lights:"
+msgid "- Start of the night:"
 msgstr ""
 
 msgid "- The LEDs are connected in:"
 msgstr ""
 
 msgid "- Threshold:"
+msgstr ""
+
+msgid "- UHD video with unknown format:"
 msgstr ""
 
 msgid "- Use ColorAdjust Settings:"
@@ -325,6 +379,9 @@ msgid "About EnigmaLight / Box information"
 msgstr ""
 
 msgid "Architecture:"
+msgstr ""
+
+msgid "Are HDR videos possible?"
 msgstr ""
 
 #, python-format
@@ -395,6 +452,9 @@ msgid "Chipset:"
 msgstr ""
 
 msgid "Choose an effect first"
+msgstr ""
+
+msgid "Choose this device type and press OK on \"Search the lamps\". Then give every lamp its place. Yeelight and Govee need LAN Control in their app."
 msgstr ""
 
 msgid "Circles"
@@ -501,6 +561,15 @@ msgstr ""
 msgid "Daemon %s:%s"
 msgstr ""
 
+msgid "Darker"
+msgstr ""
+
+msgid "Darker lights or another profile between two times"
+msgstr ""
+
+msgid "Darker or one of the profiles of Tuning. A profile only works in the dynamic mode."
+msgstr ""
+
 msgid "Device type Philips Hue, press OK on \"Connect the bridge\" and then the button on the bridge. Give every lamp its place, or create an entertainment area in the Hue app for fast lights."
 msgstr ""
 
@@ -523,6 +592,9 @@ msgstr ""
 msgid "Dynamic"
 msgstr ""
 
+msgid "Effect of WLED as before"
+msgstr ""
+
 msgid "EnigmaLight"
 msgstr ""
 
@@ -533,6 +605,12 @@ msgid "EnigmaLight | Settings"
 msgstr ""
 
 msgid "EnigmaLight | on/off"
+msgstr ""
+
+msgid "EnigmaLight | profile: next"
+msgstr ""
+
+msgid "EnigmaLight | switch dynamic/moodlamp"
 msgstr ""
 
 msgid "Enigmalight GUI"
@@ -578,7 +656,14 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
+#, python-format
+msgid "Hold the power button of the Nanoleaf for 7 seconds now (%d s)"
+msgstr ""
+
 msgid "How do I start?"
+msgstr ""
+
+msgid "How do I use LIFX, Yeelight, Govee or Nanoleaf?"
 msgstr ""
 
 msgid "How do I use Philips Hue?"
@@ -592,7 +677,10 @@ msgid ""
 "0.01 = 15 to 40 fps | 0.10 = 10 fps | 0.20 = 5 fps"
 msgstr ""
 
-msgid "In the network: device type WLED and the IP address of the controller. On a USB port: device type Adalight/Momo with rate 115200."
+msgid "How long it takes until the lights are bright or dark"
+msgstr ""
+
+msgid "In the network: device type WLED and OK on \"Search WLED\". On a USB port: device type Adalight/Momo with rate 115200."
 msgstr ""
 
 #, python-format
@@ -655,8 +743,14 @@ msgstr ""
 msgid "No Hue lamp has a place"
 msgstr ""
 
+msgid "No change"
+msgstr ""
+
 #, python-format
 msgid "No connection: %s"
+msgstr ""
+
+msgid "No lamp has a place"
 msgstr ""
 
 msgid "No lights are configured"
@@ -677,6 +771,9 @@ msgstr ""
 msgid "Ok"
 msgstr ""
 
+msgid "Only for WLED. It can show its own effect or one of its presets when the lights are off."
+msgstr ""
+
 msgid "Open http://<address of the receiver>:<port> in the browser"
 msgstr ""
 
@@ -684,9 +781,6 @@ msgid "Open the Config Editor, choose your device and the number of LEDs and pre
 msgstr ""
 
 msgid "Open the selected screen"
-msgstr ""
-
-msgid "Otherwise WLED shows its own effect again when the lights are off"
 msgstr ""
 
 #, python-format
@@ -751,6 +845,12 @@ msgid "Save"
 msgstr ""
 
 msgid "Save this configfile to /etc/ ?"
+msgstr ""
+
+msgid "Searching WLED..."
+msgstr ""
+
+msgid "Searching the lamps..."
 msgstr ""
 
 msgid "Select configfile"
@@ -834,6 +934,9 @@ msgstr ""
 msgid "Start Moodlamp on boot"
 msgstr ""
 
+msgid "Start a WLED preset"
+msgstr ""
+
 msgid "Start lights.."
 msgstr ""
 
@@ -857,6 +960,9 @@ msgid "Stop lights.."
 msgstr ""
 
 msgid "Strip around the TV"
+msgstr ""
+
+msgid "Switch WLED off"
 msgstr ""
 
 msgid "Switch the lamps off"
@@ -892,6 +998,9 @@ msgstr ""
 msgid "The IP address is missing"
 msgstr ""
 
+msgid "The button of the Nanoleaf was not pressed"
+msgstr ""
+
 msgid "The button on the Hue bridge was not pressed"
 msgstr ""
 
@@ -912,6 +1021,9 @@ msgid ""
 "The lights have to be started again after a change."
 msgstr ""
 
+msgid "The format of streams from the internet can't be detected. This is used for them, but only if the video is HEVC."
+msgstr ""
+
 msgid "The lights hang, what can I do?"
 msgstr ""
 
@@ -927,12 +1039,15 @@ msgid ""
 "%s"
 msgstr ""
 
+msgid "The number is in the list of presets of WLED"
+msgstr ""
+
 msgid "The program does not answer."
 msgstr ""
 
 #, python-format
 msgid ""
-"The program for Philips Hue is missing:\n"
+"The program for these lamps is missing:\n"
 "%s"
 msgstr ""
 
@@ -1011,13 +1126,31 @@ msgstr ""
 msgid "Version: %s"
 msgstr ""
 
+msgid "WLED was not found"
+msgstr ""
+
+msgid "What the lights do on a radio channel. With the next TV channel they are as before."
+msgstr ""
+
+msgid "Which WLED do you want to use?"
+msgstr ""
+
+msgid "Without this the colors of UHD channels with HDR are pale. The format is detected automatically."
+msgstr ""
+
+msgid "Yeelight and Govee: switch on LAN Control in the app"
+msgstr ""
+
 msgid "Yes"
 msgstr ""
 
 msgid "Yes, copy it to /etc/enigmalight.conf."
 msgstr ""
 
-msgid "Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings."
+msgid "Yes, put an entry of EnigmaLight on a key in the hotkey settings: on/off, next profile or dynamic/moodlamp."
+msgstr ""
+
+msgid "Yes, the format is detected and the colors are corrected automatically. For streams from the internet choose it in the settings."
 msgstr ""
 
 msgid "[ Additional lamps ]"
@@ -1044,6 +1177,9 @@ msgstr ""
 msgid "[ General Settings ]"
 msgstr ""
 
+msgid "[ HDR ]"
+msgstr ""
+
 msgid "[ Lights ]"
 msgstr ""
 
@@ -1051,6 +1187,9 @@ msgid "[ Misc ]"
 msgstr ""
 
 msgid "[ Network Settings ]"
+msgstr ""
+
+msgid "[ Night ]"
 msgstr ""
 
 msgid "[ Philips Hue ]"
@@ -1092,6 +1231,9 @@ msgid "killEnigmalight.."
 msgstr ""
 
 msgid "left"
+msgstr ""
+
+msgid "no HDR"
 msgstr ""
 
 msgid "none"

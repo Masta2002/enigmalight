@@ -111,6 +111,29 @@ config.plugins.enigmalight.standbymode = ConfigSelection(default="0", choices=[
 	("1", _("Moodlamp"))
 ])
 
+config.plugins.enigmalight.radio = ConfigSelection(default="same", choices=[
+	("same", _("No change")),
+	("moodlamp", _("Moodlamp")),
+	("off", _("Lights off"))
+])
+
+config.plugins.enigmalight.fade = ConfigSelection(default="0", choices=[
+	("0", _("Off")),
+	("500", _("%s seconds") % "0.5"),
+	("1000", _("%s seconds") % "1"),
+	("2000", _("%s seconds") % "2"),
+	("3000", _("%s seconds") % "3"),
+	("5000", _("%s seconds") % "5")
+])
+
+# the values are the numbers Enigma2 uses for the gamma of a video
+config.plugins.enigmalight.hdr = ConfigYesNo(default=True)
+config.plugins.enigmalight.hdr_unknown = ConfigSelection(default="0", choices=[
+	("0", _("no HDR")),
+	("3", "HLG"),
+	("2", "HDR10")
+])
+
 config.plugins.enigmalight.moodlamp_fader_brightness = ConfigSlider(default=100, increment=1, limits=(1, 255))
 config.plugins.enigmalight.moodlamp_static_color_r = ConfigSlider(default=255, increment=1, limits=(0, 255))
 config.plugins.enigmalight.moodlamp_static_color_g = ConfigSlider(default=21, increment=1, limits=(0, 255))
@@ -146,7 +169,7 @@ config.plugins.enigmalight.autostart = ConfigSelection(default="0", choices=[
 	("3", _("Start Moodlamp on boot"))
 ])
 
-config.plugins.enigmalight.presets = ConfigSelection(default="1", choices=[
+PROFILES = [
 	("0", _("Custom Profile 0")),
 	("1", _("Custom Profile 1")),
 	("2", _("Custom Profile 2")),
@@ -154,7 +177,14 @@ config.plugins.enigmalight.presets = ConfigSelection(default="1", choices=[
 	("4", _("Custom Profile 4")),
 	("5", _("Custom Profile 5")),
 	("6", _("Custom Profile 6"))
-])
+]
+config.plugins.enigmalight.presets = ConfigSelection(default="1", choices=PROFILES)
+
+config.plugins.enigmalight.night = ConfigYesNo(default=False)
+config.plugins.enigmalight.night_start = ConfigClock(default=clockTime(22))
+config.plugins.enigmalight.night_end = ConfigClock(default=clockTime(6))
+config.plugins.enigmalight.night_mode = ConfigSelection(default="dark", choices=[("dark", _("Darker"))] + PROFILES)
+config.plugins.enigmalight.night_brightness = ConfigSelection(default="40", choices=[(str(x), "%d %%" % x) for x in range(5, 100, 5)])
 
 config.plugins.enigmalight.interval = ConfigSelection(default="0.10", choices=["%.2f" % (x / 100) for x in range(1, 51)])
 config.plugins.enigmalight.value = ConfigSelection(default="1.0", choices=TENTHS_0_20)
@@ -187,7 +217,8 @@ config.plugins.enigmalight.type = ConfigSelection(default="Atmolight", choices=[
 	("WifiLight", "WifiLight, limitlessled.."),
 	("WLED", "WLED (network)"),
 	("UDP", "UDP raw RGB (network)"),
-	("Philips Hue", "Philips Hue")
+	("Philips Hue", "Philips Hue"),
+	("Lamps", "LIFX, Yeelight, Govee, Nanoleaf")
 ])
 
 config.plugins.enigmalight.hue_also = ConfigYesNo(default=False)
@@ -201,11 +232,24 @@ config.plugins.enigmalight.hue_restore = ConfigSelection(default="off", choices=
 	("restore", _("Lamps as before"))
 ])
 
+config.plugins.enigmalight.lamps_also = ConfigYesNo(default=False)
+config.plugins.enigmalight.lamps_ip = ConfigIP(default=[0, 0, 0, 0])  # 0.0.0.0 = search
+config.plugins.enigmalight.lamps_restore = ConfigSelection(default="off", choices=[
+	("off", _("Switch the lamps off")),
+	("restore", _("Lamps as before"))
+])
+
 config.plugins.enigmalight.wifilight_ip = ConfigIP(default=[0, 0, 0, 0])
 config.plugins.enigmalight.wifilight_port = ConfigInteger(default=50000, limits=(1, 65535))
 
 config.plugins.enigmalight.udp_ip = ConfigIP(default=[0, 0, 0, 0])
-config.plugins.enigmalight.wled_off = ConfigYesNo(default=True)
+config.plugins.enigmalight.wled_end = ConfigSelection(default="off", choices=[
+	("off", _("Switch WLED off")),
+	("preset", _("Start a WLED preset")),
+	("effect", _("Effect of WLED as before"))
+])
+config.plugins.enigmalight.wled_preset = ConfigInteger(default=1, limits=(1, 250))
+config.plugins.enigmalight.wled_search = ConfigSelection(default="", choices=[("", _("press OK"))])  # a line for the OK key
 config.plugins.enigmalight.udp_port = ConfigInteger(default=21324, limits=(1, 65535))
 
 config.plugins.enigmalight.bus = ConfigInteger(default=0, limits=(0, 255))  # 0 = first device

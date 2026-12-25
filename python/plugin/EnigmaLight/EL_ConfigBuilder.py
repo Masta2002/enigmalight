@@ -58,6 +58,11 @@ COLORS = {"r": ("red", "FF0000"), "g": ("green", "00FF00"), "b": ("blue", "0000F
 SCRIPTS = "/home/elight-addons/wifilight/"
 WIFILIGHT_SCRIPT = SCRIPTS + "wifilight.py"
 HUE_SCRIPT = SCRIPTS + "philips_hue/hue.py"
+LAMPS_SCRIPT = SCRIPTS + "lamps.py"
+COMMON_SCRIPT = SCRIPTS + "elight_common.py"
+
+# These have no strip and their devices are created by their own functions
+LAMP_TYPES = ("Philips Hue", "Lamps")
 
 # The place of a Hue lamp and the part of the picture it shows: position, hmin, hmax, vmin, vmax
 HUE_AREAS = {
@@ -263,17 +268,52 @@ def _hueLines(hue):
 	return lines + ["interval %d" % (25000 if hue["area"] else 100000), "channels %d" % (len(lights) * 3)], lights
 
 
+def panelLight(area, panel):
+	"""The panels of a lamp divide its part of the picture. x and y are the middle of a panel in the lamp, 0 to 1"""
+	size = 0.3  # part of the area one panel shows
+	left = area.hmin + (area.hmax - area.hmin) * (1 - size) * panel["x"]
+	top = area.vmin + (area.vmax - area.vmin) * (1 - size) * panel["y"]
+	return Light(area.position, round(left, 2), round(left + (area.hmax - area.hmin) * size, 2), round(top, 2), round(top + (area.vmax - area.vmin) * size, 2))
+
+
+def buildLampLights(lamps):
+	"""Returns the lights and the names with the number of lights the script needs, in the same order"""
+	lights, targets = [], []
+	for lamp, place, panels in lamps["lamps"]:
+		area = HUE_AREAS[place]
+		lights += [panelLight(area, x) for x in panels] or [area]
+		targets.append("%s:%d" % (lamp, len(panels) or 1))
+	return lights, targets
+
+
+def _lampLines(lamps):
+	lights, targets = buildLampLights(lamps)
+	if not lights:
+		raise ConfigError(_("No lamp has a place"))
+	command = ["python3", findScript(LAMPS_SCRIPT)] + (["--restore"] if lamps["restore"] else []) + targets
+	lines = ["name lamps", "output " + " ".join(shlex.quote(x) for x in command), "type popen"]
+	return lines + ["interval 50000", "channels %d" % (len(lights) * 3)], lights
+
+
+def distribute(count):
+	"""Returns the LEDs left, top, right and bottom of a strip around a 16:9 TV"""
+	top = round(count * 16 / 50)
+	side = max(0, (count - 2 * top) // 2)
+	return side, top, side, count - top - 2 * side
+
+
 def buildConfig(s):
 	"""Returns the whole file as text. Raises ConfigError if the settings can not work."""
 	hue = s.get("hue")  # alone or additional to another device
-	if s["type"] == "Philips Hue":
+	lamps = s.get("lamps")
+	if s["type"] in LAMP_TYPES:
 		lights = []
 	elif s["type"] in ("WifiLight", "Ambioder"):
 		# one lamp shows the average color of the whole picture
 		lights = [Light("top", 0, 100, 0, 100)]
 	else:
 		lights = buildLights(s)
-	if not lights and s["type"] != "Philips Hue":
+	if not lights and s["type"] not in LAMP_TYPES:
 		raise ConfigError(_("No lights are configured"))
 	if len(lights) > MAX_LIGHTS:
 		raise ConfigError(_("Too many lights: %d, up to %d are possible"), len(lights), MAX_LIGHTS)
@@ -286,6 +326,9 @@ def buildConfig(s):
 	if hue:
 		device, hueLights = _hueLines(hue)
 		devices.append((device, hueLights, "rgb", 1))
+	if lamps:
+		device, lampLights = _lampLines(lamps)
+		devices.append((device, lampLights, "rgb", 1))
 
 	out = ["[global]", "interface 127.0.0.1", "port 19333", ""]
 	for device, lights, colors, channel in devices:

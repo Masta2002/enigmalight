@@ -38,16 +38,11 @@ import sys
 import threading
 import time
 
-try:
-	import fcntl
-except ImportError:  # not on Linux
-	fcntl = None
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from elight_common import findServices, Input, Log, readSettings, waitForOther, writeSettings  # noqa: E402
 
 SETTINGS = "/etc/enigma2/enigmalight_hue.json"
-LOGFILE = os.path.join(os.environ.get("ELIGHT_LOGPATH") or "/tmp/enigmalight", "enigmalight_hue.log")  # NOSONAR only root writes there
-LOCKFILE = "/tmp/enigmalight/hue.lock"  # NOSONAR
-
-logDay = None
+log = Log("enigmalight_hue.log")
 
 COMMANDS_PER_SECOND = 10
 MINIMAL_SOFTWARE = 1948086000  # older bridges do not have the version 2 of the API
@@ -73,44 +68,15 @@ class ButtonNotPressed(HueError):
 	pass
 
 
-def log(text):
-	global logDay
-	now = time.time()
-	day = time.strftime("%Y-%m-%d", time.localtime(now))
-	clock = "%s.%03d" % (time.strftime("%H:%M:%S", time.localtime(now)), now % 1 * 1000)
-	line = "%s %s" % (clock, text)
-	try:
-		os.makedirs(os.path.dirname(LOGFILE), exist_ok=True)
-		if os.path.isfile(LOGFILE) and os.path.getsize(LOGFILE) > 100000:
-			os.replace(LOGFILE, LOGFILE + ".old.1")
-			logDay = None
-		if day != logDay:
-			line = "%s === %s ===\n%s" % (clock, day, line)
-			logDay = day
-		with open(LOGFILE, "a", encoding="utf-8") as handle:
-			handle.write(line + "\n")
-	except OSError:
-		pass
-
-
 # ===============================================================================
 # Settings
 # ===============================================================================
 def loadSettings(filename=SETTINGS):
-	try:
-		with open(filename, encoding="utf-8") as handle:
-			settings = json.load(handle)
-		return settings if isinstance(settings, dict) else {}
-	except (OSError, ValueError):
-		return {}
+	return readSettings(filename)
 
 
 def saveSettings(settings, filename=SETTINGS):
-	"""The file has the keys of the bridge, so only root can read it"""
-	temporary = filename + ".new"
-	with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as handle:
-		json.dump(settings, handle, indent=1)
-	os.replace(temporary, filename)
+	writeSettings(settings, filename)
 
 
 # ===============================================================================
@@ -242,30 +208,11 @@ class Bridge:
 
 
 def findBridges(timeout=3):
-	"""Asks the network (mDNS) and returns the addresses of all bridges"""
-	name = b"".join(bytes((len(x),)) + x for x in (b"_hue", b"_tcp", b"local")) + b"\0"
-	# type PTR, class IN, the highest bit asks for an answer directly to this socket
-	query = struct.pack(">6H", 0, 0, 1, 0, 0, 0) + name + struct.pack(">2H", 12, 0x8001)
-	found = []
-	with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-		sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
-		sock.settimeout(0.3)
-		end = time.monotonic() + timeout
-		nextQuery = 0
-		while time.monotonic() < end:
-			if time.monotonic() >= nextQuery:
-				nextQuery = time.monotonic() + 1
-				try:
-					sock.sendto(query, ("224.0.0.251", 5353))  # NOSONAR the address of mDNS
-				except OSError as err:
-					raise HueError(str(err))
-			try:
-				data, address = sock.recvfrom(9000)
-			except OSError:
-				continue
-			if b"\x04_hue\x04_tcp" in data and len(data) > len(query) and address[0] not in found:
-				found.append(address[0])
-	return found
+	"""Asks the network and returns the addresses of all bridges"""
+	try:
+		return findServices("_hue", timeout)
+	except OSError as err:
+		raise HueError(str(err)) from err
 
 
 def connect(address="", settings=None, progress=None, stopped=lambda: False, timeout=60):
@@ -512,42 +459,6 @@ def streamMessage(area, sequence, colors):
 # ===============================================================================
 # Script
 # ===============================================================================
-class Input(threading.Thread):
-	"""Always has the newest picture, so a slow bridge does not block the daemon"""
-
-	def __init__(self, stream):
-		threading.Thread.__init__(self, daemon=True)
-		self.stream = stream
-		self.condition = threading.Condition()
-		self.values = None
-		self.number = 0
-		self.closed = False
-
-	def run(self):
-		for line in self.stream:
-			try:
-				values = [min(1.0, max(0.0, float(x))) for x in line.split()]
-			except ValueError:
-				continue
-			with self.condition:
-				self.values = [values[i:i + 3] for i in range(0, len(values) - 2, 3)]
-				self.number += 1
-				self.condition.notify()
-		with self.condition:
-			self.closed = True
-			self.condition.notify()
-
-	def get(self, number, timeout=1):
-		"""Waits for a picture that is newer than number"""
-		with self.condition:
-			self.condition.wait_for(lambda: self.closed or self.number > number, timeout)
-			return self.number, self.values
-
-	def sleep(self, seconds):
-		with self.condition:
-			self.condition.wait_for(lambda: self.closed, seconds)
-
-
 class NormalOutput:
 
 	def __init__(self, bridge, lamps):
@@ -731,27 +642,11 @@ def findAgain(bridge):
 	return bridge
 
 
-def waitForOther(source):
-	"""After a restart the script before still switches its lamps off. Returns the open lock file"""
-	if fcntl is None:
-		return None
-	os.makedirs(os.path.dirname(LOCKFILE), exist_ok=True)
-	handle = open(LOCKFILE, "w")
-	end = time.monotonic() + 20
-	while not source.closed and time.monotonic() < end:
-		try:
-			fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-			break
-		except OSError:
-			source.sleep(0.2)
-	return handle
-
-
 def play(settings, targets, area="", restore=False):
 	"""Sends the pictures from the daemon until it closes the pipe. targets are lamps or the channels of the area"""
 	source = Input(sys.stdin)
 	source.start()
-	lock = waitForOther(source)
+	lock = waitForOther("hue.lock", source)
 	bridge = Bridge(settings["address"], settings["key"], settings.get("fingerprint", ""))
 	lamps = [] if area else targets
 	states = None

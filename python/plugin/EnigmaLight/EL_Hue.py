@@ -8,13 +8,15 @@ the Free Software Foundation, either version 2 of the License, or
 (at your option) any later version.
 """
 import importlib.util
+import os
+import sys
 from threading import Event, Thread
 
 from Components.config import config, ConfigSelection
 
 from . import _
 from .__common__ import logException
-from .EL_ConfigBuilder import findScript, HUE_AREAS, HUE_SCRIPT
+from .EL_ConfigBuilder import COMMON_SCRIPT, findScript, HUE_AREAS, HUE_SCRIPT
 from .EL_ScreenBase import entry, section
 from .EL_ThreadHelper import callOnMainThread
 
@@ -32,9 +34,13 @@ POSITIONS = [
 ]
 
 
-def loadScript():
-	"""The script that sends the colors to the lamps also knows how to connect a bridge"""
-	spec = importlib.util.spec_from_file_location("enigmalight_hue", findScript(HUE_SCRIPT))
+def loadScript(filename):
+	"""The scripts that send the colors to the lamps also know how to find and connect them"""
+	folder = os.path.dirname(COMMON_SCRIPT)
+	if folder not in sys.path:
+		sys.path.append(folder)  # they share a module
+	filename = findScript(filename)
+	spec = importlib.util.spec_from_file_location("enigmalight_" + os.path.basename(filename).split(".")[0], filename)
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module
@@ -61,7 +67,7 @@ class Hue:
 	def load(self):
 		"""Only when the lamps are used"""
 		if self.script is None:
-			self.script = loadScript()
+			self.script = loadScript(HUE_SCRIPT)
 			self.settings = self.script.loadSettings()
 			self.createElements()
 

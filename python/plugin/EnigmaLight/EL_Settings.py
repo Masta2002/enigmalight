@@ -68,7 +68,19 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 			entry(_("- 3D Mode:"), settings.m_3dmode, _("Turn on/off 3D Mode, SBS or TAB")),
 			entry(_("- Default lightmode:"), settings.mode),
 			entry(_("- Standby Mode:"), settings.standbymode, _("Turn off lights or use moodlamp in standby ")),
-			entry(_("- Switch off WLED with the lights:"), settings.wled_off, _("Otherwise WLED shows its own effect again when the lights are off")),
+			entry(_("- Radio channels:"), settings.radio, _("What the lights do on a radio channel. With the next TV channel they are as before.")),
+			entry(_("- Fade in and out:"), settings.fade, _("How long it takes until the lights are bright or dark")),
+			entry(_("- When the lights go off:"), settings.wled_end, _("Only for WLED. It can show its own effect or one of its presets when the lights are off."))
+		]
+		if settings.wled_end.value == "preset":
+			entries.append(entry(_("- Number of the WLED preset:"), settings.wled_preset, _("The number is in the list of presets of WLED")))
+		entries += [
+			section(_("[ HDR ]")),
+			entry(_("- Correct the colors of HDR videos:"), settings.hdr, _("Without this the colors of UHD channels with HDR are pale. The format is detected automatically."))
+		]
+		if settings.hdr.value:
+			entries.append(entry(_("- UHD video with unknown format:"), settings.hdr_unknown, _("The format of streams from the internet can't be detected. This is used for them, but only if the video is HEVC.")))
+		entries += [
 			section(_("[ Blackbars ]")),
 			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
 			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),
@@ -91,6 +103,18 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 				entry(_("- Enable lights:"), settings.time_start, _("Time when lights go on ")),
 				entry(_("- Disable lights:"), settings.time_end, _("Time when lights go off "))
 			]
+		entries += [
+			section(_("[ Night ]")),
+			entry(_("- Other brightness at night:"), settings.night, _("Darker lights or another profile between two times"))
+		]
+		if settings.night.value:
+			entries += [
+				entry(_("- Start of the night:"), settings.night_start),
+				entry(_("- End of the night:"), settings.night_end),
+				entry(_("- Lights at night:"), settings.night_mode, _("Darker or one of the profiles of Tuning. A profile only works in the dynamic mode."))
+			]
+			if settings.night_mode.value == "dark":
+				entries.append(entry(_("- Brightness at night:"), settings.night_brightness))
 		entries += [
 			section(_("[ Remote ]")),
 			entry(_("- Use remoteserver:"), settings.remote_server, _("Control EnigmaLight from browser. Everybody in your network can use it, there is no password."))

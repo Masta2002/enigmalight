@@ -14,6 +14,8 @@ fieldset { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid #444; border-
 button { padding: .8rem; border: 1px solid #555; border-radius: .5rem; background: #2a2a2a; color: inherit; font: inherit; cursor: pointer; }
 button[aria-pressed="true"] { background: #b9443b; border-color: #e17e76; }
 label { display: grid; grid-template-columns: 1fr auto; margin: .6rem 0; }
+.row { display: flex; gap: .75rem; align-items: center; margin-top: .75rem; }
+.row select, .row input[type="color"] { flex: 1; width: auto; min-height: 2.6rem; border: 1px solid #555; border-radius: .5rem; background: #2a2a2a; color: inherit; font: inherit; }
 input { grid-column: 1 / 3; width: 100%; accent-color: #e17e76; }
 #status { min-height: 1.4em; font-size: .85rem; color: #bbb; text-align: center; }
 </style>
@@ -27,6 +29,17 @@ input { grid-column: 1 / 3; width: 100%; accent-color: #e17e76; }
 	<button type="button" data-lights="off">Off</button>
 	<button type="button" data-lights="dynamic">Dynamic</button>
 	<button type="button" data-lights="moodlamp">Moodlamp</button>
+</fieldset>
+<fieldset>
+	<legend>Moodlamp and profile</legend>
+	<div class="buttons">
+		<button type="button" data-moodlamp="static">Static color</button>
+		<button type="button" data-moodlamp="fader">Color fader</button>
+		<button type="button" data-moodlamp="rainbow">Rainbow</button>
+		<button type="button" data-moodlamp="test">RGB test</button>
+	</div>
+	<div class="row"><label for="color">Color</label><input type="color" id="color"></div>
+	<div class="row"><label for="profile">Profile</label><select id="profile"></select></div>
 </fieldset>
 <fieldset id="options">
 	<legend>Color tuning</legend>
@@ -45,6 +58,9 @@ const OPTIONS = [
 ];
 const buttons = document.querySelectorAll("button[data-lights]");
 const status = document.getElementById("status");
+const moodlamps = document.querySelectorAll("button[data-moodlamp]");
+const color = document.getElementById("color");
+const profile = document.getElementById("profile");
 const sliders = {};
 let touched = 0;
 
@@ -70,6 +86,17 @@ for (const [name, text, min, max, step] of OPTIONS) {
 for (const button of buttons) {
 	button.addEventListener("click", () => send({ lights: button.dataset.lights }));
 }
+
+for (const button of moodlamps) {
+	button.addEventListener("click", () => send({ moodlamp: button.dataset.moodlamp }));
+}
+
+for (let number = 0; number < 7; number++) {
+	profile.append(new Option(`Custom Profile ${number}`, number));
+}
+profile.addEventListener("change", () => send({ profile: profile.value }));
+color.addEventListener("input", () => { touched = Date.now(); });
+color.addEventListener("change", () => send({ color: color.value }));
 
 async function send(data) {
 	try {
@@ -104,8 +131,13 @@ async function refresh() {
 		const active = name === "on" ? state.lights : name === "off" ? !state.lights : name === state.mode;
 		button.setAttribute("aria-pressed", active);
 	}
+	for (const button of moodlamps) {
+		button.setAttribute("aria-pressed", state.lights && state.mode === "moodlamp" && button.dataset.moodlamp === state.moodlamp);
+	}
+	profile.value = state.profile;
 	// Do not move a slider while somebody uses it
 	if (Date.now() - touched > 2000) {
+		color.value = `#${state.color}`;
 		for (const name in state.options) {
 			sliders[name].input.value = state.options[name];
 			sliders[name].output.value = state.options[name];

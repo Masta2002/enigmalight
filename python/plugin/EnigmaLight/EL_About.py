@@ -47,6 +47,8 @@ class EL_Screen_About(EL_ScreenBase):
 		device = settings.type.getText()
 		if settings.type.value != "Philips Hue" and settings.hue_also.value:
 			device += " + Philips Hue"
+		if settings.type.value != "Lamps" and settings.lamps_also.value:
+			device += " + LIFX, Yeelight, Govee, Nanoleaf"
 		self["content2"] = Label("\n".join("%s\n %s" % x for x in zip(
 			(_("Model:"), _("Chipset:"), _("Architecture:"), _("Device type:"), _("Configuration File:")),
 			getBoxInformation() + (device, settings.configfilepath.value)

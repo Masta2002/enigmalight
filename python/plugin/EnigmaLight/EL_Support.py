@@ -19,9 +19,10 @@ from . import TMP_PATH, VERSION
 from .__common__ import getBoxInformation, getLogPath
 
 HUE_SETTINGS = "/etc/enigma2/enigmalight_hue.json"
+LAMP_SETTINGS = "/etc/enigma2/enigmalight_lamps.json"
 SUPPORT_PATH = "/home/root/logs"  # if no folder is chosen for the logs, /tmp is lost after a restart
 MAX_SIZE = 200000
-SECRETS = ("key", "clientkey", "fingerprint")
+SECRETS = ("key", "clientkey", "fingerprint", "token")
 
 
 def readEnd(filename):
@@ -33,12 +34,12 @@ def readEnd(filename):
 		return str(err)
 
 
-def readHueSettings():
+def readLampSettings(filename):
 	"""Returns the settings without the keys, and the keys"""
 	try:
-		with open(HUE_SETTINGS, encoding="utf-8") as handle:
+		with open(filename, encoding="utf-8") as handle:
 			settings = json.load(handle)
-		secrets = [settings.pop(x) for x in SECRETS if settings.get(x)]
+		secrets = [x.pop(name) for x in [settings] + settings.get("lamps", []) for name in SECRETS if x.get(name)]
 		return json.dumps(settings, indent=1, ensure_ascii=False), secrets
 	except FileNotFoundError:
 		return "", []
@@ -50,7 +51,7 @@ def getLogFiles():
 	"""The logs of the chosen folder and the ones from before in /tmp"""
 	files = []
 	for folder in dict.fromkeys((getLogPath(), TMP_PATH)):
-		for name in ("enigmalight_gui_crash.txt", "enigmalight_gui.log.old.1", "enigmalight_gui.log", "enigmalight_hue.log.old.1", "enigmalight_hue.log", "enigmalight.log", "enigmalight.log.old.1", "enigmalight.log.old.2"):
+		for name in ("enigmalight_gui_crash.txt", "enigmalight_gui.log.old.1", "enigmalight_gui.log", "enigmalight_hue.log.old.1", "enigmalight_hue.log", "enigmalight_lamps.log.old.1", "enigmalight_lamps.log", "enigmalight.log", "enigmalight.log.old.1", "enigmalight.log.old.2"):
 			if os.path.isfile(os.path.join(folder, name)):
 				files.append(os.path.join(folder, name))
 	return files
@@ -58,7 +59,8 @@ def getLogFiles():
 
 def getSupportText():
 	settings = config.plugins.enigmalight
-	hue, secrets = readHueSettings()
+	hue, secrets = readLampSettings(HUE_SETTINGS)
+	lamps, tokens = readLampSettings(LAMP_SETTINGS)
 	parts = [("EnigmaLight " + VERSION, "\n".join((
 		strftime("%Y-%m-%d %H:%M:%S"),
 		"Box: %s, %s, %s" % getBoxInformation(),
@@ -69,10 +71,12 @@ def getSupportText():
 	parts.append(("Settings", "\n".join("%s = %s" % (name, element.value) for name, element in sorted(settings.dict().items()))))
 	if hue:
 		parts.append(("Philips Hue", hue))
+	if lamps:
+		parts.append(("LIFX, Yeelight, Govee, Nanoleaf", lamps))
 	for filename in [settings.configfilepath.value] + getLogFiles():
 		parts.append((filename, readEnd(filename)))
 	text = "\n\n".join("===== %s =====\n%s" % x for x in parts) + "\n"
-	for secret in secrets:
+	for secret in secrets + tokens:
 		text = text.replace(str(secret), "***")
 	return text
 

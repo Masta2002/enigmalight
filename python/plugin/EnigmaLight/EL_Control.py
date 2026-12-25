@@ -24,12 +24,14 @@ import shlex
 import threading
 import time
 
-from Components.config import config
+from Components.config import config, configfile
 from Components.Console import Console
 from Screens import Standby
 
-from . import _, TMP_PATH
+from . import _, PROFILES, TMP_PATH
 from .__common__ import EnigmaLight_log as log, getLogPath, logException, rgbToHex, setClosest, showMessage
+from .EL_Profiles import readProfile
+from .EL_Service import ServiceWatch
 from .EL_Socket import EL_Socket
 from .EL_ThreadHelper import callLater, callOnMainThread
 from .EL_Timer import ELightTimer
@@ -76,6 +78,13 @@ REMOTE_OPTIONS = {
 	"gamma": "gamma",
 }
 
+# Moodlamps in the web remote -> number in the plugin
+REMOTE_MOODLAMPS = {"static": "1", "test": "3", "fader": "4", "rainbow": "5"}
+
+
+# These do not start the daemon
+OFF = ("stop", "sleep", "radio")
+
 
 class Controller(threading.Thread):
 	"""
@@ -89,6 +98,12 @@ class Controller(threading.Thread):
 		threading.Thread.__init__(self, name="EnigmaLight", daemon=True)
 		self.sockClass = EL_Socket()
 		self.timer = ELightTimer()
+		self.service = ServiceWatch(self)
+		self.hdr = 0  # format of the video, the numbers of Enigma2
+		self.isRadioMode = False  # the lights only have another mode because of a radio channel
+		self.isTuning = False  # the tuning screen shows the normal values, also at night
+		self.night = self.timer.isNight()
+		self.nightValues = {}
 
 		self.session = None
 		self.global_session = None
@@ -121,6 +136,9 @@ class Controller(threading.Thread):
 
 		# The daemon may still run from before a restart of the GUI
 		self.readInfo()
+		self.wanted = {"0": "server", "2": "dynamic"}.get(self.current_mode, "moodlamp" if self.lightsEnabled else "off")
+		self.wantedNumber = 0
+		self.readNightValues()
 
 	#===============================================================================
 	# Thread
@@ -133,6 +151,9 @@ class Controller(threading.Thread):
 				action = self.timer.check(self.isStandby or Standby.inStandby is not None)
 				if action:
 					callOnMainThread(self.timerAction, action)
+				night = self.timer.isNight()
+				if night != self.night:
+					callOnMainThread(self.setNight, night)
 			except Exception:
 				logException()
 			# nobody looks at the state without a screen
@@ -171,6 +192,8 @@ class Controller(threading.Thread):
 			place = "%s %s" % (settings.type.value, settings.udp_ip.getText())
 		elif settings.type.value == "Philips Hue":
 			place = "Philips Hue"
+		elif settings.type.value == "Lamps":
+			place = settings.type.getText()
 		else:
 			place = _("Local")
 
@@ -202,6 +225,7 @@ class Controller(threading.Thread):
 
 	def setGlobalSession(self, session):
 		self.global_session = session
+		self.service.setSession(session)
 		if self.session is None:
 			self.session = session
 
@@ -260,7 +284,8 @@ class Controller(threading.Thread):
 	#===============================================================================
 	def Toggle(self):
 		self.readInfo()
-		self.Control("mode", "stop" if self.lightsEnabled else "start")
+		# while they are faded out the daemon still says that they are on
+		self.Control("mode", "stop" if self.lightsEnabled and self.wanted != "off" else "start")
 
 	def setCommand(self, data):
 		self.sockClass.setCommand(data)
@@ -268,17 +293,20 @@ class Controller(threading.Thread):
 
 	def Control(self, command, value):
 		"""
-		value: dynamic, moodlamp, server, configtest, sleep, wakeup, start (the mode of the settings) or stop
+		value: dynamic, moodlamp, server, configtest, sleep, wakeup, start (the mode of the settings), stop or radio
+		(off because of a radio channel)
 		Starts the daemon if it is not running and switches it to the wanted mode.
 		"""
 		log("", self, "%s %s" % (command, value))
+		if value not in ("sleep", "radio"):
+			self.isRadioMode = False
 		if self.killing or self.startValue is not None:
 			self.startValue = value  # only the last one counts
 			return
 		mode = self.sockClass.getMode()
 		if mode is not None and mode != MODE_ENDING:
 			self.switchMode(value)
-		elif value not in ("stop", "sleep"):
+		elif value not in OFF:
 			self.startDaemon(value)
 
 	def startDaemon(self, value):
@@ -348,45 +376,125 @@ class Controller(threading.Thread):
 	def switchMode(self, value):
 		try:
 			settings = config.plugins.enigmalight
-			if value == "stop" or value == "sleep" and settings.standbymode.value == "0":
+			self.wantedNumber += 1
+			if value in ("stop", "radio") or value == "sleep" and settings.standbymode.value == "0":
+				self.wanted = "off"
 				self.setStatusBarInfo(_("Stop lights.."))
 				server = settings.server.value and not settings.network_onoff.value
-				self.setCommand("set mode 0\n" if server else "set mode stop\n")
-				self.switchWledOff()
+				self.setCommand(self.getFade() + ("set mode 0\n" if server else "set mode stop\n"))
+				# not before the lights are faded out
+				callLater(int(settings.fade.value) / 1000 + 0.2, self.switchWledOff, self.wantedNumber)
 				if value == "stop":
 					self.showInfo(_("Control: Lights disabled."))
 				return
 
 			self.setStatusBarInfo(_("Start lights.."))
 			if value == "sleep":
+				self.wanted = "moodlamp"
+				self.setCommand(self.getFade())
 				self.writeMoodlamp()
 				return
 			if value == "configtest":
-				self.activeMode = "moodlamp"
+				self.wanted = self.activeMode = "moodlamp"
 				self.setCommand("set threshold 0\nset mode 3\n")
 				self.showInfo(_("Control: Lights enabled, mode[test]"))
-			elif value == "server":
+				return
+			if value == "server":
+				self.wanted = "server"
 				self.setCommand("set mode 0\n")
 			else:
 				if value == "wakeup":
 					self.activeMode = self.getActiveMode()
 				else:
 					self.activeMode = value if value in ("dynamic", "moodlamp") else self.getStartMode()
+				self.wanted = self.activeMode
+				self.setCommand(self.getFade())
 				self.writeMode()
-				if self.activeMode == "moodlamp":
+				if self.wanted == "moodlamp":
 					self.showInfo(_("Control: Lights enabled, mode[%s]") % settings.moodlamp_mode.getText())
 				else:
 					self.showInfo(_("Control: Lights enabled."))
 			self.writeSettings()
+			if self.wanted != "server":
+				if value in ("start", "wakeup"):  # somebody who chooses a mode gets it, also with a radio channel
+					self.setRadio(self.service.isRadio(), True)
+				self.service.check()
 		except Exception:
 			logException(self.session)
 
-	def switchWledOff(self):
+	def switchWledOff(self, number=None):
 		"""Without this WLED shows its own effect again when no more colors arrive"""
 		settings = config.plugins.enigmalight
-		if settings.wled_off.value and not settings.network_onoff.value:
+		if number is not None and number != self.wantedNumber:
+			return  # the lights are on again
+		if settings.wled_end.value != "effect" and not settings.network_onoff.value:
 			from .EL_Wled import switchOff
-			switchOff(self.configfile or settings.configfilepath.value)
+			preset = settings.wled_preset.value if settings.wled_end.value == "preset" else 0
+			# the file of a test becomes the real one
+			configfile = self.configfile if self.configfile and os.path.isfile(self.configfile) else settings.configfilepath.value
+			switchOff(configfile, preset)
+
+	#===============================================================================
+	# Radio, HDR and night
+	#===============================================================================
+	def isDynamic(self):
+		return self.wanted == "dynamic" and self.sockClass.connected
+
+	def setRadio(self, radio, started=False):
+		"""
+		A radio channel begins or ends. started: the lights were just switched on, then they are not switched off
+		again at once.
+		"""
+		wanted = config.plugins.enigmalight.radio.value
+		if self.isStandby or Standby.inStandby is not None:
+			return
+		if radio and self.isDynamic() and wanted != "same":
+			if wanted == "moodlamp":
+				self.isRadioMode = True
+				self.wanted = "moodlamp"
+				self.writeMoodlamp()
+			elif not started:
+				self.isRadioMode = True
+				self.Control("service", "radio")
+		elif not radio and self.isRadioMode:
+			self.isRadioMode = False
+			self.Control("service", "wakeup")
+
+	def setHdr(self, hdr):
+		if hdr != self.hdr:
+			self.hdr = hdr
+			log("", self, "HDR format of the video: %d" % hdr)
+			if self.isDynamic():
+				self.setCommand("set hdr %d\n" % hdr)
+
+	def setTuning(self, active):
+		self.isTuning = active
+		self.setNight(self.night)
+
+	def readNightValues(self):
+		"""The values of another profile, the settings are not changed"""
+		self.nightValues = {}
+		name = config.plugins.enigmalight.night_mode.value
+		if self.night and not self.isTuning and name != "dark":
+			try:
+				self.nightValues = readProfile(name)
+			except OSError as err:
+				log("", self, str(err))
+
+	def setNight(self, night):
+		self.night = night
+		had = bool(self.nightValues)
+		self.readNightValues()
+		if self.wanted in ("dynamic", "moodlamp") and self.sockClass.connected:
+			self.setCommand(self.getFade())
+			if had or self.nightValues:
+				self.writeSettings()
+
+	def getFade(self):
+		"""The time to fade and the brightness of all lights together"""
+		settings = config.plugins.enigmalight
+		dark = self.night and not self.isTuning and settings.night_mode.value == "dark"
+		return "set fade %s\nset dim %s\n" % (settings.fade.value, settings.night_brightness.value if dark else "100")
 
 	def killEnigmalight(self, value=None):
 		"""
@@ -400,7 +508,9 @@ class Controller(threading.Thread):
 			return
 		self.killing = True
 		self.setStatusBarInfo(_("killEnigmalight.."))
-		self.setCommand("set mode stop\n")
+		self.wanted = "off"
+		self.wantedNumber += 1
+		self.setCommand("set fade 0\nset mode stop\n")
 		callLater(0.5, self.waitForEnd, time.monotonic() + KILL_TIME)
 
 	def waitForEnd(self, end):
@@ -411,14 +521,15 @@ class Controller(threading.Thread):
 
 	def killFinished(self, result, retval, extra_args):
 		self.killing = False
-		self.switchWledOff()
+		if self.startValue is None or self.startValue in OFF:
+			self.switchWledOff()
 		self.sockClass.close()
 		self.wake.set()
 		self.setStatusBarInfo(_("Enigmalight killed."))
 		self.showInfo(_("Enigmalight killed."))
 		value = self.startValue
 		self.startValue = None
-		if value not in (None, "stop", "sleep"):
+		if value is not None and value not in OFF:
 			self.startDaemon(value)
 
 	def updateServer(self):
@@ -439,9 +550,14 @@ class Controller(threading.Thread):
 	#===============================================================================
 	# Send settings to the daemon
 	#===============================================================================
+	def isMoodlamp(self):
+		"""What the lights show at the moment, in standby or with a radio channel it is not the chosen mode"""
+		mode = self.wanted if self.wanted in ("dynamic", "moodlamp") else self.getActiveMode()
+		return mode == "moodlamp"
+
 	def writeMode(self):
 		"""The mode the lights have or get"""
-		if self.getActiveMode() == "moodlamp":
+		if self.isMoodlamp():
 			self.writeMoodlamp()
 		else:
 			self.writeDynamic()
@@ -475,14 +591,14 @@ class Controller(threading.Thread):
 		return "set adjust 0 0 0 false\n"
 
 	def getOption(self, name):
-		value = getattr(config.plugins.enigmalight, name).value
+		value = self.nightValues.get(name) or getattr(config.plugins.enigmalight, name).value
 		return "set %s %s\n" % (OPTIONS[name], value)
 
 	def writeSettings(self):
 		"""Send all values"""
-		moodlamp = self.getActiveMode() == "moodlamp"
+		moodlamp = self.isMoodlamp()
 		options = [self.getOption(name) for name in OPTIONS if not (moodlamp and name == "threshold")]
-		self.setCommand(self.getAdjust() + "".join(options))
+		self.setCommand(self.getFade() + self.getAdjust() + "".join(options) + "set hdr %d\n" % self.hdr)
 
 	def sendAll(self):
 		if self.lightsEnabled and self.sockClass.ping():
@@ -491,21 +607,68 @@ class Controller(threading.Thread):
 			self.writeSettings()
 
 	def setLightMode(self, mode):
-		"""1 = moodlamp, 2 = dynamic"""
+		"""1 = moodlamp, 2 = dynamic, also for the next start"""
 		config.plugins.enigmalight.mode.value = mode
 		config.plugins.enigmalight.mode.save()
-		self.Control("mode", "start")
+		self.Control("mode", self.getStartMode())
+
+	def switchLightMode(self):
+		"""For a key of the remote control"""
+		self.readInfo()
+		if self.lightsEnabled:
+			self.setLightMode("1" if self.current_mode == "2" else "2")
+		else:
+			showMessage(self.session, _("Can't switch mode, Lights are disabled."))
+
+	def nextProfile(self):
+		"""For a key of the remote control"""
+		presets = config.plugins.enigmalight.presets
+		names = [x[0] for x in PROFILES]
+		if self.loadProfile(names[(names.index(presets.value) + 1) % len(names)]):
+			showMessage(self.session, presets.getText(), timeout=2)
+
+	def loadProfile(self, name):
+		settings = config.plugins.enigmalight
+		if name not in [x[0] for x in PROFILES]:
+			return False
+		try:
+			values = readProfile(name)
+		except OSError:
+			logException()
+			showMessage(self.session, _("Can't get settings from profile..."), "W", 10)
+			return False
+		settings.presets.value = name
+		settings.presets.save()
+		for option, value in values.items():
+			element = getattr(settings, option)
+			if not setClosest(element, value):
+				element.value = element.default
+			element.save()
+		configfile.save()
+		self.nightValues = {}
+		self.readInfo()
+		if self.lightsEnabled:
+			self.writeSettings()
+		return True
 
 	def changeValue(self, element):
 		"""A setting was changed in a screen, show the effect at once"""
+		settings = config.plugins.enigmalight
+		if any(element is x for x in (settings.night, settings.night_start, settings.night_end, settings.night_mode, settings.night_brightness)):
+			self.setNight(self.timer.isNight())
+			return
+		if any(element is x for x in (settings.hdr, settings.hdr_unknown)):
+			self.service.check()
+			return
 		if not self.lightsEnabled:
 			return
-		settings = config.plugins.enigmalight
 		moodlamp = self.current_mode != "2"
 		if element is settings.mode:
 			if self.activeMode != self.getStartMode():
-				self.activeMode = self.getStartMode()
+				self.activeMode = self.wanted = self.getStartMode()
+				self.isRadioMode = False
 				self.writeMode()
+				self.service.check()
 		elif element is settings.moodlamp_mode:
 			if moodlamp:
 				self.writeMoodlamp()
@@ -535,8 +698,38 @@ class Controller(threading.Thread):
 		if not setClosest(element, value):
 			return False
 		element.save()
+		self.nightValues.pop(name, None)
 		self.setCommand(self.getOption(name))
 		return True
+
+	def setRemoteMoodlamp(self, mode, color=None):
+		"""Switches the moodlamp on. color: RRGGBB"""
+		settings = config.plugins.enigmalight
+		if mode not in REMOTE_MOODLAMPS:
+			return False
+		if color is not None:
+			value = bytes.fromhex(str(color).lstrip("#"))  # ValueError if it is no color
+			if len(value) != 3:
+				return False
+			for element, number in zip((settings.moodlamp_static_color_r, settings.moodlamp_static_color_g, settings.moodlamp_static_color_b), value):
+				element.value = number
+				element.save()
+		settings.moodlamp_mode.value = REMOTE_MOODLAMPS[mode]
+		settings.moodlamp_mode.save()
+		self.Control("remote", "moodlamp")
+		return True
+
+	def setRemote(self, data):
+		"""The commands of the web interface, only the first known one is used. Returns False if it is not possible"""
+		if "lights" in data:
+			return self.setRemoteLights(data["lights"])
+		if "color" in data:
+			return self.setRemoteMoodlamp("static", data["color"])
+		if "moodlamp" in data:
+			return self.setRemoteMoodlamp(data["moodlamp"])
+		if "profile" in data:
+			return self.loadProfile(str(data["profile"]))
+		return self.handleWebRemote(data["option"], str(data["value"]))
 
 	def setRemoteLights(self, value):
 		if value in ("dynamic", "moodlamp"):
@@ -551,7 +744,11 @@ class Controller(threading.Thread):
 		settings = config.plugins.enigmalight
 		return {
 			"lights": self.lightsEnabled,
-			"mode": self.getActiveMode(),
+			"mode": "moodlamp" if self.isMoodlamp() else "dynamic",
+			"moodlamp": {value: name for name, value in REMOTE_MOODLAMPS.items()}.get(settings.moodlamp_mode.value),
+			"color": rgbToHex(settings.moodlamp_static_color_r.value, settings.moodlamp_static_color_g.value, settings.moodlamp_static_color_b.value),
+			"profile": settings.presets.value,
+			"night": self.night,
 			"status": self.getStatusText(),
 			"options": {option: getattr(settings, name).value for option, name in REMOTE_OPTIONS.items()}
 		}

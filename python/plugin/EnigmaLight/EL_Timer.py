@@ -21,6 +21,14 @@ class ELightTimer:
 	def isInside(now, start, end):
 		return start <= now < end if start <= end else now >= start or now < end
 
+	def isNight(self):
+		"""True between the start and the end of the night"""
+		settings = config.plugins.enigmalight
+		now = localtime()
+		if not settings.night.value or now[0] < 2020:
+			return False
+		return self.isInside(tuple(now[3:5]), tuple(settings.night_start.value), tuple(settings.night_end.value))
+
 	def check(self, standby):
 		"""
 		Returns "on" or "off" when the time between start and end begins or ends, otherwise None.

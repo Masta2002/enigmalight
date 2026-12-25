@@ -21,6 +21,7 @@ You should have received a copy of the GNU General Public License
 """
 import os
 import shutil
+from threading import Thread
 
 from Components.ActionMap import ActionMap
 from Components.config import config
@@ -30,12 +31,13 @@ from Screens.MessageBox import MessageBox
 
 from . import _, CONFIG_FILE, TMP_PATH
 from .__common__ import showMessage
-from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLights, ConfigError
+from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLampLights, buildLights, ConfigError, distribute, LAMP_TYPES
 from .EL_Control import TEST_CONFIG
 from .EL_Hue import Hue
+from .EL_Lamps import Lamps
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
 from .EL_Sedu import Sedu
-from .EL_ThreadHelper import callLater
+from .EL_ThreadHelper import callLater, callOnMainThread
 
 # start point -> widget with the picture
 PICTURES = {
@@ -69,7 +71,7 @@ UDP_PORTS = {"WLED": 21324, "UDP": 19446}
 
 # These do not have a strip around the TV
 ONE_LAMP = ("Ambioder", "WifiLight")
-NO_STRIP = ONE_LAMP + ("Philips Hue",)
+NO_STRIP = ONE_LAMP + LAMP_TYPES
 
 
 class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
@@ -78,6 +80,11 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		EL_ConfigScreenBase.__init__(self, session, controller)
 		self.hue = Hue(self.showText, self.hueChanged)
 		self.onClose.append(self.hue.close)
+		self.lamps = Lamps(self.showText, self.hueChanged)
+		self.onClose.append(self.lamps.close)
+		self.searching = False
+		self.isClosed = False
+		self.onClose.append(self.setClosed)
 		self.sedu = Sedu(controller, self.showText)
 		self.onClose.append(self.sedu.close)
 		self["infoblock"] = Label()
@@ -114,6 +121,8 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 				entry(_("- WifiLight PORT:"), settings.wifilight_port)
 			]
 		elif kind in UDP_PORTS:
+			if kind == "WLED":
+				entries.append(entry(_("- Search WLED:"), settings.wled_search))
 			entries += [
 				entry(_("- IP address:"), settings.udp_ip),
 				entry(_("- Port:"), settings.udp_port)
@@ -125,7 +134,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			]
 		elif kind == "Lightpack2":
 			entries.append(entry(_("- Serial:"), settings.serial))
-		elif kind not in ("iBelight", "Philips Hue"):
+		elif kind != "iBelight" and kind not in LAMP_TYPES:
 			entries += [
 				entry(_("- Device output:"), settings.output),
 				entry(_("- Device rate:"), settings.rate)
@@ -170,15 +179,17 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 				entry(_("- Scan depth Top:"), settings.scant),
 				entry(_("- Scan depth Bottom:"), settings.scanb)
 			]
+		entries.append(section(_("[ Additional lamps ]")))
 		if kind != "Philips Hue":
-			entries += [
-				section(_("[ Additional lamps ]")),
-				entry(_("- Also use Philips Hue lamps:"), settings.hue_also)
-			]
+			entries.append(entry(_("- Also use Philips Hue lamps:"), settings.hue_also))
+		if kind != "Lamps":
+			entries.append(entry(_("- Also use LIFX, Yeelight, Govee, Nanoleaf:"), settings.lamps_also))
 		if self.usesHue():
 			entries += self.hue.getEntries()
+		if self.usesLamps():
+			entries += self.lamps.getEntries()
 		entries.append(section(_("[ Color ]")))
-		if kind != "Philips Hue":
+		if kind not in LAMP_TYPES:
 			entries.append(entry(_("- Color order:"), settings.color_order))
 		entries += [
 			entry(_("- Red Gamma:"), settings.config_r_gamma),
@@ -195,19 +206,28 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		return settings.layout.value == "matrix" and settings.type.value not in NO_STRIP
 
 	def usesHue(self):
+		return self.usesScript("Philips Hue", config.plugins.enigmalight.hue_also, self.hue)
+
+	def usesLamps(self):
+		return self.usesScript("Lamps", config.plugins.enigmalight.lamps_also, self.lamps)
+
+	def usesScript(self, kind, also, lamps):
 		settings = config.plugins.enigmalight
-		used = settings.type.value == "Philips Hue" or settings.hue_also.value
+		used = settings.type.value == kind or also.value
 		if used:
 			try:
-				self.hue.load()
+				lamps.load()
 			except (OSError, ImportError) as err:
-				settings.hue_also.value = False
-				if settings.type.value == "Philips Hue":
+				also.value = False
+				if settings.type.value == kind:
 					settings.type.value = settings.type.default
 				# no message can be opened while this screen opens
-				callLater(0, showMessage, self.session, _("The program for Philips Hue is missing:\n%s") % err, "W", 10)
+				callLater(0, showMessage, self.session, _("The program for these lamps is missing:\n%s") % err, "W", 10)
 				return False
 		return used
+
+	def setClosed(self):
+		self.isClosed = True
 
 	def showText(self, text):
 		self["infoblock"].setText(text)
@@ -247,6 +267,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			"output": settings.output.value,
 			"rate": settings.rate.value,
 			"hue": self.hue.getBuilderSettings() if self.usesHue() else None,
+			"lamps": self.lamps.getBuilderSettings() if self.usesLamps() else None,
 			"wifilight_ip": settings.wifilight_ip.getText(),
 			"wifilight_port": settings.wifilight_port.value,
 			"ip": settings.udp_ip.getText(),
@@ -274,6 +295,8 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		leds = len(buildLights(values)) if strip else int(settings.type.value in ONE_LAMP)
 		if values["hue"]:
 			leds += len(buildHueLights(values["hue"])[0])
+		if values["lamps"]:
+			leds += len(buildLampLights(values["lamps"])[0])
 		self["infoblock"].setText(_("LEDs: %d | Channels: %d") % (leds, leds * 3))
 
 	def valueChanged(self):
@@ -297,6 +320,12 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		element = config.plugins.enigmalight.output
 		if self.getSelected() is self.hue.connection:
 			self.hue.connect()
+			return
+		if self.getSelected() is self.lamps.connection:
+			self.lamps.connect()
+			return
+		if self.getSelected() is config.plugins.enigmalight.wled_search:
+			self.searchWled()
 			return
 		if self.getSelected() is self.sedu.storage:
 			self.sedu.store()
@@ -326,12 +355,79 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=25, default=False)
 
 	#===============================================================================
+	# Search WLED
+	#===============================================================================
+	def searchWled(self):
+		if not self.searching:
+			self.searching = True
+			self.showText(_("Searching WLED..."))
+			Thread(target=self.searchThread, daemon=True).start()
+
+	def searchThread(self):
+		from .EL_Wled import findControllers
+		found = []
+		text = _("WLED was not found")
+		try:
+			found = findControllers()
+		except (OSError, ImportError) as err:
+			text = str(err)
+		callOnMainThread(self.searchFinished, found, text)
+
+	def searchFinished(self, found, text):
+		self.searching = False
+		if self.isClosed:
+			return
+		if not found:
+			self.showText(text)
+		elif len(found) == 1:
+			self.wledChosen(("", found[0]))
+		else:
+			from Screens.ChoiceBox import ChoiceBox
+			choices = [("%s, %s: %d LEDs" % (x["name"], x["address"], x["leds"]), x) for x in found]
+			self.session.openWithCallback(self.wledChosen, ChoiceBox, title=_("Which WLED do you want to use?"), list=choices)
+
+	def wledChosen(self, choice):
+		if not choice:
+			self.drawTv()
+			return
+		settings = config.plugins.enigmalight
+		wled = choice[1]
+		settings.udp_ip.value = [int(x) for x in wled["address"].split(".")]
+		settings.udp_port.value = UDP_PORTS["WLED"]
+		if wled["width"] and wled["height"] > 1:
+			settings.layout.value = "matrix"
+			settings.matrix_width.value = min(128, wled["width"])
+			settings.matrix_height.value = min(128, wled["height"])
+			# WLED puts the LEDs in order itself
+			settings.matrix_begin.value = "top-left"
+			settings.matrix_lines.value = "rows"
+			settings.matrix_zigzag.value = False
+		self.refreshList()
+		self["config"].invalidateCurrent()
+		self.drawTv()
+		count = len(buildLights(self.getBuilderSettings()))
+		if settings.layout.value == "strip" and wled["leds"] and count != wled["leds"]:
+			text = _("%s has %d LEDs, %d are set here.\nDistribute the LEDs of WLED around the TV?") % (wled["name"], wled["leds"], count)
+			self.session.openWithCallback(lambda answer: self.distributeLeds(answer, wled["leds"]), MessageBox, text, MessageBox.TYPE_YESNO)
+
+	def distributeLeds(self, confirmed, count):
+		if confirmed:
+			settings = config.plugins.enigmalight
+			settings.floorstand.value = "1"
+			for element, number in zip((settings.lights_left, settings.lights_top, settings.lights_right, settings.lights_bottom), distribute(count)):
+				element.value = min(999, number)
+			self.refreshList()
+			self["config"].invalidateCurrent()
+			self.drawTv()
+
+	#===============================================================================
 	# Write and test the file
 	#===============================================================================
 	def saveSettings(self):
 		EL_ConfigScreenBase.saveSettings(self)
 		try:
 			self.hue.save()
+			self.lamps.save()
 		except OSError as err:
 			showMessage(self.session, str(err), "W", 10)
 

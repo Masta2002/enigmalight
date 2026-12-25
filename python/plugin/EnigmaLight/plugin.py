@@ -73,10 +73,22 @@ def toggle(session, **kwargs):
 	getController(session).Toggle()
 
 
+def nextProfile(session, **kwargs):
+	getController(session).nextProfile()
+
+
+def switchMode(session, **kwargs):
+	getController(session).switchLightMode()
+
+
 def Plugins(**kwargs):
+	# Only for the keys. Enigma2 saves the place in the sorted list, so new names have to come after the others
+	keys = getattr(PluginDescriptor, "WHERE_BUTTONSETUP", PluginDescriptor.WHERE_EXTENSIONSMENU)
 	return [
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, needsRestart=False, fnc=sessionstart),
 		PluginDescriptor(name=_("EnigmaLight"), description=_("TV backlight"), where=PluginDescriptor.WHERE_PLUGINMENU, icon="button.png", needsRestart=False, fnc=main),
 		PluginDescriptor(name=_("EnigmaLight | on/off"), description=_("TV backlight"), where=PluginDescriptor.WHERE_EXTENSIONSMENU, needsRestart=False, fnc=toggle),
-		PluginDescriptor(name=_("EnigmaLight | Settings"), description=_("Enigmalight GUI"), where=PluginDescriptor.WHERE_EXTENSIONSMENU, needsRestart=False, fnc=main)
+		PluginDescriptor(name=_("EnigmaLight | Settings"), description=_("Enigmalight GUI"), where=PluginDescriptor.WHERE_EXTENSIONSMENU, needsRestart=False, fnc=main),
+		PluginDescriptor(name=_("EnigmaLight | profile: next"), description=_("TV backlight"), where=keys, needsRestart=False, fnc=nextProfile),
+		PluginDescriptor(name=_("EnigmaLight | switch dynamic/moodlamp"), description=_("TV backlight"), where=keys, needsRestart=False, fnc=switchMode)
 	]

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Switches WLED controllers off
+Finds WLED controllers and switches them off
 
 EnigmaLight is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -41,15 +41,39 @@ def getControllers(configfile):
 	return [x for x in dict.fromkeys(addresses) if x]
 
 
-def sendOff(address):
+def findControllers():
+	"""Returns name, address, number of LEDs and the size of a matrix (0 without one) of all controllers"""
+	from .EL_ConfigBuilder import COMMON_SCRIPT
+	from .EL_Hue import loadScript
+	found = []
+	for address in loadScript(COMMON_SCRIPT).findServices("_wled"):
+		try:
+			with urllib.request.urlopen("http://%s/json/info" % address, timeout=3) as answer:  # NOSONAR WLED has no HTTPS
+				info = json.loads(answer.read(100000))
+			leds = info["leds"]
+			matrix = leds.get("matrix") or {}
+			found.append({
+				"name": str(info.get("name") or "WLED"),
+				"address": address,
+				"leds": int(leds["count"]),
+				"width": int(matrix.get("w", 0)),
+				"height": int(matrix.get("h", 0))
+			})
+		except (AttributeError, KeyError, OSError, TypeError, ValueError) as err:
+			print("[EnigmaLight] no information from WLED %s: %s" % (address, err))
+	return sorted(found, key=lambda x: x["name"].lower())
+
+
+def sendOff(address, preset):
+	state = {"on": True, "live": False, "ps": preset} if preset else {"on": False}
 	try:
-		request = urllib.request.Request("http://%s/json/state" % address, json.dumps({"on": False}).encode(), {"Content-Type": "application/json"})  # NOSONAR WLED has no HTTPS
+		request = urllib.request.Request("http://%s/json/state" % address, json.dumps(state).encode(), {"Content-Type": "application/json"})  # NOSONAR WLED has no HTTPS
 		urllib.request.urlopen(request, timeout=3).close()
 	except (OSError, ValueError) as err:
 		print("[EnigmaLight] can't switch off WLED %s: %s" % (address, err))
 
 
-def switchOff(configfile):
-	"""Does not wait for the controllers"""
+def switchOff(configfile, preset=0):
+	"""Starts a preset if there is a number. Does not wait for the controllers"""
 	for address in getControllers(configfile):
-		threading.Thread(target=sendOff, args=(address,), daemon=True).start()
+		threading.Thread(target=sendOff, args=(address, preset), daemon=True).start()
