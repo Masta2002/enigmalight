@@ -21,7 +21,7 @@ def getMessages(r, g, b):
 	if max(r, g, b) - min(r, g, b) <= 0.01:
 		color = b"\xC2\x00\x55"
 	else:
-		color = bytes((0x40, abs(int(hue * 255) + 85 - 255), 0x55))
+		color = bytes((0x40, (170 - int(hue * 255)) % 256, 0x55))  # the lamp starts with blue and goes backwards
 	return color, bytes((0x4E, level, 0x55))
 
 
@@ -53,6 +53,8 @@ def main():
 			continue
 		for message in getMessages(r, g, b):
 			send(message)
+	time.sleep(0.1)
+	send(b"\x41\x00\x55")  # all lamps off
 
 
 if __name__ == "__main__":

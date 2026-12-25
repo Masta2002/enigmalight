@@ -29,6 +29,8 @@ import hashlib
 import http.client
 import json
 import os
+import re
+import select
 import socket
 import ssl
 import struct
@@ -57,6 +59,13 @@ STREAM_CIPHER = b"PSK-AES128-GCM-SHA256"
 
 class HueError(Exception):
 	pass
+
+
+def checkId(name):
+	"""The ids become a part of the command in enigmalight.conf, so nothing else is accepted from a bridge"""
+	if not re.fullmatch(r"[\w-]{1,64}", str(name)):
+		raise HueError("The bridge sent a wrong id")
+	return name
 
 
 class ButtonNotPressed(HueError):
@@ -161,7 +170,7 @@ class Bridge:
 				self.close()
 				# the bridge closes idle connections, then a second try is needed
 				if fresh or attempt == 2:
-					raise HueError("%s: %s" % (self.address, err or type(err).__name__))
+					raise HueError("%s: %s" % (self.address, err or type(err).__name__)) from err
 		try:
 			answer = json.loads(content.decode("utf-8", "replace")) if content else None
 		except ValueError:
@@ -202,7 +211,7 @@ class Bridge:
 
 	def getLamps(self):
 		"""All lamps that can show colors: id, name"""
-		lamps = [{"id": x["id"], "name": x.get("metadata", {}).get("name", x["id"])} for x in self.resource("GET", "light") if x.get("color")]
+		lamps = [{"id": checkId(x["id"]), "name": x.get("metadata", {}).get("name", x["id"])} for x in self.resource("GET", "light") if x.get("color")]
 		return sorted(lamps, key=lambda x: x["name"].lower())
 
 	def getAreas(self):
@@ -212,7 +221,7 @@ class Bridge:
 		lamps = {x.get("owner", {}).get("rid"): x["id"] for x in self.resource("GET", "light")}
 		for area in self.resource("GET", "entertainment_configuration"):
 			channels = [{
-				"id": x["channel_id"],
+				"id": int(x["channel_id"]),
 				"x": x.get("position", {}).get("x", 0),
 				"y": x.get("position", {}).get("y", 0),
 				"z": x.get("position", {}).get("z", 0)
@@ -220,7 +229,7 @@ class Bridge:
 			services = [y.get("service", {}).get("rid") for x in area.get("channels", []) for y in x.get("members", [])]
 			used = [lamps[devices[x]] for x in services if devices.get(x) in lamps]
 			areas.append({
-				"id": area["id"],
+				"id": checkId(area["id"]),
 				"name": area.get("metadata", {}).get("name") or area.get("name", area["id"]),
 				"lamps": list(dict.fromkeys(used)),
 				"channels": channels[:STREAM_CHANNELS]
@@ -361,15 +370,12 @@ def findLibssl():
 PSK_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_uint, ctypes.c_void_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint)
 
 
-class Timeval(ctypes.Structure):
-	_fields_ = [("sec", ctypes.c_long), ("usec", ctypes.c_long)]
-
-
 class DtlsStream:
 	"""A DTLS 1.2 connection with a pre-shared key. The ssl module of Python only has TLS"""
 
 	def __init__(self, address, identity, key, port=STREAM_PORT, timeout=5):
 		self.sock = self.context = self.connection = None
+		self.buffer = ctypes.create_string_buffer(2048)
 		self.identity = identity.encode()
 		self.key = bytes.fromhex(key)
 		self.lib = lib = findLibssl()
@@ -388,8 +394,10 @@ class DtlsStream:
 			("SSL_connect", integer, [pointer]),
 			("SSL_get_error", integer, [pointer, integer]),
 			("SSL_write", integer, [pointer, ctypes.c_char_p, integer]),
+			("SSL_read", integer, [pointer, ctypes.c_char_p, integer]),
 			("SSL_shutdown", integer, [pointer]),
 			# these are in libcrypto, which libssl has loaded
+			("ERR_clear_error", None, []),
 			("BIO_new_dgram", pointer, [integer, integer]),
 			("BIO_ctrl", long, [pointer, integer, long, pointer]),
 			("BIO_ADDR_new", pointer, []),
@@ -436,6 +444,7 @@ class DtlsStream:
 	def open(self, address, port, timeout):
 		self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 		self.sock.connect((address, port))
+		self.sock.setblocking(False)
 		self.context = self.SSL_CTX_new(self.DTLS_client_method())
 		if not self.context:
 			raise HueError("OpenSSL has no DTLS")
@@ -450,12 +459,11 @@ class DtlsStream:
 		self.BIO_ADDR_rawmake(peer, int(socket.AF_INET), socket.inet_aton(self.sock.getpeername()[0]), 4, socket.htons(port))
 		self.BIO_ctrl(bio, 32, 0, peer)  # BIO_CTRL_DGRAM_SET_CONNECTED
 		self.BIO_ADDR_free(peer)
-		wait = Timeval(0, 500000)
-		self.BIO_ctrl(bio, 33, 0, ctypes.byref(wait))  # BIO_CTRL_DGRAM_SET_RECV_TIMEOUT
 		self.SSL_set_bio(self.connection, bio, bio)
 
 		end = time.monotonic() + timeout
 		while True:
+			self.ERR_clear_error()
 			result = self.SSL_connect(self.connection)
 			if result == 1:
 				return
@@ -464,11 +472,20 @@ class DtlsStream:
 				raise HueError("The bridge refused the stream (error %d)" % error)
 			if time.monotonic() > end:
 				raise HueError("The bridge does not answer to the stream")
-			self.SSL_ctrl(self.connection, 74, 0, None)  # DTLS_CTRL_HANDLE_TIMEOUT, sends lost packets again
+			if not select.select([self.sock], [], [], 0.5)[0]:
+				self.SSL_ctrl(self.connection, 74, 0, None)  # DTLS_CTRL_HANDLE_TIMEOUT, sends lost packets again
+
+	def check(self, result):
+		"""A picture that can't be sent at the moment is just left out"""
+		if result <= 0 and self.SSL_get_error(self.connection, result) not in (2, 3):
+			raise HueError("The bridge closed the stream")
 
 	def send(self, data):
-		if self.SSL_write(self.connection, data, len(data)) != len(data):
-			raise HueError("The stream was closed")
+		# the bridge only sends something when it ends the stream
+		self.ERR_clear_error()
+		self.check(self.SSL_read(self.connection, self.buffer, len(self.buffer)))
+		self.ERR_clear_error()
+		self.check(self.SSL_write(self.connection, data, len(data)))
 
 	def close(self):
 		if self.connection:
@@ -556,23 +573,26 @@ class NormalOutput:
 				color = values[current]
 				old = self.sent.get(current)
 				if old is None or max(abs(a - b) for a, b in zip(color, old)) > 0.015:
-					self.send(self.lamps[current], color, int(1000 * pause * len(self.lamps)), source)
-					self.sent[current] = color
+					if self.send(self.lamps[current], color, int(1000 * pause * len(self.lamps)), source):
+						self.sent[current] = color
 					index = current + 1
 					break
 			source.sleep(max(0, pause - (time.monotonic() - started)))
 
 	def send(self, lamp, color, duration, source):
+		"""Returns False if the lamp needs the color again"""
 		try:
 			self.bridge.resource("PUT", "light/" + lamp, lampState(*color, duration=max(100, duration)))
 		except HueError as err:
 			status = getattr(err, "status", None)
 			if status == 429 or status == 503:
 				source.sleep(0.5)  # too many commands
+				return False
 			elif status is None or status == 403:
 				raise
 			else:
 				log(err)  # a lamp without power must not stop the others
+		return True
 
 	def stop(self):
 		pass
