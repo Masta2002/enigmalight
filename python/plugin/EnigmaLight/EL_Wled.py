@@ -43,7 +43,7 @@ def getControllers(configfile):
 
 def sendOff(address):
 	try:
-		request = urllib.request.Request("http://%s/json/state" % address, json.dumps({"on": False}).encode(), {"Content-Type": "application/json"})
+		request = urllib.request.Request("http://%s/json/state" % address, json.dumps({"on": False}).encode(), {"Content-Type": "application/json"})  # NOSONAR WLED has no HTTPS
 		urllib.request.urlopen(request, timeout=3).close()
 	except (OSError, ValueError) as err:
 		print("[EnigmaLight] can't switch off WLED %s: %s" % (address, err))

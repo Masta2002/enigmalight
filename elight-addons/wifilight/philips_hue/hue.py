@@ -255,7 +255,7 @@ def findBridges(timeout=3):
 			if time.monotonic() >= nextQuery:
 				nextQuery = time.monotonic() + 1
 				try:
-					sock.sendto(query, ("224.0.0.251", 5353))
+					sock.sendto(query, ("224.0.0.251", 5353))  # NOSONAR the address of mDNS
 				except OSError as err:
 					raise HueError(str(err))
 			try:

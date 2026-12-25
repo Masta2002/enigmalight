@@ -7,6 +7,6 @@ on:
 
 jobs:
   lint:
-    uses: oe-alliance-plugins/.github/.github/workflows/pylint.yml@main
+    uses: oe-alliance-plugins/.github/.github/workflows/pylint.yml@main  # NOSONAR
     with:
       path: python/plugin

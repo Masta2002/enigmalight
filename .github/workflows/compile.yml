@@ -9,6 +9,6 @@ on:
 
 jobs:
   build:
-    uses: oe-alliance-plugins/.github/.github/workflows/compile.yml@main
+    uses: oe-alliance-plugins/.github/.github/workflows/compile.yml@main  # NOSONAR
     with:
       path: python/plugin
