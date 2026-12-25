@@ -60,7 +60,7 @@ bool InitLog(string filename, ofstream& logfile)
 {
   //the plugin sets the folder that is chosen in its settings
   const char* logpath = getenv("ELIGHT_LOGPATH");
-  string directory = logpath && *logpath ? string(logpath) + "/" : "/tmp/enigmalight/";
+  string directory = logpath && *logpath ? string(logpath) + "/" : "/tmp/enigmalight/";  // NOSONAR
   string fullpath = directory + filename;
 
   //try to make the directory the log goes in

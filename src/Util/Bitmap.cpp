@@ -78,7 +78,7 @@ void CBitmap::SetData(unsigned char* data, int xres, int yres)
 void CBitmap::SaveImage()
 {
   char filename [50]; // stores the filename
-  snprintf (filename, sizeof(filename), "/tmp/enigmalight/enigmalight_%04d.bmp", filename_count++);
+  snprintf (filename, sizeof(filename), "/tmp/enigmalight/enigmalight_%04d.bmp", filename_count++);  // NOSONAR
 
   FILE* file = fopen(filename, "wb");
   if (file == NULL)

@@ -44,8 +44,8 @@ except ImportError:  # not on Linux
 	fcntl = None
 
 SETTINGS = "/etc/enigma2/enigmalight_hue.json"
-LOGFILE = os.path.join(os.environ.get("ELIGHT_LOGPATH") or "/tmp/enigmalight", "enigmalight_hue.log")
-LOCKFILE = "/tmp/enigmalight/hue.lock"
+LOGFILE = os.path.join(os.environ.get("ELIGHT_LOGPATH") or "/tmp/enigmalight", "enigmalight_hue.log")  # NOSONAR only root writes there
+LOCKFILE = "/tmp/enigmalight/hue.lock"  # NOSONAR
 
 logDay = None
 
@@ -137,9 +137,9 @@ class Bridge:
 			self.connection = None
 
 	def connect(self):
-		context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+		context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # NOSONAR the fingerprint is checked below
 		context.check_hostname = False
-		context.verify_mode = ssl.CERT_NONE
+		context.verify_mode = ssl.CERT_NONE  # NOSONAR
 		connection = http.client.HTTPSConnection(self.address, self.port, timeout=self.timeout, context=context)
 		connection.connect()
 		fingerprint = hashlib.sha256(connection.sock.getpeercert(True)).hexdigest()

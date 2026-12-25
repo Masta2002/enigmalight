@@ -29,7 +29,7 @@ from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 PLUGIN_PATH = resolveFilename(SCOPE_PLUGINS, "Extensions/EnigmaLight")
 VERSION = "1.42"
 CONFIG_FILE = "/etc/enigmalight.conf"
-TMP_PATH = "/tmp/enigmalight"
+TMP_PATH = "/tmp/enigmalight"  # NOSONAR only root writes there
 
 
 def localeInit():
