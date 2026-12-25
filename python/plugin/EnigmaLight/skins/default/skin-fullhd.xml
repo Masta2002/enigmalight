@@ -8,6 +8,7 @@
 
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-main-fs8.png" position="0,0" zPosition="-1" size="1920,1080" alphatest="blend" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="712,651" zPosition="0" size="494,131" alphatest="blend"/>
 
         <!-- menu -->
         <widget source="menu" render="Listbox" position="10,232" size="1,1" zPosition="1">
@@ -53,6 +54,7 @@
 
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-small-fs8.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="716,639" zPosition="2" size="494,131" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -80,6 +82,7 @@
 
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-small-fs8.png" position="0,0" zPosition="-1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="716,639" zPosition="0" size="494,131" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -101,6 +104,7 @@
     <screen name="EL_Screen_Settings" position="0,0" size="1920,1080" title=" " backgroundColor="#000000" flags="wfNoBorder">
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-big-fs8.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="716,881" zPosition="2" size="494,131" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -128,6 +132,7 @@
     <screen name="EL_Screen_Tuning" position="0,0" size="1920,1080" title=" " backgroundColor="#000000" flags="wfNoBorder">
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-center-fs8.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo-small.png" position="739,804" zPosition="2" size="441,117" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="10" halign="center" valign="center" position="715,132" size="479,50" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -154,6 +159,7 @@
     <screen name="EL_Screen_Moodlamp" position="0,0" size="1920,1080" title=" " backgroundColor="#000000" flags="wfNoBorder">
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-big-fs8.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="716,881" zPosition="2" size="494,131" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -185,6 +191,7 @@
     <screen name="EL_Screen_PathSelector" position="0,0" size="1920,1080" title=" " flags="wfNoBorder" backgroundColor="#000000">
         <!-- background -->
         <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/background-big-fs8.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/logo.png" position="716,881" zPosition="2" size="494,131" alphatest="blend"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
