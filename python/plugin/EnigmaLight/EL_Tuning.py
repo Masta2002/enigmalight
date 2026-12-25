@@ -19,6 +19,8 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
+import os
+
 from Components.ActionMap import ActionMap
 from Components.config import config
 from Components.Label import Label
@@ -31,6 +33,7 @@ from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
 # Order of the values in the profile files
 PROFILE = ("saturation", "value", "speed", "valuemax", "valuemin", "saturationmin", "saturationmax", "gamma", "threshold", "autospeed")
 
+PROFILE_PATH = "/etc/enigma2/enigmalight"
 ALPHA = "/proc/stb/video/alpha"
 
 
@@ -129,7 +132,10 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	#===============================================================================
 	@staticmethod
 	def getProfileFile(name):
-		return "%s/profiles/custom_%s.profile" % (PLUGIN_PATH, name)
+		"""The own profile, or the one of the package. An update of the package replaces everything in its folders"""
+		filename = "custom_%s.profile" % name
+		own = os.path.join(PROFILE_PATH, filename)
+		return own if os.path.isfile(own) else os.path.join(PLUGIN_PATH, "profiles", filename)
 
 	def getProfileValues(self):
 		return [x.value for x in self.profileElements]
@@ -155,7 +161,8 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	def saveProfiles(self):
 		try:
 			for name, values in self.profiles.items():
-				with open(self.getProfileFile(name), "w", encoding="utf-8") as handle:
+				os.makedirs(PROFILE_PATH, exist_ok=True)
+				with open(os.path.join(PROFILE_PATH, "custom_%s.profile" % name), "w", encoding="utf-8") as handle:
 					handle.write("|".join(values))
 		except OSError:
 			logException()

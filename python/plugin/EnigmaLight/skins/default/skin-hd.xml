@@ -74,7 +74,7 @@
     <screen name="EL_Screen_Help" position="0,0" size="1280,720" title=" " backgroundColor="#000000" flags="wfNoBorder">
 
         <!-- background -->
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/background-small-fs8.png" position="0,0" zPosition="1" size="1280,720" transparent="0"/>
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/background-small-fs8.png" position="0,0" zPosition="-1" size="1280,720" transparent="0"/>
 
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="460,0" size="362,30" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000"/>
@@ -99,7 +99,7 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="460,0" size="362,30" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- settings -->
-        <widget name="config" zPosition="3" position="160,50" size="930,326" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
+        <widget name="config" zPosition="3" position="160,50" size="930,300" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
 
         <!-- help -->
         <widget source="help" render="Label" position="172,430" size="920,100" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1"/>
@@ -124,7 +124,7 @@
         <widget source="Title" text="Tuning" render="Label" transparent="1" zPosition="4" valign="center" position="480,90" size="302,30" font="OpenSans; 20" foregroundColor="#ffffff" backgroundColor="#000000" halign="center"/>
 
         <!-- settings -->
-        <widget name="config" zPosition="3" position="420,140" size="430,350" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
+        <widget name="config" zPosition="3" position="420,140" size="430,330" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
 
         <!-- buttons -->
         <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/buttons/btn_green-fs8.png" zPosition="6" position="420,515" size="22,22" alphatest="blend"/>
@@ -149,7 +149,7 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="460,0" size="362,30" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- settings -->
-        <widget name="config" zPosition="3" position="172,50" size="930,326" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
+        <widget name="config" zPosition="3" position="172,50" size="930,300" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
 
         <!-- help -->
         <widget source="help" render="Label" position="172,430" size="920,100" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1"/>
@@ -206,7 +206,7 @@
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="460,0" size="362,30" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
-        <widget name="config" position="140,120" size="500,455" zPosition="6" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
+        <widget name="config" position="140,120" size="500,450" zPosition="6" transparent="1" itemHeight="30" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/sel_bg-fs8.png"/>
 
         <widget name="pic_leftb" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/editor/left-bottom.png" position="680,122" size="478,370" zPosition="5" transparent="1" alphatest="blend"/>
         <widget name="pic_leftt" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/hd/images/editor/left-top.png" position="680,122" size="478,370" zPosition="5" transparent="1" alphatest="blend"/>
