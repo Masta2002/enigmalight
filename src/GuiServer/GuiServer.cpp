@@ -44,23 +44,13 @@ CGuiServer::CGuiServer(CEnigmaLight* g_enigmalight) : m_enigmalight(g_enigmaligh
   m_grabber = NULL;
   m_client  = NULL;
   m_mode = 0;
-  m_pidnr = 0;
+  m_pidnr = getpid();
   m_xres=m_yres = 0;
   m_fps = 0.0;
   m_clientconnected = false;
-
-  //get pidnr
-  FILE* pipe = popen("pidof enigmalight","r");
-  std::string result = "";
-  if (!pipe) result = "-1";
-  char buffer[128];
-  while(!feof(pipe)) {
-    if(fgets(buffer, 128, pipe) != NULL)
-      result += buffer;
-  }
-  pclose(pipe);
-
-  m_pidnr = atoi(result.c_str());
+  m_connectedport = 0;
+  m_color = 0;
+  m_brightness = 0;
 
   //Set socket address and port
   SetInterface("127.0.0.1",6767);
@@ -72,17 +62,20 @@ void CGuiServer::Process()
   //
   // Loop
   //
+  int64_t nextopen = 0;
   while(!m_stop)
   {
-    if (!m_socket.IsOpen())
+    if (!m_socket.IsOpen() && GetTimeUs() >= nextopen)
     {
-      Log("Start GuiServer");
-
-      Log("Opening listening socket for Enigma2 GUI on %s:%i", m_address.empty() ? "*" : m_address.c_str(), m_port);
+      if (nextopen == 0)
+        Log("Opening listening socket for Enigma2 GUI on %s:%i", m_address.empty() ? "*" : m_address.c_str(), m_port);
       if (!m_socket.Open(m_address, m_port, 1000000))
       {
-        LogError("%s", m_socket.GetError().c_str());
+        //only the first error, the GUI waits for this socket so it is tried often
+        if (nextopen == 0)
+          LogError("%s", m_socket.GetError().c_str());
         m_socket.Close();
+        nextopen = GetTimeUs() + 1000000;
       }
     }
 
@@ -188,13 +181,14 @@ void CGuiServer::GetReadableFd(vector<int>& sockets)
   if (m_clients.size() == 0 && !m_socket.IsOpen())
   {
     lock.Leave();
-    USleep(WAITTIME, &g_stop);
+    USleep(WAITTIME, &m_stop);
     return;
   }
 
   //store all the client sockets
   vector<int> waitsockets;
-  waitsockets.push_back(m_socket.GetSock());
+  if (m_socket.IsOpen())
+    waitsockets.push_back(m_socket.GetSock());
   for (int i = 0; i < m_clients.size(); ++i)
     waitsockets.push_back(m_clients[i]->m_socket.GetSock());
 
@@ -306,10 +300,8 @@ bool CGuiServer::HandleMessages(CGuiClient* client)
 bool CGuiServer::ParseMessage(CGuiClient* client, CMessage& message)
 {
 
-  CTcpData data;
-
-  string messagekey;
-
+  //the names are compared at fixed places, so a message that is too short must not end before them
+  message.message.append(32, '\0');
   const char *messageString = message.message.c_str();
 
   //Log("ParseMessage->%s", messageString);
@@ -365,7 +357,11 @@ bool CGuiServer::ParseGet(CGuiClient* client, const char *message, CMessage& mes
   }
   else if (message[0] == 'e' && message[1] == 'r') //error
   {
-    //error
+    CLock lock(m_mutex);
+    string names;
+    for (set<string>::iterator it = m_errors.begin(); it != m_errors.end(); ++it)
+      names += (names.empty() ? "" : ", ") + *it;
+    data.SetData(names.empty() ? "-" : names);
   }
   else if (message[0] == 'c' && message[9] == 'p') //client port
   {
@@ -415,146 +411,143 @@ bool CGuiServer::SendPing(CGuiClient* client)
   return true;
 }
 
-bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& messageOrg)
+//a device or the other daemon does not work at the moment, the GUI shows it
+void CGuiServer::SetError(std::string name, bool failed)
 {
-  //Log("ParseSet->%s", message);
-  CTcpData data;
+  CLock lock(m_mutex);
+  if (failed)
+    m_errors.insert(name);
+  else
+    m_errors.erase(name);
+}
 
-  string messagekey;
+//called by the main loop when it has a new client and a new grabber or none, they get the settings the GUI sent before
+void CGuiServer::SetHandlers(CClient* client, CGrabber* grabber)
+{
+  CLock lock(m_handlermutex);
+  m_client  = client;
+  m_grabber = grabber;
+  for (map<string, string>::iterator it = m_settings.begin(); it != m_settings.end(); ++it)
+    SetOption(it->first, it->second);
+}
 
-  const char *messageString;
+//the client and the grabber are only deleted after this
+void CGuiServer::RemoveHandlers()
+{
+  CLock lock(m_handlermutex);
+  m_client  = NULL;
+  m_grabber = NULL;
+}
 
-  if (message[0] == 'm' && message[3] == 'e') // Mode
-  {
-    messageString = message + 5; //- mode 1 space
-    return ParseSetMode(client, messageString);
-  }
-  else if(message[0] == 'm' && message[3] == 'd') // Moodlamp_Brightness
-  {
-    messageString = message + 19;
-    SetFaderBrightness(atoi(messageString));
-  }
-  else if(message[0] == '3' && message[1] == 'd') // 3Dmode
-  {
-    messageString = message + 6;
-    if(m_grabber != NULL)
-      m_grabber->Set3DMode(atoi(messageString));     
-  }
-  else if(message[0] == 'c' && message[1] == 'l') // Cluster
-  {
-    messageString = message + 7;
-    if(m_grabber != NULL)
-      m_grabber->SetCluster(atoi(messageString));     
-  }
-  else if(message[0] == 'd' && message[1] == 'e') // Delay
-  {
-    messageString = message + 5;
-    if(m_grabber != NULL)
-      m_grabber->SetDelay(atoi(messageString));
-  }
-  else if(message[0] == 'b' && message[9] == 'h') //Set blackbar_h
-  {
-    messageString = message + 10;   
-        
-    bool b;
-    istringstream(messageString) >> std::boolalpha >> b;
+static bool ToBool(const std::string& value)
+{
+  bool b = false;
+  istringstream(value) >> std::boolalpha >> b;
+  return b;
+}
 
-    if(m_grabber != NULL)
-      m_grabber->SetBlackbar_h(b);
+//sets one option, returns false if there is no such option or the value is wrong
+bool CGuiServer::SetOption(const std::string& name, const std::string& value)
+{
+  if (name == "3dmode")
+  {
+    if (m_grabber != NULL)
+      m_grabber->Set3DMode(atoi(value.c_str()));
   }
-  else if(message[0] == 'b' && message[9] == 'v') //Set blackbar_v
+  else if (name == "cluster")
   {
-    messageString = message + 10;   
-        
-    bool b;
-    istringstream(messageString) >> std::boolalpha >> b;
-
-    if(m_grabber != NULL)
-      m_grabber->SetBlackbar_v(b);
+    if (m_grabber != NULL)
+      m_grabber->SetCluster(atoi(value.c_str()));
   }
-  else if(message[0] == 'b' && message[9] == 'f') //Set blackbar_f
+  else if (name == "delay")
   {
-    messageString = message + 10;   
-        
-    if(m_grabber != NULL)
-      m_grabber->SetBlackbar_f(atoi(messageString));
+    if (m_grabber != NULL)
+      m_grabber->SetDelay(Clamp(atoi(value.c_str()), 0, 100));
   }
-  else if(message[0] == 'i' && message[2] == 't') // Interval
+  else if (name == "blackbar_h")
   {
-    messageString = message + 8;
-    if(m_grabber != NULL)
-    {
-      m_grabber->m_interval = atof(messageString);
-      m_grabber->m_timer.SetInterval(Round64(m_grabber->m_interval * 1000000.0));
-    }
+    if (m_grabber != NULL)
+      m_grabber->SetBlackbar_h(ToBool(value));
   }
-  else if(message[0] == 'a' && message[1] == 'd') // Live Adjust
+  else if (name == "blackbar_v")
   {
-    int adjust[3];
-
-    string buff;
-    stringstream ss;                 
-    
-    ss << message + 6;
-
-    // Create vector to hold our words
-    vector<string> tokens;      
-
-    // Write to tokens
-    while (ss >> buff)
-        tokens.push_back(buff);
-
-    if (tokens.size() < 4)
-    {
-      LogError("Message (%s) ignored, 4 values expected", message);
-      return true;
-    }
-
-    adjust[0] = atoi(tokens[0].c_str());
-    adjust[1] = atoi(tokens[1].c_str());
-    adjust[2] = atoi(tokens[2].c_str());
-
-    bool b;
-    istringstream(tokens[3].c_str()) >> std::boolalpha >> b;
-    m_enigmalight->SetAdjust(b, adjust);
+    if (m_grabber != NULL)
+      m_grabber->SetBlackbar_v(ToBool(value));
   }
-  else if(message[0] == 'c' && message[6] == 's') // Color_Sequence
+  else if (name == "blackbar_f")
   {
-    messageString = message + 14;
-    m_enigmalight->SetColorSequence(atoi(messageString));
+    if (m_grabber != NULL)
+      m_grabber->SetBlackbar_f(atoi(value.c_str()));
   }
-  else if(message[0] == 's' && message[7] == 'c') // Static_color
+  else if (name == "interval")
   {
-    messageString = message + 12;
-    int color;                        
-    //Convert hex to int
-    HexStrToInt(messageString, color);
-    SetColor(color);
-  }    
-  else if(message[0] == 's' && message[1] == 'p' && message[2] == 'e') //Speed
+    if (m_grabber != NULL)
+      m_grabber->SetInterval(atof(value.c_str()));
+  }
+  else if (name == "color_sequence")
   {
-    messageString = message + 5;
-    if(m_client != NULL)
+    m_enigmalight->SetColorSequence(atoi(value.c_str()));
+  }
+  else if (name == "speed" && m_enigmalight->m_local)
+  {
+    if (m_client != NULL)
       for (int i = 0; i < m_client->m_lights.size(); ++i)
-        m_client->m_lights[i].SetSpeed(strtof(messageString,NULL));                
+        m_client->m_lights[i].SetSpeed(strtof(value.c_str(), NULL));
+  }
+  else if (name == "adjust")
+  {
+    //red, green, blue and if they are used
+    int  adjust[3];
+    istringstream stream(value);
+    if (!(stream >> adjust[0] >> adjust[1] >> adjust[2]))
+      return false;
+    m_enigmalight->SetAdjust(adjust);
   }
   else
   {
-    //Normal options
-    if (!m_enigmalight->SetOption(-1, message))
-    {
-        LogError("%s:%i Message (%s) ignored",client->m_socket.GetAddress().c_str(), client->m_socket.GetPort(), message); 
-    } 
-  } 
-  
-  return true;      
+    return m_enigmalight->SetOption(-1, (name + " " + value).c_str()) != 0;
+  }
+  return true;
+}
 
+bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& messageOrg)
+{
+  string value = message;
+  string name;
+
+  if (!GetWord(value, name))
+    return true;
+  value.erase(0, value.find_first_not_of(" \t"));
+
+  if (name == "mode")
+    return ParseSetMode(client, value.c_str());
+
+  if (name == "moodlamp_brightness")
+  {
+    SetFaderBrightness(Clamp(atoi(value.c_str()), 0, 255));
+  }
+  else if (name == "static_color")
+  {
+    int color;
+    if (HexStrToInt(value, color))
+      SetColor(color);
+  }
+  else
+  {
+    CLock lock(m_handlermutex);
+    if (SetOption(name, value))
+      m_settings[name] = value;
+    else
+      LogError("%s:%i Message (%s) ignored", client->m_socket.GetAddress().c_str(), client->m_socket.GetPort(), message);
+  }
+  return true;
 }
 
 bool CGuiServer::ParseSetMode(CGuiClient* client, const char *message)
 {
 
-  //Log("ParseSetMode->%s", message);
+  if (m_mode == 100) //the program already ends
+    return true;
 
   if (message[0] == '0') // Mode
   {
@@ -567,7 +560,6 @@ bool CGuiServer::ParseSetMode(CGuiClient* client, const char *message)
   else if (message[0] == '2') // Mode
   {
     SetMode(2); //Dynamic
-    sleep(1); //Sleep 1sec to make the grabber instance.
   }
   else if (message[0] == '3') // Mode
   {
@@ -583,14 +575,11 @@ bool CGuiServer::ParseSetMode(CGuiClient* client, const char *message)
   }
   else if (message[0] == '9') // Mode
   {
-     SetMode(99); //Stop all
+     SetMode(100); //Stop all
   }
   else if (message[0] == 's')
   {
     SetMode(100);
-
-    if(m_grabber != NULL)
-      m_grabber->stopLoop = true;
   }
   else
   {

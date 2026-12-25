@@ -56,10 +56,10 @@ float* SwapRGB(int color_sequence, float* rgb)
 			rgb[1] = save;
 			break;
 		case 4: //BRG
-			save   = rgb[1];
+			save   = rgb[0];
 			rgb[0] = rgb[2];
-			rgb[1] = rgb[0];
-			rgb[2] = save;
+			rgb[2] = rgb[1];
+			rgb[1] = save;
 			break;
 		case 5: //RBG
 			save   = rgb[1];

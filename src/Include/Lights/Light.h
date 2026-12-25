@@ -51,7 +51,6 @@ class CLight
     void        SetSpeed(float speed)                { m_speed = Clamp(speed, 0.0, 100.0); }
     void        SetThreshold(int threshold)          { m_threshold = Clamp(threshold, 0, 255); }
     void        SetSingleChange(float singlechange);
-    void        SetAdjust(float *adjust);
     
     bool        GetUse()                             { return m_use; }
     bool        GetInterpolation()                   { return m_interpolation; }

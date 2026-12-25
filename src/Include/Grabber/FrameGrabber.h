@@ -45,7 +45,7 @@ class CFrameGrabber
                 CFrameGrabber(CGrabber* grabber);
                 ~CFrameGrabber();
 
-                bool		Setup();
+                void		Setup();
                 bool            grabFrame(CBitmap* bitmap);
                 bool            CheckRes(CBitmap* bitmap);
                 

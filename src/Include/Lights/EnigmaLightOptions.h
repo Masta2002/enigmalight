@@ -7,6 +7,7 @@
 
 #include "Util/TcpSocket.h"
 #include "Util/MessageQueue.h"
+#include "Util/Mutex.h"
 
 #include "Lights/Light.h"
 
@@ -22,6 +23,8 @@ class CLightOption
         std::string                 GetOption(const char* option, std::string& output);
 
         void                        SetScanRange(int width, int height);
+        void                        SetVscanDepth(int depth);
+        void                        SetHscanDepth(int depth);
  
         void                        AddPixel(int* rgb);
         void                        SetColorSequence(int color_sequence)  { m_color_sequence = color_sequence; }
@@ -48,6 +51,7 @@ class CLightOption
         int                         m_rgbcount;
         float                       m_prevrgb[3];
         void                        GetRGB(float* rgb);
+        void                        Reset();
 
         float                       m_hscan[2];
         float                       m_vscan[2];
@@ -73,16 +77,15 @@ class CEnigmaLight
 
         int                         GetNrLights()                   { return m_lights.size(); }
         const char*                 GetLightName    (int lightnr);
-        int                         SetAdjust       (bool use, int *adjust);
+        int                         SetAdjust       (int *adjust);
         
-        void                        SetVscanDepth   (int depth, int xres, int yres);
-        void                        SetHscanDepth   (int depth, int xres, int yres);
+        void                        SetVscanDepth   (int depth);
+        void                        SetHscanDepth   (int depth);
         
         int                         SetPriority     (int priority);
         void                        SetScanRange    (int width,   int height);
 
         int                         AddPixel(int lightnr, int* rgb);
-        void                        AddPixel(int* rgb, int x, int y);
         
         void                        ProcessImage(unsigned char* image, int xsize, int ysize, unsigned char delay);
         void                        SetColorSequence(int color_sequence);
@@ -111,11 +114,11 @@ class CEnigmaLight
     private:
         CTcpClientSocket            m_socket;
 
-        bool                        usocket;
         std::string                 m_address;
         int                         m_port;
         std::string                 m_error;
         CMessageQueue               m_messagequeue;
+        CMutex                      m_mutex; //for the socket and for changes of the number of lights
         int                         m_usectimeout;
 
         bool                        ReadDataToQueue();

@@ -37,8 +37,6 @@ class CBitmap
         CBitmap(unsigned char* data, int xres, int yres);
          ~CBitmap();
 
-        void 				FreeMemory();
-
 		unsigned char* 		m_data;
 
 		void				SetData(unsigned char* data, int xres, int yres);
@@ -47,7 +45,6 @@ class CBitmap
 		void				SetYres(int yres)						{ m_yres = yres; }
 		void				SetXresOld(int xres_old)				{ m_xres_old = xres_old; }
 		void				SetYresOld(int yres_old)				{ m_yres_old = yres_old; }
-		void				SetResBounds(int xbound, int ybound)	{ m_xres_bounds = xbound; m_yres_bounds = ybound; }
 
 		int					GetXres()								{ return m_xres; }
 		int					GetYres()								{ return m_yres; }
@@ -66,7 +63,6 @@ class CBitmap
 
 		int					m_xres, m_yres;							// stored scaled resolution
 		int             	m_xres_old, m_yres_old; 				// stored to detect resolution changes
-		int					m_xres_bounds, m_yres_bounds; 			// stored resolution min bounds
 };
 
 #endif

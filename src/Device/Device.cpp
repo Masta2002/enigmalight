@@ -110,6 +110,8 @@ float CChannel::GetValue(int64_t time)
   return outputvalue;
 }
 
+#define RETRYTIME 10000000 //microseconds until a device that failed is set up again
+
 CDevice::CDevice(CMainLoop& mainloop) : m_mainloop(mainloop)
 {
   m_type = NOTHING;
@@ -138,47 +140,38 @@ void CDevice::Process()
       LogError("%s: error setting thread priority to %i: %s", m_name.c_str(), m_threadpriority, GetErrno(returnv).c_str());
   }
 
-  int64_t setuptime;
-
+  //a device that is missing or fails must not end the other ones, it is tried again
   while(!m_stop)
   {
-    //keep trying to set up the device every 10 seconds
-    while(!m_stop)
-    {
-      Log("%s: setting up", m_name.c_str());
+    Log("%s: setting up", m_name.c_str());
 
-      setuptime = GetTimeUs();
-      if (!SetupDevice())
-      {
-        CloseDevice();
-        LogError("%s: setting up failed...", m_name.c_str());
-        Log("Exiting EnigmaLight...");
-        exit(1);
-      }
-      else
-      {
-	      Log("%s: setup succeeded", m_name.c_str());
-        break;
-      }
-    }
-
-    //keep calling writeoutput until we're asked to stop or writeoutput fails
-    while(!m_stop)
+    if (SetupDevice())
     {
-      if (!WriteOutput())
+      Log("%s: setup succeeded", m_name.c_str());
+      int64_t setuptime = GetTimeUs();
+      bool    reported  = false;
+
+      //keep calling writeoutput until we're asked to stop or writeoutput fails
+      while(!m_stop && WriteOutput())
       {
-        //make sure to wait at least one second before trying to set up again
-        Log("%s: io operation failed...", m_name.c_str());
-        Log("Exiting EnigmaLight...");
-        exit(1);
-        //USleep(Max(1000000LL - (GetTimeUs() - setuptime), 0));
-        //break;
+        //some errors only show up with the first writes
+        if (!reported && GetTimeUs() - setuptime > 2000000)
+        {
+          m_mainloop.m_guiserver.SetError(m_name, false);
+          reported = true;
+        }
       }
     }
 
     CloseDevice();
-
     Log("%s: closed", m_name.c_str());
+
+    if (!m_stop)
+    {
+      m_mainloop.m_guiserver.SetError(m_name, true);
+      LogError("%s: failed, next try in %i seconds", m_name.c_str(), RETRYTIME / 1000000);
+      USleep(RETRYTIME, &m_stop);
+    }
   }
 
   Log("%s: stopped", m_name.c_str());

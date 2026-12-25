@@ -64,7 +64,7 @@ CFrameGrabber::CFrameGrabber(CGrabber* grabber) : m_grabber(grabber)
 
 CFrameGrabber::~CFrameGrabber() {}
 
-bool CFrameGrabber::Setup()
+void CFrameGrabber::Setup()
 {
 	if(m_grabber->m_3d_mode != 1)
 		Log("3D mode: %i",m_grabber->m_3d_mode);
@@ -80,8 +80,6 @@ bool CFrameGrabber::Setup()
 	m_measurements    = 0.0;
 	m_nrmeasurements  = 0;
 	m_lastframe       = GetTimeUs();
-
-	return true;
 }
 
 bool CFrameGrabber::isStopped()
@@ -190,11 +188,10 @@ void CFrameGrabber::sendBlank(CBitmap* bitmap)
 	bitmap->SetData((unsigned char*)malloc(xres * yres * 4), xres, yres);
 	bitmap->SetXresOld(0);
 	bitmap->SetYresOld(0);
-	m_grabber->m_enigmalight->SetScanRange(xres, yres);
+	m_grabber->SetScanRange(xres, yres);
 
 	m_grabber->m_enigmalight->ProcessImage(&bitmap->m_data[0], xres, yres, 0);
-	if (!m_grabber->SendRGB(1, NULL,m_grabber->m_cluster))
-		PrintError(m_grabber->m_enigmalight->GetError());
+	m_grabber->SendRGB();
 
 	Log("Nothing to grab, Lights off");
 }
@@ -230,7 +227,7 @@ bool CFrameGrabber::CheckRes(CBitmap* bitmap)
 			xres /= 2;
 			mode = ", 3D Mode: SBS";
 		}
-		m_grabber->m_enigmalight->SetScanRange(xres, yres);
+		m_grabber->SetScanRange(xres, yres);
 		Log("Set Scanrange to %dx%d%s", xres, yres, mode);
 	}
 
@@ -258,11 +255,7 @@ void CFrameGrabber::updateInfo(CBitmap* bitmap, CGuiServer& g_guiserver)
 		
 		if(m_grabber->m_debug)
 		{
-		    if(!m_noVideo){
-		         Log("DBG -> gFPS:%2.1Lf | Res:%dx%d",m_fps,bitmap->GetXres(),bitmap->GetYres());
-		    }else{
-		         Log("DBG -> gFPS:%2.1Lf | No video input...",m_fps);
-		    }
+		    Log("DBG -> gFPS:%2.1Lf | Res:%dx%d",m_fps,bitmap->GetXres(),bitmap->GetYres());
 		}
 	}
 }

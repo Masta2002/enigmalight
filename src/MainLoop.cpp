@@ -42,7 +42,6 @@
 using namespace std;
 
 extern volatile bool g_stop;
-volatile bool grabber_stop = false;
 
 CClient::CClient()
 {
@@ -74,7 +73,47 @@ CMainLoop::CMainLoop(std::vector<CLight>& lights, CFlagManager& g_flagmanager, C
 	m_adjust_g = 1.0;
 	m_adjust_b = 1.0;
 
-	m_useLiveAdjust = false;
+	m_nextopen = 0;
+}
+
+//sets the options from the command line, gamma is 2.2 without them since this is standard for video
+bool CMainLoop::SetOptions()
+{
+	try
+	{
+		m_flagmanager.SetVideoGamma();
+		m_flagmanager.ParseEnigmaLightOptions(m_enigmalight);
+	}
+	catch (const string& error)
+	{
+		LogError("%s", error.c_str());
+		return false;
+	}
+	return true;
+}
+
+//returns false after an error and some time, then it has to be tried again
+bool CMainLoop::ConnectDaemon()
+{
+	string name = string(m_flagmanager.m_address ? m_flagmanager.m_address : "127.0.0.1") + ":" + ToString(m_flagmanager.m_port);
+
+	Log("Connecting to %s", name.c_str());
+	if (m_enigmalight->Connect(m_flagmanager.m_address, m_flagmanager.m_port, 5000000) && m_enigmalight->SetPriority(122))
+	{
+		Log("Connection to %s opened", name.c_str());
+		m_guiserver.SetError(name, false);
+		m_enigmalight->SetColorSequence(m_flagmanager.m_color_sequence);
+		if (!SetOptions())
+			g_stop = true;
+		return true;
+	}
+
+	LogError("%s, next try in 10 seconds", m_enigmalight->GetError());
+	m_guiserver.SetError(name, true);
+	int mode = m_guiserver.GetMode();
+	for (int i = 0; i < 100 && !g_stop && m_guiserver.GetMode() == mode; ++i)
+		USleep(100000, &g_stop);
+	return false;
 }
 
 /////////////////////////
@@ -104,15 +143,9 @@ void CMainLoop::Process()
 	m_enigmalight->SetColorSequence(m_flagmanager.m_color_sequence);
 
 	//if we can't parse the option lines (given with -o) properly, just exit
-	try
-	{
-		m_flagmanager.ParseEnigmaLightOptions(m_enigmalight);
-	}
-	catch (const string& error)
-	{
-		PrintError(error);
-		g_stop=true;
-	}
+	//in network mode the lights are not known yet
+	if (!m_flagmanager.m_network && !SetOptions())
+		g_stop = true;
 
 
 	//Start mainloop
@@ -126,7 +159,7 @@ void CMainLoop::Process()
 		///////////////////////////
 		if(m_guiserver.GetMode() == 0) //open listening socket if it's not already
 		{
-			if (!m_socket.IsOpen())
+			if (!m_socket.IsOpen() && GetTimeUs() >= m_nextopen)
 			{
 
 				Log("Start EnigmaLight Server");
@@ -134,8 +167,9 @@ void CMainLoop::Process()
 				Log("Opening listening socket on %s:%i", m_address.empty() ? "*" : m_address.c_str(), m_port);
 				if (!m_socket.Open(m_address, m_port, 1000000))
 				{
-				  LogError("%s", m_socket.GetError().c_str());
+				  LogError("%s, next try in 10 seconds", m_socket.GetError().c_str());
 				  m_socket.Close();
+				  m_nextopen = GetTimeUs() + 10000000;
 				}
 			}
 
@@ -152,7 +186,6 @@ void CMainLoop::Process()
 				  int returnv = m_socket.Accept(client->m_socket);
 				  if (returnv == SUCCESS)
 				  {
-				  	m_guiserver.ClientConnected(true);
 				    m_guiserver.SetConnectAddress(client->m_socket.GetAddress().c_str(),client->m_socket.GetPort());
 
 				    Log("Client %s:%i connected successful.", client->m_socket.GetAddress().c_str(), client->m_socket.GetPort());
@@ -161,7 +194,6 @@ void CMainLoop::Process()
 				  else
 				  {
 				    delete client;
-				    m_guiserver.ClientConnected(false);
 				    Log("%s", m_socket.GetError().c_str());
 				  }
 				}
@@ -177,7 +209,6 @@ void CMainLoop::Process()
 					int returnv = client->m_socket.Read(data);
 					if (returnv == FAIL)
 					{ //socket broke probably
-						m_guiserver.ClientConnected(false);
 						Log("%s", client->m_socket.GetError().c_str());
 						RemoveClient(client);
 						continue;
@@ -200,6 +231,7 @@ void CMainLoop::Process()
 						RemoveClient(client);
 		    	}
 		    }
+		    m_guiserver.ClientConnected(!m_clients.empty());
 		}
 
 		//////////////////////////////////////////////
@@ -207,25 +239,11 @@ void CMainLoop::Process()
 		//	Dynamic / Effects (Moodlamp)
 		//
 		//////////////////////////////////////////////
-		else if(m_guiserver.GetMode() != 0 && m_guiserver.GetMode() != 100)
+		else if(m_guiserver.GetMode() != 100)
 		{			
 			//Network mode, connect with daemon on host.
-		    if(m_flagmanager.m_network)
-		    {
-		      //Connect with external grabber
-		      Log("Connecting to external daemon...");
-
-		      //try to connect, if we can't then bitch to stderr
-		      if (!m_enigmalight->Connect(m_flagmanager.m_address, m_flagmanager.m_port, 5000000) ||
-		          !m_enigmalight->SetPriority(122))
-		      {
-		        PrintError(m_enigmalight->GetError());
-		        exit(1);
-
-		      }else{
-		        Log("Connection to host [%s:%i] opened!",m_flagmanager.m_address,m_flagmanager.m_port);
-		  	  }	
-		    }
+			if(m_flagmanager.m_network && !ConnectDaemon())
+				continue;
 
 			// Clean socket if opened
 			if (m_socket.IsOpen())
@@ -233,19 +251,10 @@ void CMainLoop::Process()
 				Cleanup();
 			}
 
-			//Set priority on server
-			if(m_flagmanager.m_network)
-		    {
-		    	m_enigmalight->SetPriority(122);
-		    }
-
 			// Add client
 			CClient* client = new CClient;
 			AddClient(client);
 
-			//Set clientHandler for CGuiServer
-			m_guiserver.SetClientHandler(client);
-			
 			// Set speed for client
 			for (int i = 0; i < client->m_lights.size(); ++i)
     		{
@@ -255,10 +264,7 @@ void CMainLoop::Process()
 			//Only use this for local client
 			if(!m_flagmanager.m_network)
 				if(m_flagmanager.m_use_manual_adjust == true)
-					m_enigmalight->SetAdjust(true,m_flagmanager.m_adjust);
-
-			// Set gamma, if gamma is not set then use standard 2.2 since this is standard for video.
-			m_flagmanager.SetVideoGamma();
+					m_enigmalight->SetAdjust(m_flagmanager.m_adjust);
 			
 			///////////////////////////
 			//
@@ -270,9 +276,6 @@ void CMainLoop::Process()
 				// New grabber
 	    		CGrabber* m_grabber = new CGrabber(m_guiserver, m_enigmalight, client, g_stop, m_flagmanager.m_sync);
 	    		
-	    		// New grabberHandler for CGuiServer
-		    	m_guiserver.SetGrabberHandler(m_grabber);
-
 		    	// Set grabber settings from commandline
 				m_grabber->SetInterval(m_flagmanager.m_interval);             // Set interval.
 				m_grabber->SetDebug(m_flagmanager.m_debug);                   // Set debug enabled or disabled.
@@ -285,26 +288,30 @@ void CMainLoop::Process()
 				m_grabber->SetCluster(m_flagmanager.m_cluster);               // Set cluster			
 				m_grabber->SetManAdjust(m_flagmanager.m_use_manual_adjust);   // Manual Ajust on or off
 
+		    	// From now on CGuiServer changes the settings, the ones it already got are set again
+		    	m_guiserver.SetHandlers(client, m_grabber);
+
 				Log("Starting grabber..");
 
 		      	// Start grabberloop
 		      	if(m_grabber->Setup())
 		        	m_grabber->Run();
 
+		        // Remove handler from CGuiServer first, it runs in another thread
+	        	m_guiserver.RemoveHandlers();
+
 		        // Remove grabber
 		        delete m_grabber;
-
-		        // Remove handler from CGuiServer
-	        	m_guiserver.RemoveGrabberHandler();
-
 			}
 			///////////////////////////
 			//
 			//	Effects
 			//
 			///////////////////////////
-			else if(m_guiserver.GetMode() != 0 && m_guiserver.GetMode() != 100)
+			else
 			{
+				m_guiserver.SetHandlers(client, NULL);
+
 				//Init Effects
 	   			CEffect* m_effect = new CEffect(this, m_guiserver, m_enigmalight, client, g_stop); 
 
@@ -312,13 +319,12 @@ void CMainLoop::Process()
 	        	m_effect->Run();
 
 	        	delete m_effect;
+
+	        	m_guiserver.RemoveHandlers();
 			}			
 
 	        // Remove clients
 	        RemoveClient(client);
-
-	        // Remove clientHandler from CGuiServer
-	        m_guiserver.RemoveClientHandler();	    
 
 	        // Reset fps and other info
 	        m_guiserver.SetInfo(0.0,0,0);
@@ -330,45 +336,12 @@ void CMainLoop::Process()
 		    }
 
 		}		
-		else if(m_guiserver.GetMode() == 100)
-		{
-			g_stop = true;
-			break;
-		}
-
-
-		///////////////////////////
-		//
-		//	Nothing, wait...
-		//
-		///////////////////////////
 		else
 		{
-			// Clean socket if opened
-			if (m_socket.IsOpen())
-			{
-				Cleanup();
-			}
-
-			//Log("Sleep, no mode defined...");			
-
-			#define SLEEPTIME 100000
-			CLock lock(m_mutex);
-			
-			USleep(SLEEPTIME, &g_stop);
-
-			// Reset fps and other info
-	        m_guiserver.SetInfo(0.0,0,0);
-
-			lock.Leave();
+			g_stop = true;
 		}
-	}
 
-	// Stop listeningsocket for GUI
-	//m_guiserver.Close();
-	m_guiserver.Cleanup();
-	m_guiserver.StopThread();
-	
+	}
 }
 
 void CMainLoop::Cleanup()
@@ -381,6 +354,8 @@ void CMainLoop::Cleanup()
 		RemoveClient(m_clients.front());
 	}
 	lock.Leave();
+
+	m_guiserver.ClientConnected(false);
 
 	Log("Closing listening socket");
 	m_socket.Close();
@@ -430,7 +405,8 @@ void CMainLoop::GetReadableFd(vector<int>& sockets)
 
 	//store all the client sockets
 	vector<int> waitsockets;
-	waitsockets.push_back(m_socket.GetSock());
+	if (m_socket.IsOpen())
+		waitsockets.push_back(m_socket.GetSock());
 	for (int i = 0; i < m_clients.size(); ++i)
 		waitsockets.push_back(m_clients[i]->m_socket.GetSock());
 
@@ -544,8 +520,8 @@ bool CMainLoop::ParseMessage(CClient* client, CMessage& message)
 {
 	CTcpData data;
 
-	string messagekey;
-
+	//the values are at fixed places, so a message that is too short must not end before them
+	message.message.append(32, '\0');
 	const char *messageString = message.message.c_str();
 
 	//Log("[ParseMessage] >>> %s", message.message.c_str());
@@ -724,7 +700,7 @@ bool CMainLoop::ParseSet(CClient* client, const char *message, CMessage& message
 	
 		string s = message;
 		istringstream iss(s);   
-		int n;
+		int n = 0;
 	
 		CLock lock(m_mutex);        
 		for(int i=0; i < 3; ++i){
@@ -764,15 +740,6 @@ bool CMainLoop::ParseSetLight(CClient* client, const char* message, CMessage& me
 	}
 
 	message = message + 4;
-
-	if (lightnr == -1)
-	{
-		//Log("Message:%s---", message);
-		LogError("%s:%i Message unknown, ignored",
-				client->m_socket.GetAddress().c_str(), client->m_socket.GetPort());
-		
-		return true;
-	}
 
 	if (message[0] == 'r')
 	{

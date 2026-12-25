@@ -649,13 +649,7 @@ bool CConfig::BuildColorConfig(std::vector<CColor>& colors)
         StrToFloat(value, gamma);
         color.SetGamma(gamma);
       }
-      /*else if (key == "adjust")
-      {
-        float adjust;
-        ConvertFloatLocale(value);
-        StrToFloat(value, adjust);
-        color.SetAdjust(adjust);
-      }*/
+      //adjust is allowed but not used, the GUI has settings for it
       else if (key == "blacklevel")
       {
         float blacklevel;
@@ -1377,7 +1371,7 @@ bool CConfig::SetDeviceBits(CDeviceRS232* device, int devicenr)
 
   int bits;
   StrToInt(strvalue, bits);
-  device->SetMax((1 << (int64_t)bits) - 1);
+  device->SetMax(((int64_t)1 << bits) - 1);
 
   return true;
 }

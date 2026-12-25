@@ -41,6 +41,7 @@ CDeviceUdp::CDeviceUdp(CMainLoop& mainloop) : CDevice(mainloop), m_timer(&m_stop
 {
   m_sock       = -1;
   m_nexttry    = 0;
+  m_lasterror  = 0;
   m_errorgiven = false;
 }
 
@@ -116,20 +117,43 @@ void CDeviceUdp::Send(const vector<uint8_t>& values)
   else
     packets.push_back(values);
 
-  bool failed = false;
+  int64_t now = GetTimeUs();
+  int     error = 0;
   for (size_t i = 0; i < packets.size(); i++)
   {
-    if (send(m_sock, &packets[i][0], packets[i].size(), MSG_DONTWAIT | MSG_NOSIGNAL) == -1)
+    //a refused connection is the answer to the packet before, this one was not sent yet
+    ssize_t sent = -1;
+    for (int j = 0; j < 2 && sent == -1; j++)
     {
-      failed = true;
-      if (!m_errorgiven)
-        LogError("%s: %s: %s", m_name.c_str(), m_output.c_str(), GetErrno().c_str());
+      sent = send(m_sock, &packets[i][0], packets[i].size(), MSG_DONTWAIT | MSG_NOSIGNAL);
+      if (sent == -1)
+        error = errno;
+      if (sent == -1 && errno != ECONNREFUSED)
+        break;
     }
   }
+
   //only one message until it works again, the lights may just be switched off
-  if (!failed && m_errorgiven)
+  if (error != 0 && error != EAGAIN)
+  {
+    if (!m_errorgiven)
+      LogError("%s: %s: %s", m_name.c_str(), m_output.c_str(), GetErrno(error).c_str());
+    m_errorgiven = true;
+    m_lasterror  = now;
+
+    //the address of the lights or of this receiver may have changed
+    if (now >= m_nexttry)
+    {
+      close(m_sock);
+      m_sock = -1;
+      OpenSocket();
+    }
+  }
+  else if (m_errorgiven && now - m_lasterror > RETRYTIME)
+  {
     Log("%s: %s: sending again", m_name.c_str(), m_output.c_str());
-  m_errorgiven = failed;
+    m_errorgiven = false;
+  }
 }
 
 bool CDeviceUdp::WriteOutput()

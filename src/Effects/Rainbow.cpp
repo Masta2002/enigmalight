@@ -18,7 +18,7 @@ bool CRainbow::Run()
     	int rgb[7][3] = {{0xFF, 0, 0}, {0xFF, 0x80, 0}, {0xFF, 0xFF,  0}, {0, 0xFF, 0}, {0, 0, 0xFF}, {0x4B, 0, 0x82}, {0xEE, 0x82, 0xEE}};
         int numPix = m_enigmalight->GetNrLights();
         int  finalRGB[numPix][3];
-        int i, j;
+        int i;
 
         for(i = 0; i < numPix; i++)
         {
@@ -32,8 +32,7 @@ bool CRainbow::Run()
 		        m_enigmalight->AddPixel( i, finalRGB[numPix - 1 - i]);
         }
         
-        if (!m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1))
-	            PrintError(m_enigmalight->GetError());
+        m_effect->SendRGB();
 	        
 	    usleep(20 * 1000);
   

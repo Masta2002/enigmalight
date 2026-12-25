@@ -27,6 +27,11 @@
 #include <vector>
 #include <map>
 
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
 //Utils
 #include "Util/Misc.h"
 #include "Util/Mutex.h"
@@ -49,8 +54,6 @@ class CGuiClient
         
         CTcpClientSocket        m_socket;       //tcp socket for the client        
         CMessageQueue           m_messagequeue; //stores client messages
-        void                    SetSocket(bool socket) { usocket = socket; }
-        bool                    usocket;
 };
 
 class CGuiServer: public CThread
@@ -62,15 +65,13 @@ class CGuiServer: public CThread
         void                    SetInterface(std::string address, int port) { m_address = address; m_port = port; }
         void                    Process();
         void                    Cleanup();
-        void                    SetSocket(bool socket) { usocket = socket; }
         
         std::vector<CGuiClient*>    m_clients;
 
         //Other
-        void 			SetClientHandler(CClient* g_client)				    { m_client = g_client; }
-        void            SetGrabberHandler(CGrabber* g_grabber)              { m_grabber = g_grabber; }
-        void            RemoveClientHandler()                               { m_client = NULL; }
-        void            RemoveGrabberHandler()                              { m_grabber = NULL; }
+        void            SetHandlers(CClient* client, CGrabber* grabber);
+        void            RemoveHandlers();
+        void            SetError(std::string name, bool failed);
 
         void            SetColorSequence(int seq)                           { m_color_sequence = seq; }
     
@@ -84,15 +85,9 @@ class CGuiServer: public CThread
         void            ClientConnected(bool b)                             { m_clientconnected = b; }
         int             GetMode()                                           { return m_mode; }
 
-/*
-        ///Write to GUI
-        void            Write(int msgsock, std::string messsage);
-        //
-*/
-    	bool			m_network;
         int             m_color_sequence;
-        int             m_color;
-        int             m_brightness;     
+        volatile int    m_color;
+        volatile int    m_brightness;     
 
     private:
 
@@ -105,7 +100,6 @@ class CGuiServer: public CThread
 
         std::string      m_address;
         int              m_port;
-        bool             usocket;
 
         void     AddClient(CGuiClient* client);
         void     GetReadableFd(std::vector<int>& sockets);  //does select on all the sockets
@@ -117,6 +111,7 @@ class CGuiServer: public CThread
         bool     ParseMessage(CGuiClient* client, CMessage& message); //parses client messages
         bool     ParseGet(CGuiClient* client, const char *message, CMessage& messageOrg);
         bool     ParseSet(CGuiClient* client, const char *message, CMessage& messageOrg);
+        bool     SetOption(const std::string& name, const std::string& value);
         bool     ParseSetMode(CGuiClient* client, const char *message);
 
         bool     SendPing(CGuiClient* client);
@@ -124,7 +119,7 @@ class CGuiServer: public CThread
         bool     m_clientconnected;
 
         //Other
-        int             m_mode;
+        volatile int    m_mode;
         int             m_pidnr;
         int             m_xres, m_yres;
 
@@ -134,6 +129,10 @@ class CGuiServer: public CThread
         int             m_connectedport;
         std::string     m_connectedaddress;
 
+        std::set<std::string>              m_errors;       //names of devices that do not work at the moment
+        std::map<std::string, std::string> m_settings;     //the last value of every option
+
+        CMutex          m_handlermutex; //for m_client, m_grabber and m_settings
     	CClient*		m_client;
         CGrabber*       m_grabber;
     	CEnigmaLight* 	m_enigmalight;

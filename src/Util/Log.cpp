@@ -119,7 +119,7 @@ void SetLogFile(std::string filename)
   }
 }
 
-void PrintLog(const char* fmt, const char* function, bool error, ...)
+void PrintLog(const char* fmt, const char* function, int error, ...)
 {
   string                logstr;
   string                funcstr;
@@ -176,6 +176,8 @@ void PrintLog(const char* fmt, const char* function, bool error, ...)
       rename(g_logfilename.c_str(), string(g_logfilename + ".old.1").c_str());
       g_logfile.open(g_logfilename.c_str());
       g_logday = -1;
+      if (g_logfile.fail()) //no more lines, they would only fill the memory
+        printlogtofile = false;
     }
     //write the string to the logfile
     g_logfile << GetStrTime() << " " << funcstr << " " << logstr << '\n' << flush;

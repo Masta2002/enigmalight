@@ -43,6 +43,7 @@ class CDeviceUdp : public CDevice
     CSignalTimer m_timer;
     int          m_sock;
     int64_t      m_nexttry;   //when to look for the address again
+    int64_t      m_lasterror;
     bool         m_errorgiven;
 };
 

@@ -51,7 +51,7 @@ class CGrabber : public CThread
 
         std::string& GetError()           { return m_error; }        	  // retrieves the latest error  
         
-        void SetInterval(double interval) { m_interval  = interval; } 	  // sets interval, negative means vblanks
+        void SetInterval(double interval);                          	  // sets interval in seconds
         void SetDelay(int delay)          { m_delay     = delay; }        
         void SetDebug(bool debug)         { m_debug     = debug; }        // sets debug mode
         void SetPicdump(bool picdump)     { m_picdump   = picdump; }   	  // sets picdump mode
@@ -70,7 +70,8 @@ class CGrabber : public CThread
 
         volatile bool   stopLoop;
         
-        bool            SendRGB(int sync, int* outputused, int cluster_leds);                        
+        void            SendRGB();
+        void            SetScanRange(int width, int height);
         void            ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* blackbarDetector, Bounds m_bounds);
 
         // Timer
@@ -87,8 +88,6 @@ class CGrabber : public CThread
         int             m_hscan_depth; 
         int             nrlights;
 
-        bool            m_noVideo;
-
         bool            m_grabinfo;
         bool            m_debug;                                   // if we have debug mode on
         bool            m_picdump;                                 // if we have picdump mode on
@@ -98,10 +97,6 @@ class CGrabber : public CThread
         int             m_blackbar_f;
 
         bool			m_manadjust;
-
-        void            Fps();
-        void            writeFPS(); 
-
 
         CEnigmaLight*   m_enigmalight;        
         CClient*        m_client;
