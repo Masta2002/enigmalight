@@ -2,8 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
-"POT-Creation-Date: 2026-12-25 11:59+0100\n"
-"PO-Revision-Date: 2026-12-25 11:59+0100\n"
+"POT-Creation-Date: 2026-12-25 12:08+0100\n"
+"PO-Revision-Date: 2026-12-25 12:08+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -93,8 +93,8 @@ msgstr "- Bridge verbinden:"
 msgid "- Daemon port:"
 msgstr "- Port des Daemons:"
 
-msgid "- Debug-Logging > /tmp/enigmalight/enigmalight_gui.log:"
-msgstr "- Debug-Protokoll > /tmp/enigmalight/enigmalight_gui.log:"
+msgid "- Debug logs:"
+msgstr "- Debug-Logs:"
 
 msgid "- Default lightmode:"
 msgstr "- Standard-Lichtmodus:"
@@ -228,6 +228,9 @@ msgstr "- Beispielbild:"
 
 msgid "- Saturation 0-20:"
 msgstr "- Sättigung 0-20:"
+
+msgid "- Save logs for support:"
+msgstr "- Logs für Support speichern:"
 
 msgid "- Scan depth Bottom:"
 msgstr "- Abtasttiefe unten:"
@@ -400,6 +403,9 @@ msgstr "Konfigurationsdatei:"
 msgid "Connected: %d lamps, %d entertainment areas"
 msgstr "Verbunden: %d Lampen, %d Entertainment-Bereiche"
 
+msgid "Console"
+msgstr "Konsole"
+
 msgid "Control EnigmaLight from browser. Everybody in your network can use it, there is no password."
 msgstr "EnigmaLight im Browser steuern. Jeder in deinem Netzwerk kann das, es gibt kein Passwort."
 
@@ -462,12 +468,6 @@ msgstr "Eigenes Profil 6"
 #, python-format
 msgid "Daemon %s:%s"
 msgstr "Daemon %s:%s"
-
-msgid "Debug -> Console"
-msgstr "Debug -> Konsole"
-
-msgid "Debug -> Console + Logfile"
-msgstr "Debug -> Konsole + Protokolldatei"
 
 msgid "Device type Philips Hue, press OK on \"Connect the bridge\" and then the button on the bridge. Give every lamp its place, or create an entertainment area in the Hue app for fast lights."
 msgstr "Gerätetyp Philips Hue, bei \"Bridge verbinden\" OK drücken und dann die Taste auf der Bridge. Jeder Lampe ihren Platz geben oder für schnelle Lichter einen Entertainment-Bereich in der Hue-App anlegen."
@@ -628,6 +628,9 @@ msgstr "Normal (langsam)"
 
 msgid "Not Running"
 msgstr "Läuft nicht"
+
+msgid "OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"
+msgstr "OK schreibt alle Logs, die Einstellungen und die Konfiguration in eine Datei, ohne die Schlüssel der Hue Bridge"
 
 msgid "Off"
 msgstr "Aus"
@@ -842,8 +845,31 @@ msgstr ""
 "Die Konfiguration kann nicht erstellt werden:\n"
 "%s"
 
+msgid ""
+"The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\n"
+"The lights have to be started again after a change."
+msgstr ""
+"Der Ordner für alle Logs von EnigmaLight. Die Logs in /tmp sind nach einem Neustart der Box weg.\n"
+"Nach einer Änderung müssen die Lichter neu gestartet werden."
+
 msgid "The lights hang, what can I do?"
 msgstr "Die Lichter hängen, was kann ich tun?"
+
+#, python-format
+msgid ""
+"The logs can't be saved:\n"
+"%s"
+msgstr ""
+"Die Logs können nicht gespeichert werden:\n"
+"%s"
+
+#, python-format
+msgid ""
+"The logs were saved:\n"
+"%s"
+msgstr ""
+"Die Logs wurden gespeichert:\n"
+"%s"
 
 #, python-format
 msgid ""

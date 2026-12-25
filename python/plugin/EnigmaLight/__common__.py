@@ -22,18 +22,50 @@ You should have received a copy of the GNU General Public License
 import os
 import socket
 import sys
+from datetime import datetime
 from time import strftime
 from traceback import format_exc
 
 from Components.config import config
 
-from . import _, CRASH_FILE, PLUGIN_PATH, TMP_PATH
+from . import _, PLUGIN_PATH, TMP_PATH
 
 skinLoaded = False
+logDay = None
+
+MAX_LOG_SIZE = 1000000
+
+
+def isDisk(path):
+	"""False if the folder would be created in the flash because no disk is mounted"""
+	try:
+		return os.stat(os.path.realpath(path)).st_dev != os.stat("/").st_dev
+	except OSError:
+		return False
+
+
+def getLogPath():
+	"""The folder for the logs of the plugin, the program and the scripts"""
+	path = config.plugins.enigmalight.EnableEventLog.value
+	if not path.startswith("/") or path.startswith("/hdd/") and not isDisk("/hdd"):
+		return TMP_PATH
+	return path
+
+
+def logTime():
+	"""Hour:minutes:seconds.milliseconds for a line, the first line of a day or file also gets a line with the date"""
+	global logDay
+	now = datetime.now()
+	day = now.strftime("%Y-%m-%d")
+	clock = "%s.%03d" % (now.strftime("%H:%M:%S"), now.microsecond // 1000)
+	header = "" if day == logDay else "%s === %s ===\n" % (clock, day)
+	logDay = day
+	return header + clock
 
 
 def EnigmaLight_log(level="", parent=None, string=""):
-	"""Debug output, off by default. It can go to the console or also to a file."""
+	"""Debug output, off by default. It goes to the console or also to a file in the chosen folder."""
+	global logDay
 	target = config.plugins.enigmalight.EnableEventLog.value
 	if target == "0":
 		return
@@ -41,11 +73,16 @@ def EnigmaLight_log(level="", parent=None, string=""):
 	place = "%s::%s" % (parent.__class__.__name__, function) if parent is not None else function
 	line = "[%s] %s%s" % (level or "D", place, " > " + string if string else "")
 	print("[EnigmaLight] " + line)
-	if target == "2":
+	if target != "1":
 		try:
-			os.makedirs(TMP_PATH, exist_ok=True)
-			with open(TMP_PATH + "/enigmalight_gui.log", "a", encoding="utf-8") as logfile:
-				logfile.write("%s %s\n" % (strftime("%H:%M:%S"), line))
+			path = getLogPath()
+			os.makedirs(path, exist_ok=True)
+			filename = path + "/enigmalight_gui.log"
+			if os.path.isfile(filename) and os.path.getsize(filename) > MAX_LOG_SIZE:
+				os.replace(filename, filename + ".old.1")
+				logDay = None
+			with open(filename, "a", encoding="utf-8") as logfile:
+				logfile.write("%s %s\n" % (logTime(), line))
 		except OSError as err:
 			print("[EnigmaLight] can't write the log: %s" % err)
 
@@ -55,9 +92,10 @@ def logException(session=None):
 	error = format_exc()
 	print("[EnigmaLight] " + error)
 	try:
-		os.makedirs(TMP_PATH, exist_ok=True)
-		with open(CRASH_FILE, "w", encoding="utf-8") as crashfile:
-			crashfile.write(error)
+		path = getLogPath()
+		os.makedirs(path, exist_ok=True)
+		with open(path + "/enigmalight_gui_crash.txt", "w", encoding="utf-8") as crashfile:
+			crashfile.write(strftime("%Y-%m-%d %H:%M:%S\n") + error)
 	except OSError as err:
 		print("[EnigmaLight] can't write the crash file: %s" % err)
 	if session is not None and config.plugins.enigmalight.message_error_onoff.value:

@@ -35,12 +35,17 @@ Press OK on *Connect the bridge* and then the button on the bridge. There are tw
   follow every picture
 
 The square bridge with current software is needed, not the round one of the first generation. The keys of the bridge are
-in `/etc/enigma2/enigmalight_hue.json`, the log is `/tmp/enigmalight/hue.log`.
+in `/etc/enigma2/enigmalight_hue.json`, the log is `enigmalight_hue.log`.
 
 **One key of the remote control:** put the entry *EnigmaLight | on/off* on a key in the hotkey settings.
 
 **Web remote:** can be switched on in the settings, the address is `http://<receiver>:<port>`. There is no password,
 everybody in the network can use it.
+
+## Logs
+
+The folder for all logs is chosen in the settings, *Debug logs*: `/tmp/enigmalight`, `/hdd/enigmalight` or `/home/root/logs`.
+*Save logs for support* writes the logs, the settings and the configuration into one file, without the keys of the Hue bridge.
 
 ## Build
 

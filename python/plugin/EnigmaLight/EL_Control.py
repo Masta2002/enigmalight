@@ -28,7 +28,7 @@ from Components.Console import Console
 from Screens import Standby
 
 from . import _, TMP_PATH
-from .__common__ import EnigmaLight_log as log, logException, rgbToHex, setClosest, showMessage
+from .__common__ import EnigmaLight_log as log, getLogPath, logException, rgbToHex, setClosest, showMessage
 from .EL_Socket import EL_Socket
 from .EL_ThreadHelper import callLater, callOnMainThread
 from .EL_Timer import ELightTimer
@@ -256,6 +256,8 @@ class Controller(threading.Thread):
 				return
 			self.configfile = configfile
 			startcommand = "%s -c '%s'" % (START_COMMAND, configfile)
+		# the program and its scripts write their logs into the same folder
+		startcommand = "ELIGHT_LOGPATH='%s' %s" % (getLogPath(), startcommand)
 		self.console.ePopen(startcommand, self.daemonStarted, [value])
 
 	def daemonStarted(self, result, retval, extra_args):

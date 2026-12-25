@@ -42,8 +42,10 @@ except ImportError:  # not on Linux
 	fcntl = None
 
 SETTINGS = "/etc/enigma2/enigmalight_hue.json"
-LOGFILE = "/tmp/enigmalight/hue.log"
+LOGFILE = os.path.join(os.environ.get("ELIGHT_LOGPATH") or "/tmp/enigmalight", "enigmalight_hue.log")
 LOCKFILE = "/tmp/enigmalight/hue.lock"
+
+logDay = None
 
 COMMANDS_PER_SECOND = 10
 MINIMAL_SOFTWARE = 1948086000  # older bridges do not have the version 2 of the API
@@ -62,11 +64,19 @@ class ButtonNotPressed(HueError):
 
 
 def log(text):
-	line = "%s %s" % (time.strftime("%H:%M:%S"), text)
+	global logDay
+	now = time.time()
+	day = time.strftime("%Y-%m-%d", time.localtime(now))
+	clock = "%s.%03d" % (time.strftime("%H:%M:%S", time.localtime(now)), now % 1 * 1000)
+	line = "%s %s" % (clock, text)
 	try:
 		os.makedirs(os.path.dirname(LOGFILE), exist_ok=True)
 		if os.path.isfile(LOGFILE) and os.path.getsize(LOGFILE) > 100000:
-			os.remove(LOGFILE)
+			os.replace(LOGFILE, LOGFILE + ".old.1")
+			logDay = None
+		if day != logDay:
+			line = "%s === %s ===\n%s" % (clock, day, line)
+			logDay = day
 		with open(LOGFILE, "a", encoding="utf-8") as handle:
 			handle.write(line + "\n")
 	except OSError:

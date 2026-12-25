@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:59+0100\n"
+"POT-Creation-Date: 2026-12-25 12:08+0100\n"
 "PO-Revision-Date: 2017-04-24 16:09+0200\n"
 "Last-Translator: Pr2\n"
 "Language-Team: \n"
@@ -95,8 +95,8 @@ msgstr ""
 msgid "- Daemon port:"
 msgstr "- Port du démon:"
 
-msgid "- Debug-Logging > /tmp/enigmalight/enigmalight_gui.log:"
-msgstr "- Débogage-journalisation >  /tmp/enigmalight/enigmalight_gui.log:"
+msgid "- Debug logs:"
+msgstr ""
 
 msgid "- Default lightmode:"
 msgstr "- Mode lumière par défaut:"
@@ -230,6 +230,9 @@ msgstr "- Image d’exemple:"
 
 msgid "- Saturation 0-20:"
 msgstr "- Saturation 0-20:"
+
+msgid "- Save logs for support:"
+msgstr ""
 
 msgid "- Scan depth Bottom:"
 msgstr "- Profondeur de balayage en bas:"
@@ -402,6 +405,9 @@ msgstr ""
 msgid "Connected: %d lamps, %d entertainment areas"
 msgstr ""
 
+msgid "Console"
+msgstr ""
+
 msgid "Control EnigmaLight from browser. Everybody in your network can use it, there is no password."
 msgstr ""
 
@@ -464,12 +470,6 @@ msgstr "Profile personnalisé 6"
 #, python-format
 msgid "Daemon %s:%s"
 msgstr "Démon %s:%s"
-
-msgid "Debug -> Console"
-msgstr "Débogage -> Console"
-
-msgid "Debug -> Console + Logfile"
-msgstr "Débogage -> Console + fichier log"
 
 msgid "Device type Philips Hue, press OK on \"Connect the bridge\" and then the button on the bridge. Give every lamp its place, or create an entertainment area in the Hue app for fast lights."
 msgstr ""
@@ -628,6 +628,9 @@ msgstr ""
 
 msgid "Not Running"
 msgstr "Ne fonctionne pas"
+
+msgid "OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"
+msgstr ""
 
 msgid "Off"
 msgstr "Eteind"
@@ -838,7 +841,24 @@ msgid ""
 "%s"
 msgstr ""
 
+msgid ""
+"The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\n"
+"The lights have to be started again after a change."
+msgstr ""
+
 msgid "The lights hang, what can I do?"
+msgstr ""
+
+#, python-format
+msgid ""
+"The logs can't be saved:\n"
+"%s"
+msgstr ""
+
+#, python-format
+msgid ""
+"The logs were saved:\n"
+"%s"
 msgstr ""
 
 #, python-format

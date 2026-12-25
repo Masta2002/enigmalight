@@ -30,7 +30,6 @@ PLUGIN_PATH = resolveFilename(SCOPE_PLUGINS, "Extensions/EnigmaLight")
 VERSION = "1.42"
 CONFIG_FILE = "/etc/enigmalight.conf"
 TMP_PATH = "/tmp/enigmalight"
-CRASH_FILE = TMP_PATH + "/enigmalight_gui_crash.txt"
 
 
 def localeInit():
@@ -93,9 +92,12 @@ config.plugins.enigmalight.remote_port = ConfigInteger(default=1414, limits=(1, 
 
 config.plugins.enigmalight.EnableEventLog = ConfigSelection(default="0", choices=[
 	("0", _("off")),
-	("1", _("Debug -> Console")),
-	("2", _("Debug -> Console + Logfile"))
+	("1", _("Console")),
+	("2", TMP_PATH),
+	("/hdd/enigmalight", "/hdd/enigmalight"),
+	("/home/root/logs", "/home/root/logs")
 ])
+config.plugins.enigmalight.save_logs = ConfigSelection(default="", choices=[("", _("press OK"))])  # a line for the OK key
 config.plugins.enigmalight.configfilepath = ConfigDirectory(default=CONFIG_FILE, visible_width=50)
 
 config.plugins.enigmalight.server = ConfigOnOff(default=False)

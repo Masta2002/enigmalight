@@ -100,7 +100,8 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 			entries.append(entry(_("- Remove statusbar from tuningscreen:"), settings.showstatusbar_tuning, _("Remove the statusbar from colortuning screen")))
 		entries += [
 			entry(_("- Show errormessages:"), settings.message_error_onoff, _("Turn on if you want to see error information")),
-			entry(_("- Debug-Logging > /tmp/enigmalight/enigmalight_gui.log:"), settings.EnableEventLog)
+			entry(_("- Debug logs:"), settings.EnableEventLog, _("The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\nThe lights have to be started again after a change.")),
+			entry(_("- Save logs for support:"), settings.save_logs, _("OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"))
 		]
 		return entries
 
@@ -118,10 +119,20 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 
 	def ok(self):
 		element = config.plugins.enigmalight.configfilepath
+		if self.getSelected() is config.plugins.enigmalight.save_logs:
+			self.saveLogs()
+			return
 		if self.getSelected() is not element:
 			return 0  # Enigma2 opens the list of values
 		from .EL_PathSelector import EL_Screen_PathSelector
 		self.session.openWithCallback(self.savePathConfig, EL_Screen_PathSelector, self.controller, element.value, _("Select configfile"))
+
+	def saveLogs(self):
+		from .EL_Support import saveSupportFile
+		try:
+			showMessage(self.session, _("The logs were saved:\n%s") % saveSupportFile(), timeout=10)
+		except OSError as err:
+			showMessage(self.session, _("The logs can't be saved:\n%s") % err, "W", 10)
 
 	def savePathConfig(self, path):
 		if path:
