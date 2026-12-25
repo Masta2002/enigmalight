@@ -34,6 +34,7 @@ from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLights, ConfigEr
 from .EL_Control import TEST_CONFIG
 from .EL_Hue import Hue
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
+from .EL_Sedu import Sedu
 from .EL_ThreadHelper import callLater
 
 # start point -> widget with the picture
@@ -75,8 +76,10 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def __init__(self, session, controller):
 		EL_ConfigScreenBase.__init__(self, session, controller)
-		self.hue = Hue(self.showHueText, self.hueChanged)
+		self.hue = Hue(self.showText, self.hueChanged)
 		self.onClose.append(self.hue.close)
+		self.sedu = Sedu(controller, self.showText)
+		self.onClose.append(self.sedu.close)
 		self["infoblock"] = Label()
 		self["btn_green"] = Pixmap()
 		self["btn_greenText"] = Label(_("Create configfile"))
@@ -129,9 +132,23 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			]
 		if kind == "Ambioder":
 			entries.append(entry(_("- Ambioder precision:"), settings.precision))
+		if kind.startswith("Sedulight"):
+			entries += self.sedu.getEntries()
 		if kind not in NO_STRIP:
 			entries += [
 				section(_("[ Lights ]")),
+				entry(_("- Arrangement:"), settings.layout)
+			]
+		if self.isMatrix():
+			entries += [
+				entry(_("- LEDs per row:"), settings.matrix_width),
+				entry(_("- LEDs per column:"), settings.matrix_height),
+				entry(_("- Where is the first LED:"), settings.matrix_begin),
+				entry(_("- The LEDs are connected in:"), settings.matrix_lines),
+				entry(_("- Every second line backwards:"), settings.matrix_zigzag)
+			]
+		elif kind not in NO_STRIP:
+			entries += [
 				entry(_("- With (floor) stand:"), settings.floorstand)
 			]
 			if settings.floorstand.value == "2":
@@ -173,6 +190,10 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		]
 		return entries
 
+	def isMatrix(self):
+		settings = config.plugins.enigmalight
+		return settings.layout.value == "matrix" and settings.type.value not in NO_STRIP
+
 	def usesHue(self):
 		settings = config.plugins.enigmalight
 		used = settings.type.value == "Philips Hue" or settings.hue_also.value
@@ -188,7 +209,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 				return False
 		return used
 
-	def showHueText(self, text):
+	def showText(self, text):
 		self["infoblock"].setText(text)
 
 	def hueChanged(self):
@@ -213,6 +234,12 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			"bottom_left": settings.lights_bottom_left.value,
 			"bottom_center": settings.lights_bottom_center.value,
 			"bottom_right": settings.lights_bottom_right.value,
+			"layout": settings.layout.value,
+			"matrix_width": settings.matrix_width.value,
+			"matrix_height": settings.matrix_height.value,
+			"matrix_begin": settings.matrix_begin.value,
+			"matrix_lines": settings.matrix_lines.value,
+			"matrix_zigzag": settings.matrix_zigzag.value,
 			"scanl": settings.scanl.value,
 			"scanr": settings.scanr.value,
 			"scant": settings.scant.value,
@@ -238,10 +265,11 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 	def drawTv(self):
 		settings = config.plugins.enigmalight
 		strip = settings.type.value not in NO_STRIP
+		pictures = strip and not self.isMatrix()
 		begin = self.getBeginElement().value
 		for name, picture in PICTURES.items():
-			self[picture].setVisible(name == begin and strip)
-		self["pic_floor"].setVisible(settings.floorstand.value == "2" and strip)
+			self[picture].setVisible(name == begin and pictures)
+		self["pic_floor"].setVisible(settings.floorstand.value == "2" and pictures)
 		values = self.getBuilderSettings()
 		leds = len(buildLights(values)) if strip else int(settings.type.value in ONE_LAMP)
 		if values["hue"]:
@@ -262,11 +290,16 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			settings.color_order.value = "0"
 		self.refreshList()
 		self.drawTv()
+		if self.getSelected() is self.sedu.effect:
+			self.sedu.changeEffect()
 
 	def ok(self):
 		element = config.plugins.enigmalight.output
 		if self.getSelected() is self.hue.connection:
 			self.hue.connect()
+			return
+		if self.getSelected() is self.sedu.storage:
+			self.sedu.store()
 			return
 		if self.getSelected() is not element:
 			return 0  # Enigma2 opens the list of values
@@ -288,6 +321,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def keyYellow(self):
 		if self.createFile():
+			self.sedu.release()
 			self.controller.killEnigmalight("configtest")
 			self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=25, default=False)
 

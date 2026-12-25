@@ -46,6 +46,9 @@ SEDU_CHANNELS = {"5A A0": 96, "5A A1": 256, "5A A2": 512, "5A B0": 768}
 # One raw packet has to fit into a network packet, WLED gets more than one packet
 UDP_CHANNELS = 1470
 
+# More lights take too much time on a receiver
+MAX_LIGHTS = 4096
+
 # The first three channels of an Atmolight are the sum channel
 ATMO_FIRST_CHANNEL = 4
 
@@ -113,6 +116,25 @@ def _split(count, start=0.0, end=100.0):
 	return [(round(start + step * i, 2), round(start + step * (i + 1), 2)) for i in range(count)]
 
 
+def buildMatrix(s):
+	"""Returns the lights of an area of LEDs, together they show the whole picture"""
+	columns = _split(s["matrix_width"])
+	rows = _split(s["matrix_height"])
+	vertical, horizontal = s["matrix_begin"].split("-")
+	if vertical == "bottom":
+		rows.reverse()
+	if horizontal == "right":
+		columns.reverse()
+	if s["matrix_lines"] == "rows":
+		lines = [[Light("top", *column, *row) for column in columns] for row in rows]
+	else:
+		lines = [[Light("top", *column, *row) for row in rows] for column in columns]
+	if s["matrix_zigzag"]:
+		for line in lines[1::2]:
+			line.reverse()
+	return [light for line in lines for light in line]
+
+
 def buildLights(s):
 	"""
 	Returns all lights in the order of the strip.
@@ -120,6 +142,9 @@ def buildLights(s):
 	The strip is laid out once clockwise around the TV, beginning in the lower left corner. The start point and the
 	direction only decide where to enter that ring and which way to walk.
 	"""
+	if s["layout"] == "matrix":
+		return buildMatrix(s)
+
 	left = [Light("left", 0, s["scanl"], a, b) for a, b in reversed(_split(s["left"]))]
 	top = [Light("top", a, b, 0, s["scant"]) for a, b in _split(s["top"])]
 	right = [Light("right", 100 - s["scanr"], 100, a, b) for a, b in _split(s["right"])]
@@ -250,6 +275,8 @@ def buildConfig(s):
 		lights = buildLights(s)
 	if not lights and s["type"] != "Philips Hue":
 		raise ConfigError(_("No lights are configured"))
+	if len(lights) > MAX_LIGHTS:
+		raise ConfigError(_("Too many lights: %d, up to %d are possible"), len(lights), MAX_LIGHTS)
 
 	order = COLOR_ORDERS[s["color_order"]]
 	# device, its lights, the order of the colors and the first channel

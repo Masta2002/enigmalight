@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:25+0100\n"
+"POT-Creation-Date: 2026-12-25 15:09+0100\n"
 "PO-Revision-Date: 2017-04-24 16:09+0200\n"
 "Last-Translator: Pr2\n"
 "Language-Team: \n"
@@ -46,6 +46,9 @@ msgstr ""
 
 msgid "- Ambioder precision:"
 msgstr "- Précision de l’environnement:"
+
+msgid "- Arrangement:"
+msgstr ""
 
 msgid "- Auto speed:"
 msgstr "- Vitess automatique:"
@@ -119,6 +122,9 @@ msgstr "- Désactiver l’éclairage:"
 msgid "- Don't turn lights off/on in standby:"
 msgstr "- Ne pas allumer/éteindre les lumières en veille:"
 
+msgid "- Effect without a signal:"
+msgstr ""
+
 msgid "- Enable lights on boot:"
 msgstr "- Activer les lumières au démarrge:"
 
@@ -129,6 +135,9 @@ msgid "- Enable network mode (connect with other daemon):"
 msgstr "- Activer le mode réseau (connecter avec un autre démon):"
 
 msgid "- Entertainment area:"
+msgstr ""
+
+msgid "- Every second line backwards:"
 msgstr ""
 
 #, python-format
@@ -167,6 +176,12 @@ msgstr ""
 
 msgid "- Interval:"
 msgstr "- Intervalle:"
+
+msgid "- LEDs per column:"
+msgstr ""
+
+msgid "- LEDs per row:"
+msgstr ""
 
 msgid "- Led speed:"
 msgstr "- Vitesse des LEDs:"
@@ -225,6 +240,9 @@ msgstr "- Saturation 0-20:"
 msgid "- Save logs for support:"
 msgstr ""
 
+msgid "- Save the effect in the controller:"
+msgstr ""
+
 msgid "- Scan depth Bottom:"
 msgstr "- Profondeur de balayage en bas:"
 
@@ -259,6 +277,9 @@ msgid "- Standby mode:"
 msgstr "- Mode veille:"
 
 msgid "- Switch off WLED with the lights:"
+msgstr ""
+
+msgid "- The LEDs are connected in:"
 msgstr ""
 
 msgid "- Threshold:"
@@ -334,6 +355,12 @@ msgstr "Bande noir test (horizontale)"
 msgid "Blackbar Test (vertical)"
 msgstr "Bande noire test (verticale)"
 
+msgid "Blob"
+msgstr ""
+
+msgid "Blob pastel"
+msgstr ""
+
 msgid "Blue wallpaper"
 msgstr "Papier peint bleu"
 
@@ -364,6 +391,9 @@ msgstr "Annuler"
 msgid "Chipset:"
 msgstr ""
 
+msgid "Choose an effect first"
+msgstr ""
+
 msgid "Circles"
 msgstr "Cercles"
 
@@ -382,6 +412,12 @@ msgstr ""
 
 msgid "Color fader"
 msgstr "Variateur de couleur"
+
+msgid "Color wave"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
 
 msgid "Config Editor"
 msgstr "Editeur de configuration"
@@ -462,6 +498,9 @@ msgstr "Profile personnalisé 5"
 msgid "Custom Profile 6"
 msgstr "Profile personnalisé 6"
 
+msgid "DIY fader"
+msgstr ""
+
 #, python-format
 msgid "Daemon %s:%s"
 msgstr "Démon %s:%s"
@@ -529,12 +568,21 @@ msgstr ""
 msgid "File %s not found."
 msgstr ""
 
+msgid "Fire"
+msgstr ""
+
 msgid ""
 "Gamma correction:\n"
 " Set this to 2.2 for default, since this is a default value for movies."
 msgstr ""
 "Correction Gamma:\n"
 " Définissez le sur 2.2 par défaut, étant donné que c’est la valeur pour les films."
+
+msgid "Glitter bright"
+msgstr ""
+
+msgid "Glitter dark"
+msgstr ""
 
 msgid "Help"
 msgstr "Aide"
@@ -596,6 +644,9 @@ msgstr ""
 
 msgid "Manual"
 msgstr "Manuel"
+
+msgid "Matrix"
+msgstr ""
 
 msgid "Model:"
 msgstr ""
@@ -685,6 +736,12 @@ msgstr "DROITE [haut]"
 msgid "Rainbow"
 msgstr "Arc-en-ciel"
 
+msgid "Random fader"
+msgstr ""
+
+msgid "Red wave"
+msgstr ""
+
 msgid "Remove horizontal blackbars from lights."
 msgstr "Enlever les bandes noires horizontales de l’éclairage."
 
@@ -696,6 +753,9 @@ msgstr "Enlever les bandes noires verticales de l’éclairage."
 
 msgid "Rose"
 msgstr "Rose"
+
+msgid "Rows"
+msgstr ""
 
 msgid "Run EnigmaLight as Server for Boblight or other clients "
 msgstr "Exécuter EnigmaLight en tant que serveur pour Boblight ou d’autres clients "
@@ -718,6 +778,14 @@ msgstr "Choisir votre fichier de configuration, par défaut /etc/enigmalight.con
 #, python-format
 msgid "Selected file: %s"
 msgstr "Fichier sélectionné: %s"
+
+#, python-format
+msgid "Sent to the controller to be saved: %s"
+msgstr ""
+
+#, python-format
+msgid "Sent to the controller: %s"
+msgstr ""
 
 msgid "Set all values.."
 msgstr "Définir toutes les valeurs…"
@@ -770,6 +838,9 @@ msgstr "Plein: Jaune"
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr "Certaines TV sont plus lente que les lumières. Avec cette option vous pouvez définir le rendu de 1 -> 20 trames plus tard."
 
+msgid "Sparks"
+msgstr ""
+
 msgid "Start Dynamic on boot"
 msgstr "Démarrer dynamique au démarrage"
 
@@ -797,6 +868,9 @@ msgstr ""
 
 msgid "Stop lights.."
 msgstr "Arrêter les lampes."
+
+msgid "Strip around the TV"
+msgstr ""
 
 msgid "Switch the lamps off"
 msgstr ""
@@ -837,6 +911,12 @@ msgstr ""
 #, python-format
 msgid ""
 "The configfile can't be created:\n"
+"%s"
+msgstr ""
+
+#, python-format
+msgid ""
+"The controller can't be reached:\n"
 "%s"
 msgstr ""
 
@@ -898,6 +978,10 @@ msgstr "Pour recharger la configuration EnigmaLight doit être relancé, redéma
 
 #, python-format
 msgid "Too many lights: %d of %d channels"
+msgstr ""
+
+#, python-format
+msgid "Too many lights: %d, up to %d are possible"
 msgstr ""
 
 msgid "Top and Bottom"
@@ -994,6 +1078,9 @@ msgstr ""
 msgid "[ Remote ]"
 msgstr "[ Distant ]"
 
+msgid "[ SEDU controller ]"
+msgstr ""
+
 msgid "[ Timer Settings ]"
 msgstr "[ Paramètres des programmations ]"
 
@@ -1026,7 +1113,13 @@ msgstr "TuerEnigmaLight.."
 msgid "left"
 msgstr ""
 
+msgid "none"
+msgstr ""
+
 msgid "none, create it in the Hue app"
+msgstr ""
+
+msgid "not changed"
 msgstr ""
 
 msgid "not used"

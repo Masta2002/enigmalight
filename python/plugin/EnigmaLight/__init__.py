@@ -223,6 +223,24 @@ config.plugins.enigmalight.lights_bottom_right = ConfigInteger(default=0, limits
 config.plugins.enigmalight.lights_bottom_left = ConfigInteger(default=0, limits=(0, 999))
 config.plugins.enigmalight.lights_bottom_center = ConfigInteger(default=0, limits=(0, 999))
 
+config.plugins.enigmalight.layout = ConfigSelection(default="strip", choices=[
+	("strip", _("Strip around the TV")),
+	("matrix", _("Matrix"))
+])
+config.plugins.enigmalight.matrix_width = ConfigInteger(default=16, limits=(1, 128))
+config.plugins.enigmalight.matrix_height = ConfigInteger(default=16, limits=(1, 128))
+config.plugins.enigmalight.matrix_begin = ConfigSelection(default="top-left", choices=[
+	("top-left", _("top left")),
+	("top-right", _("top right")),
+	("bottom-left", _("bottom left")),
+	("bottom-right", _("bottom right"))
+])
+config.plugins.enigmalight.matrix_lines = ConfigSelection(default="rows", choices=[
+	("rows", _("Rows")),
+	("columns", _("Columns"))
+])
+config.plugins.enigmalight.matrix_zigzag = ConfigYesNo(default=False)
+
 config.plugins.enigmalight.scanl = ConfigInteger(default=10, limits=(0, 100))
 config.plugins.enigmalight.scanr = ConfigInteger(default=10, limits=(0, 100))
 config.plugins.enigmalight.scant = ConfigInteger(default=10, limits=(0, 100))

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:25+0100\n"
+"POT-Creation-Date: 2026-12-25 15:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,6 +48,9 @@ msgid "- Also use Philips Hue lamps:"
 msgstr ""
 
 msgid "- Ambioder precision:"
+msgstr ""
+
+msgid "- Arrangement:"
 msgstr ""
 
 msgid "- Auto speed:"
@@ -122,6 +125,9 @@ msgstr ""
 msgid "- Don't turn lights off/on in standby:"
 msgstr ""
 
+msgid "- Effect without a signal:"
+msgstr ""
+
 msgid "- Enable lights on boot:"
 msgstr ""
 
@@ -132,6 +138,9 @@ msgid "- Enable network mode (connect with other daemon):"
 msgstr ""
 
 msgid "- Entertainment area:"
+msgstr ""
+
+msgid "- Every second line backwards:"
 msgstr ""
 
 #, python-format
@@ -169,6 +178,12 @@ msgid "- IP address:"
 msgstr ""
 
 msgid "- Interval:"
+msgstr ""
+
+msgid "- LEDs per column:"
+msgstr ""
+
+msgid "- LEDs per row:"
 msgstr ""
 
 msgid "- Led speed:"
@@ -228,6 +243,9 @@ msgstr ""
 msgid "- Save logs for support:"
 msgstr ""
 
+msgid "- Save the effect in the controller:"
+msgstr ""
+
 msgid "- Scan depth Bottom:"
 msgstr ""
 
@@ -262,6 +280,9 @@ msgid "- Standby mode:"
 msgstr ""
 
 msgid "- Switch off WLED with the lights:"
+msgstr ""
+
+msgid "- The LEDs are connected in:"
 msgstr ""
 
 msgid "- Threshold:"
@@ -337,6 +358,12 @@ msgstr ""
 msgid "Blackbar Test (vertical)"
 msgstr ""
 
+msgid "Blob"
+msgstr ""
+
+msgid "Blob pastel"
+msgstr ""
+
 msgid "Blue wallpaper"
 msgstr ""
 
@@ -367,6 +394,9 @@ msgstr ""
 msgid "Chipset:"
 msgstr ""
 
+msgid "Choose an effect first"
+msgstr ""
+
 msgid "Circles"
 msgstr ""
 
@@ -382,6 +412,12 @@ msgid ""
 msgstr ""
 
 msgid "Color fader"
+msgstr ""
+
+msgid "Color wave"
+msgstr ""
+
+msgid "Columns"
 msgstr ""
 
 msgid "Config Editor"
@@ -458,6 +494,9 @@ msgstr ""
 msgid "Custom Profile 6"
 msgstr ""
 
+msgid "DIY fader"
+msgstr ""
+
 #, python-format
 msgid "Daemon %s:%s"
 msgstr ""
@@ -522,9 +561,18 @@ msgstr ""
 msgid "File %s not found."
 msgstr ""
 
+msgid "Fire"
+msgstr ""
+
 msgid ""
 "Gamma correction:\n"
 " Set this to 2.2 for default, since this is a default value for movies."
+msgstr ""
+
+msgid "Glitter bright"
+msgstr ""
+
+msgid "Glitter dark"
 msgstr ""
 
 msgid "Help"
@@ -584,6 +632,9 @@ msgid "Looking for the Hue bridge..."
 msgstr ""
 
 msgid "Manual"
+msgstr ""
+
+msgid "Matrix"
 msgstr ""
 
 msgid "Model:"
@@ -672,6 +723,12 @@ msgstr ""
 msgid "Rainbow"
 msgstr ""
 
+msgid "Random fader"
+msgstr ""
+
+msgid "Red wave"
+msgstr ""
+
 msgid "Remove horizontal blackbars from lights."
 msgstr ""
 
@@ -682,6 +739,9 @@ msgid "Remove vertical blackbars from lights."
 msgstr ""
 
 msgid "Rose"
+msgstr ""
+
+msgid "Rows"
 msgstr ""
 
 msgid "Run EnigmaLight as Server for Boblight or other clients "
@@ -704,6 +764,14 @@ msgstr ""
 
 #, python-format
 msgid "Selected file: %s"
+msgstr ""
+
+#, python-format
+msgid "Sent to the controller to be saved: %s"
+msgstr ""
+
+#, python-format
+msgid "Sent to the controller: %s"
 msgstr ""
 
 msgid "Set all values.."
@@ -757,6 +825,9 @@ msgstr ""
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr ""
 
+msgid "Sparks"
+msgstr ""
+
 msgid "Start Dynamic on boot"
 msgstr ""
 
@@ -783,6 +854,9 @@ msgid "Stop EnigmaLight, if it hangs"
 msgstr ""
 
 msgid "Stop lights.."
+msgstr ""
+
+msgid "Strip around the TV"
 msgstr ""
 
 msgid "Switch the lamps off"
@@ -824,6 +898,12 @@ msgstr ""
 #, python-format
 msgid ""
 "The configfile can't be created:\n"
+"%s"
+msgstr ""
+
+#, python-format
+msgid ""
+"The controller can't be reached:\n"
 "%s"
 msgstr ""
 
@@ -881,6 +961,10 @@ msgstr ""
 
 #, python-format
 msgid "Too many lights: %d of %d channels"
+msgstr ""
+
+#, python-format
+msgid "Too many lights: %d, up to %d are possible"
 msgstr ""
 
 msgid "Top and Bottom"
@@ -975,6 +1059,9 @@ msgstr ""
 msgid "[ Remote ]"
 msgstr ""
 
+msgid "[ SEDU controller ]"
+msgstr ""
+
 msgid "[ Timer Settings ]"
 msgstr ""
 
@@ -1007,7 +1094,13 @@ msgstr ""
 msgid "left"
 msgstr ""
 
+msgid "none"
+msgstr ""
+
 msgid "none, create it in the Hue app"
+msgstr ""
+
+msgid "not changed"
 msgstr ""
 
 msgid "not used"

@@ -2,8 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
-"POT-Creation-Date: 2026-12-25 12:25+0100\n"
-"PO-Revision-Date: 2026-12-25 12:25+0100\n"
+"POT-Creation-Date: 2026-12-25 15:09+0100\n"
+"PO-Revision-Date: 2026-12-25 15:09+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -44,6 +44,9 @@ msgstr "- Auch Philips-Hue-Lampen verwenden:"
 
 msgid "- Ambioder precision:"
 msgstr "- Ambioder-Genauigkeit:"
+
+msgid "- Arrangement:"
+msgstr "- Anordnung:"
 
 msgid "- Auto speed:"
 msgstr "- Automatische Geschwindigkeit:"
@@ -117,6 +120,9 @@ msgstr "- Lichter ausschalten:"
 msgid "- Don't turn lights off/on in standby:"
 msgstr "- Lichter im Standby nicht schalten:"
 
+msgid "- Effect without a signal:"
+msgstr "- Effekt ohne Signal:"
+
 msgid "- Enable lights on boot:"
 msgstr "- Lichter beim Start einschalten:"
 
@@ -128,6 +134,9 @@ msgstr "- Netzwerkmodus (mit anderem Daemon verbinden):"
 
 msgid "- Entertainment area:"
 msgstr "- Entertainment-Bereich:"
+
+msgid "- Every second line backwards:"
+msgstr "- Jede zweite Reihe rückwärts:"
 
 #, python-format
 msgid "- Fader brightness : %s\t"
@@ -165,6 +174,12 @@ msgstr "- IP-Adresse:"
 
 msgid "- Interval:"
 msgstr "- Intervall:"
+
+msgid "- LEDs per column:"
+msgstr "- LEDs pro Spalte:"
+
+msgid "- LEDs per row:"
+msgstr "- LEDs pro Zeile:"
 
 msgid "- Led speed:"
 msgstr "- LED-Geschwindigkeit:"
@@ -223,6 +238,9 @@ msgstr "- Sättigung 0-20:"
 msgid "- Save logs for support:"
 msgstr "- Logs für Support speichern:"
 
+msgid "- Save the effect in the controller:"
+msgstr "- Effekt im Controller speichern:"
+
 msgid "- Scan depth Bottom:"
 msgstr "- Abtasttiefe unten:"
 
@@ -258,6 +276,9 @@ msgstr "- Standby-Modus:"
 
 msgid "- Switch off WLED with the lights:"
 msgstr "- WLED mit den Lichtern ausschalten:"
+
+msgid "- The LEDs are connected in:"
+msgstr "- Die LEDs laufen in:"
 
 msgid "- Threshold:"
 msgstr "- Schwellwert:"
@@ -332,6 +353,12 @@ msgstr "Test schwarze Balken (waagerecht)"
 msgid "Blackbar Test (vertical)"
 msgstr "Test schwarze Balken (senkrecht)"
 
+msgid "Blob"
+msgstr "Blob"
+
+msgid "Blob pastel"
+msgstr "Blob Pastell"
+
 msgid "Blue wallpaper"
 msgstr "Blauer Hintergrund"
 
@@ -362,6 +389,9 @@ msgstr "Abbrechen"
 msgid "Chipset:"
 msgstr "Chipsatz:"
 
+msgid "Choose an effect first"
+msgstr "Zuerst einen Effekt wählen"
+
 msgid "Circles"
 msgstr "Kreise"
 
@@ -380,6 +410,12 @@ msgstr ""
 
 msgid "Color fader"
 msgstr "Farbwechsel"
+
+msgid "Color wave"
+msgstr "Farbwelle"
+
+msgid "Columns"
+msgstr "Spalten"
 
 msgid "Config Editor"
 msgstr "Konfigurationseditor"
@@ -460,6 +496,9 @@ msgstr "Eigenes Profil 5"
 msgid "Custom Profile 6"
 msgstr "Eigenes Profil 6"
 
+msgid "DIY fader"
+msgstr "DIY-Fader"
+
 #, python-format
 msgid "Daemon %s:%s"
 msgstr "Daemon %s:%s"
@@ -529,12 +568,21 @@ msgstr ""
 msgid "File %s not found."
 msgstr "Datei %s nicht gefunden."
 
+msgid "Fire"
+msgstr "Feuer"
+
 msgid ""
 "Gamma correction:\n"
 " Set this to 2.2 for default, since this is a default value for movies."
 msgstr ""
 "Gammakorrektur:\n"
 " Standard ist 2.2, das ist der übliche Wert für Filme."
+
+msgid "Glitter bright"
+msgstr "Glitzer hell"
+
+msgid "Glitter dark"
+msgstr "Glitzer dunkel"
 
 msgid "Help"
 msgstr "Hilfe"
@@ -596,6 +644,9 @@ msgstr "Hue Bridge wird gesucht..."
 
 msgid "Manual"
 msgstr "Manuell"
+
+msgid "Matrix"
+msgstr "Matrix (Fläche)"
 
 msgid "Model:"
 msgstr "Modell:"
@@ -685,6 +736,12 @@ msgstr "RECHTS [oben]"
 msgid "Rainbow"
 msgstr "Regenbogen"
 
+msgid "Random fader"
+msgstr "Zufallsfarben"
+
+msgid "Red wave"
+msgstr "Rote Welle"
+
 msgid "Remove horizontal blackbars from lights."
 msgstr "Waagerechte schwarze Balken bei den Lichtern nicht beachten."
 
@@ -696,6 +753,9 @@ msgstr "Senkrechte schwarze Balken bei den Lichtern nicht beachten."
 
 msgid "Rose"
 msgstr "Rose"
+
+msgid "Rows"
+msgstr "Zeilen"
 
 msgid "Run EnigmaLight as Server for Boblight or other clients "
 msgstr "EnigmaLight als Server für Boblight oder andere Clients"
@@ -718,6 +778,14 @@ msgstr "Konfigurationsdatei wählen, Standard ist /etc/enigmalight.conf"
 #, python-format
 msgid "Selected file: %s"
 msgstr "Gewählte Datei: %s"
+
+#, python-format
+msgid "Sent to the controller to be saved: %s"
+msgstr "Zum Speichern an den Controller gesendet: %s"
+
+#, python-format
+msgid "Sent to the controller: %s"
+msgstr "An den Controller gesendet: %s"
 
 msgid "Set all values.."
 msgstr "Werte werden gesetzt..."
@@ -770,6 +838,9 @@ msgstr "Einfarbig: Gelb"
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr "Manche Fernseher sind langsamer als die Lichter. Damit kommt die Ausgabe 1 bis 20 Bilder später."
 
+msgid "Sparks"
+msgstr "Funken"
+
 msgid "Start Dynamic on boot"
 msgstr "Beim Start dynamisch"
 
@@ -797,6 +868,9 @@ msgstr "EnigmaLight beenden, wenn es hängt"
 
 msgid "Stop lights.."
 msgstr "Lichter werden ausgeschaltet..."
+
+msgid "Strip around the TV"
+msgstr "Streifen um den TV"
 
 msgid "Switch the lamps off"
 msgstr "Lampen ausschalten"
@@ -842,6 +916,14 @@ msgid ""
 "%s"
 msgstr ""
 "Die Konfiguration kann nicht erstellt werden:\n"
+"%s"
+
+#, python-format
+msgid ""
+"The controller can't be reached:\n"
+"%s"
+msgstr ""
+"Der Controller ist nicht erreichbar:\n"
 "%s"
 
 msgid ""
@@ -911,6 +993,10 @@ msgstr "Um die Konfiguration neu zu laden, muss EnigmaLight neu gestartet werden
 #, python-format
 msgid "Too many lights: %d of %d channels"
 msgstr "Zu viele Lichter: %d von %d Kanälen"
+
+#, python-format
+msgid "Too many lights: %d, up to %d are possible"
+msgstr "Zu viele Lichter: %d, möglich sind bis zu %d"
 
 msgid "Top and Bottom"
 msgstr "Übereinander (TAB)"
@@ -1006,6 +1092,9 @@ msgstr "[ Philips Hue ]"
 msgid "[ Remote ]"
 msgstr "[ Web-Fernbedienung ]"
 
+msgid "[ SEDU controller ]"
+msgstr "[ SEDU-Controller ]"
+
 msgid "[ Timer Settings ]"
 msgstr "[ Timer ]"
 
@@ -1038,8 +1127,14 @@ msgstr "EnigmaLight wird beendet..."
 msgid "left"
 msgstr "links"
 
+msgid "none"
+msgstr "keiner"
+
 msgid "none, create it in the Hue app"
 msgstr "keiner, in der Hue-App anlegen"
+
+msgid "not changed"
+msgstr "nicht geändert"
 
 msgid "not used"
 msgstr "nicht verwendet"

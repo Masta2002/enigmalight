@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:25+0100\n"
+"POT-Creation-Date: 2026-12-25 15:09+0100\n"
 "PO-Revision-Date: 2017-03-14 19:55+0200\n"
 "Last-Translator: Dimitrij <Dima-73@inbox.lv>\n"
 "Language-Team: LANGUAGE <Dima-73@inbox.lv>\n"
@@ -45,6 +45,9 @@ msgstr ""
 
 msgid "- Ambioder precision:"
 msgstr "- Ambioder точность:"
+
+msgid "- Arrangement:"
+msgstr ""
 
 msgid "- Auto speed:"
 msgstr "- Скорость автоматически:"
@@ -118,6 +121,9 @@ msgstr "- Отключить огни:"
 msgid "- Don't turn lights off/on in standby:"
 msgstr "- Не вкл./выкл. огни в режиме ожидания:"
 
+msgid "- Effect without a signal:"
+msgstr ""
+
 msgid "- Enable lights on boot:"
 msgstr "- Включать огни при загрузке:"
 
@@ -128,6 +134,9 @@ msgid "- Enable network mode (connect with other daemon):"
 msgstr "- Включить сетевой режим (подключение к другому даймону):"
 
 msgid "- Entertainment area:"
+msgstr ""
+
+msgid "- Every second line backwards:"
 msgstr ""
 
 #, python-format
@@ -166,6 +175,12 @@ msgstr ""
 
 msgid "- Interval:"
 msgstr "- Интервал:"
+
+msgid "- LEDs per column:"
+msgstr ""
+
+msgid "- LEDs per row:"
+msgstr ""
 
 msgid "- Led speed:"
 msgstr "- Скорость светодиодов:"
@@ -224,6 +239,9 @@ msgstr "- Насыщение 0-20:"
 msgid "- Save logs for support:"
 msgstr ""
 
+msgid "- Save the effect in the controller:"
+msgstr ""
+
 msgid "- Scan depth Bottom:"
 msgstr "- Глубина сканирования снизу:"
 
@@ -258,6 +276,9 @@ msgid "- Standby mode:"
 msgstr "- Режим ожидания:"
 
 msgid "- Switch off WLED with the lights:"
+msgstr ""
+
+msgid "- The LEDs are connected in:"
 msgstr ""
 
 msgid "- Threshold:"
@@ -333,6 +354,12 @@ msgstr "Тест черных полос (горизонталь)"
 msgid "Blackbar Test (vertical)"
 msgstr "Тест черных полос (вертикаль)"
 
+msgid "Blob"
+msgstr ""
+
+msgid "Blob pastel"
+msgstr ""
+
 msgid "Blue wallpaper"
 msgstr "Голубые обои"
 
@@ -363,6 +390,9 @@ msgstr "Отмена"
 msgid "Chipset:"
 msgstr ""
 
+msgid "Choose an effect first"
+msgstr ""
+
 msgid "Circles"
 msgstr "Круг"
 
@@ -381,6 +411,12 @@ msgstr ""
 
 msgid "Color fader"
 msgstr "Цвет регулятора"
+
+msgid "Color wave"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
 
 msgid "Config Editor"
 msgstr "Редактор конфига"
@@ -461,6 +497,9 @@ msgstr "Настраиваемый профиль 5"
 msgid "Custom Profile 6"
 msgstr "Настраиваемый профиль 6"
 
+msgid "DIY fader"
+msgstr ""
+
 #, python-format
 msgid "Daemon %s:%s"
 msgstr "Даймон %s:%s"
@@ -528,12 +567,21 @@ msgstr ""
 msgid "File %s not found."
 msgstr ""
 
+msgid "Fire"
+msgstr ""
+
 msgid ""
 "Gamma correction:\n"
 " Set this to 2.2 for default, since this is a default value for movies."
 msgstr ""
 "Коррекция гаммы:\n"
 " Установите 2.2 по дефолту, так как это значение по дефолту для видео."
+
+msgid "Glitter bright"
+msgstr ""
+
+msgid "Glitter dark"
+msgstr ""
 
 msgid "Help"
 msgstr "Помощь"
@@ -595,6 +643,9 @@ msgstr ""
 
 msgid "Manual"
 msgstr "В ручную"
+
+msgid "Matrix"
+msgstr ""
 
 msgid "Model:"
 msgstr ""
@@ -684,6 +735,12 @@ msgstr "СПРАВО [низ]"
 msgid "Rainbow"
 msgstr "Радуга"
 
+msgid "Random fader"
+msgstr ""
+
+msgid "Red wave"
+msgstr ""
+
 msgid "Remove horizontal blackbars from lights."
 msgstr "Удалить горизонтальные черные полосы от огней."
 
@@ -695,6 +752,9 @@ msgstr "Удалить вертикальные черные полосы от �
 
 msgid "Rose"
 msgstr "Роза"
+
+msgid "Rows"
+msgstr ""
 
 msgid "Run EnigmaLight as Server for Boblight or other clients "
 msgstr "Запуск EnigmaLight как сервер для Bobligh или других клиентов"
@@ -717,6 +777,14 @@ msgstr "Выбор Вашего файла конфига, дефолт /etc/eni
 #, python-format
 msgid "Selected file: %s"
 msgstr "Выбранный файл: %s"
+
+#, python-format
+msgid "Sent to the controller to be saved: %s"
+msgstr ""
+
+#, python-format
+msgid "Sent to the controller: %s"
+msgstr ""
 
 msgid "Set all values.."
 msgstr "Установить все значения ..."
@@ -769,6 +837,9 @@ msgstr "Массив: желтый"
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr "Некоторые ТВ работают медленнее, чем огни. С помощью этой опции, Вы можете сделать выход 1 -> 20 кадров позже."
 
+msgid "Sparks"
+msgstr ""
+
 msgid "Start Dynamic on boot"
 msgstr "Старт динамического режима при загрузке"
 
@@ -796,6 +867,9 @@ msgstr ""
 
 msgid "Stop lights.."
 msgstr "Остановка огней..."
+
+msgid "Strip around the TV"
+msgstr ""
 
 msgid "Switch the lamps off"
 msgstr ""
@@ -836,6 +910,12 @@ msgstr ""
 #, python-format
 msgid ""
 "The configfile can't be created:\n"
+"%s"
+msgstr ""
+
+#, python-format
+msgid ""
+"The controller can't be reached:\n"
 "%s"
 msgstr ""
 
@@ -897,6 +977,10 @@ msgstr "Чтобы перезагрузить файл конфига  EnigmaLig
 
 #, python-format
 msgid "Too many lights: %d of %d channels"
+msgstr ""
+
+#, python-format
+msgid "Too many lights: %d, up to %d are possible"
 msgstr ""
 
 msgid "Top and Bottom"
@@ -993,6 +1077,9 @@ msgstr ""
 msgid "[ Remote ]"
 msgstr "[ Удаленный ]"
 
+msgid "[ SEDU controller ]"
+msgstr ""
+
 msgid "[ Timer Settings ]"
 msgstr "[ Настройки таймера ]"
 
@@ -1025,7 +1112,13 @@ msgstr "завершить процесс Enigmalight..."
 msgid "left"
 msgstr ""
 
+msgid "none"
+msgstr ""
+
 msgid "none, create it in the Hue app"
+msgstr ""
+
+msgid "not changed"
 msgstr ""
 
 msgid "not used"

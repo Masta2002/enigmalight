@@ -84,7 +84,7 @@
 - [Supported lights](#lights)
 - [Installation](#installation), [First steps](#first-steps)
 - [How to use](#how-to-use)
-- [WLED](#wled), [Philips Hue](#hue), [Web remote](#web-remote)
+- [WLED](#wled), [LED matrix](#matrix), [SEDU controller](#sedu), [Philips Hue](#hue), [Web remote](#web-remote)
 - [Troubleshooting](#troubleshooting), [Debug & log](#logs)
 - [For developers](#developers)
 - [License information](#license), [Credits](#credits)
@@ -128,6 +128,7 @@ Package: `enigma2-plugin-extensions-enigmalight`
 - 🌈 **Moodlamp:** static color, color fader or rainbow, also in standby
 - 🧩 **Config editor:** creates the configuration and tests the colors, no file has to be written by hand
 - 🎨 **Tuning:** brightness, saturation, gamma, speed and color adjustment. Every change is visible at once, 7 own profiles
+- 🔲 **Strip or matrix:** LEDs around the TV or an area of LEDs that shows the whole picture
 - 💡 **Several controllers** at the same time, for example a strip and Philips Hue lamps
 - ⏰ **Timer:** switches the lights on and off
 - 🌐 **Web remote** for the browser
@@ -212,6 +213,25 @@ In the other screens 🟢 saves and ❌ leaves without saving. The config editor
 Nothing has to be prepared in WLED for the network, it listens on port 21324. The number of LEDs and the color order are set in WLED. Switch off the transitions there, otherwise the lights are slow.
 
 WLED is switched off together with the lights. If it should show its own effect instead, change this in the settings.
+
+---
+
+<a name="matrix"></a>
+### 🔲 LED Matrix
+
+Set *Arrangement* to *Matrix* in the config editor for an area of LEDs instead of a strip, up to 4096 LEDs with WLED. Set how many LEDs a row and a column have, where the first LED is, if the LEDs are connected in rows or columns and if every second line runs backwards.
+
+If the matrix is already set up in WLED (2D configuration), WLED puts the LEDs in order itself. Then try top left, rows and no line backwards first.
+
+---
+
+<a name="sedu"></a>
+### ✨ SEDU Controller
+
+With the device type *Sedulight* the config editor can change the effect that the controller shows without a signal. A change is visible at once. It is only kept without power after OK on *Save the effect in the controller*.
+
+> [!NOTE]
+> The commands are known from an older tool and were not tested with a real controller yet.
 
 ---
 
