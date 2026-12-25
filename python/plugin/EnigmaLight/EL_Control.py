@@ -425,8 +425,9 @@ class Controller(threading.Thread):
 	def switchWledOff(self, number=None):
 		"""Without this WLED shows its own effect again when no more colors arrive"""
 		settings = config.plugins.enigmalight
-		if number is not None and number != self.wantedNumber:
-			return  # the lights are on again
+		if number is not None and (number != self.wantedNumber or self.startValue is not None):
+			return  # the lights are or go on again
+		self.wake.set()  # they are faded out now, show it
 		if settings.wled_end.value != "effect" and not settings.network_onoff.value:
 			from .EL_Wled import switchOff
 			preset = settings.wled_preset.value if settings.wled_end.value == "preset" else 0
@@ -743,7 +744,7 @@ class Controller(threading.Thread):
 	def getRemoteState(self):
 		settings = config.plugins.enigmalight
 		return {
-			"lights": self.lightsEnabled,
+			"lights": self.lightsEnabled and self.wanted != "off",
 			"mode": "moodlamp" if self.isMoodlamp() else "dynamic",
 			"moodlamp": {value: name for name, value in REMOTE_MOODLAMPS.items()}.get(settings.moodlamp_mode.value),
 			"color": rgbToHex(settings.moodlamp_static_color_r.value, settings.moodlamp_static_color_g.value, settings.moodlamp_static_color_b.value),
