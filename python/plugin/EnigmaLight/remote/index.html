@@ -59,7 +59,7 @@ for (const [name, text, min, max, step] of OPTIONS) {
 	input.addEventListener("input", () => {
 		touched = Date.now();
 		// Above 0.1 the receiver only knows steps of 0.1
-		if (step === 0.01 && input.value > 0.09) {
+		if (step < 0.1 && input.value > 0.09) {
 			input.value = Math.round(input.value * 10) / 10;
 		}
 		output.value = input.value;

@@ -20,12 +20,11 @@
 #include <pthread.h>
 #include <sched.h>
 #include <stdlib.h>
+#include <math.h>
 
 #include "Device/Device.h"
 #include "Util/Log.h"
 #include "Util/TimeUtils.h"
-
-#include "Util/fastapprox/fastpow.h"
 
 CChannel::CChannel()
 {
@@ -74,9 +73,9 @@ float CChannel::GetValue(int64_t time)
   {
     float diff = m_wantedvalue - m_currentvalue; //difference between where we want to be, and where we are
     float timediff = time - m_lastupdate; //difference in time in microseconds between now and the last update
-    float speed = fastpow(2.0, (m_speed - 100.0) / 15.0); //exponential speed, makes the value a lot saner
+    float speed = powf(2.0, (m_speed - 100.0) / 15.0); //exponential speed, makes the value a lot saner
                                                       //the value is halved for every 15 counts that speed lowers by
-    float speedadjust = 1.0 - fastpow(1.0 - speed, timediff / 20000.0); //speed adjustment value, corrected for time
+    float speedadjust = 1.0 - powf(1.0 - speed, timediff / 20000.0); //speed adjustment value, corrected for time
 
     //move the current value closer to the wanted value
     m_currentvalue += diff * speedadjust;
@@ -97,7 +96,7 @@ float CChannel::GetValue(int64_t time)
 
   //gamma correction
   if (m_gamma != 1.0)
-    outputvalue = fastpow(outputvalue, m_gamma);
+    outputvalue = powf(outputvalue, m_gamma);
 
   //adjust correction
   if (m_adjust != 1.0)

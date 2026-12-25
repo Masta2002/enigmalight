@@ -184,7 +184,13 @@ void CMainLoop::Process()
 				{
 				  CClient* client = new CClient;
 				  int returnv = m_socket.Accept(client->m_socket);
-				  if (returnv == SUCCESS)
+				  if (returnv == SUCCESS && client->m_socket.GetSock() >= FD_SETSIZE)
+				  {
+				    //select() can not wait for it
+				    LogError("Number of clients reached maximum %i", FD_SETSIZE);
+				    delete client;
+				  }
+				  else if (returnv == SUCCESS)
 				  {
 				    m_guiserver.SetConnectAddress(client->m_socket.GetAddress().c_str(),client->m_socket.GetPort());
 
@@ -371,18 +377,6 @@ void CMainLoop::AddClient(CClient* client)
 		client->m_priority = 128;
 		client->m_connecttime = GetTimeUs();
 	}
-	else
-	{
-		if (m_clients.size() >= 1) //maximum number of clients reached
-		{
-			LogError("Number of clients reached maximum %i", FD_SETSIZE);
-			CTcpData data;
-			data.SetData("full\n");
-			client->m_socket.Write(data);
-			delete client;
-			return;
-		}
-	}	
 	
 	//assign lights and put the pointer in the clients vector
 	client->InitLights(m_lights);

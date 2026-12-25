@@ -31,7 +31,6 @@
 #include "Util/Log.h"
 #include "Util/Misc.h"
 #include "Util/TimeUtils.h"
-#include "Util/Modp_Numtoa.h"
 #include "Util/Lock.h"
 #include "Util/Mutex.h"
 #include "Util/ColorTransform.h"
@@ -775,12 +774,13 @@ int CEnigmaLight::SendRGB(int sync, int* outputused, CClient* client, int cluste
     cluster_counter++;
     if(!m_local)
     {
-      modp_dtoa(rgb[0], buf[0], 6);modp_dtoa(rgb[1], buf[1], 6);modp_dtoa(rgb[2], buf[2], 6);
+      for (int c = 0; c < 3; ++c)
+        snprintf(buf[c], sizeof(buf[c]), "%.6f", rgb[c]);
       
       data += "set light " + m_lights[i].m_name + " rgb " + buf[0] + " " + buf[1] + " " + buf[2] + "\n";
       
       if (m_lights[i].m_autospeed > 0.0 && m_lights[i].m_singlechange > 0.0){
-          modp_dtoa(m_lights[i].m_singlechange, buf[3], 6);
+          snprintf(buf[3], sizeof(buf[3]), "%.6f", m_lights[i].m_singlechange);
           data += "set light " + m_lights[i].m_name + " singlechange " + buf[3]  + "\n";
       }
     }

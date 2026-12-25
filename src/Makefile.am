@@ -33,7 +33,6 @@ enigmalight_SOURCES = \
 	Util/MessageQueue.cpp \
 	Util/SignalTimer.cpp \
 	Util/Daemonize.cpp \
-	Util/Modp_Numtoa.c \
 	Util/ColorTransform.cpp \
 	Util/BlackbarDetection.cpp \
 	GuiServer/GuiServer.cpp \
