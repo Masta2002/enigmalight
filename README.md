@@ -84,7 +84,7 @@
 - [Supported lights](#lights)
 - [Installation](#installation), [First steps](#first-steps)
 - [How to use](#how-to-use)
-- [WLED](#wled), [LED matrix](#matrix), [SEDU controller](#sedu), [Philips Hue](#hue), [Web remote](#web-remote)
+- [WLED](#wled), [LED matrix](#matrix), [SEDU controller](#sedu), [Philips Hue](#hue), [LIFX, Yeelight, Govee, Nanoleaf](#lamps), [HDR](#hdr), [Night, radio, fade](#night), [Web remote](#web-remote)
 - [Troubleshooting](#troubleshooting), [Debug & log](#logs)
 - [For developers](#developers)
 - [License information](#license), [Credits](#credits)
@@ -114,7 +114,7 @@ EnigmaLight reads the picture of the receiver, calculates the colors at the edge
 
 - **Program** `enigmalight` (C++): reads the picture, calculates the colors and controls the lights. It is also a server for other boblight clients
 - **Plugin** (Python 3): switches the lights, tunes the colors and creates the configuration, all with the remote control
-- **Scripts**: Philips Hue and WifiLight lamps, sample configurations
+- **Scripts**: Philips Hue, LIFX, Yeelight, Govee, Nanoleaf and WifiLight lamps, sample configurations
 
 Package: `enigma2-plugin-extensions-enigmalight`
 
@@ -130,8 +130,11 @@ Package: `enigma2-plugin-extensions-enigmalight`
 - 🎨 **Tuning:** brightness, saturation, gamma, speed and color adjustment. Every change is visible at once, 7 own profiles
 - 🔲 **Strip or matrix:** LEDs around the TV or an area of LEDs that shows the whole picture
 - 💡 **Several controllers** at the same time, for example a strip and Philips Hue lamps
-- ⏰ **Timer:** switches the lights on and off
-- 🌐 **Web remote** for the browser
+- 🌄 **HDR:** the colors of UHD channels and videos with HDR10 or HLG are corrected, the format is detected automatically
+- ⏰ **Timer:** switches the lights on and off, and makes them darker at night if you want
+- 🌗 **Fade:** the lights can go on and off slowly
+- 📻 **Radio:** moodlamp or lights off while a radio channel plays
+- 🌐 **Web remote** for the browser, scripts and home automation
 - 🔗 **Network mode:** uses the lights of another receiver or computer with EnigmaLight or boblight
 - 🔌 **Reconnects:** a device that was unplugged is used again as soon as it is back
 - 🥽 **3D modes** and a delay for slow TVs
@@ -145,7 +148,7 @@ Package: `enigma2-plugin-extensions-enigmalight`
 
 | Connection | Lights |
 |---|---|
-| 🌐 **Network** | WLED, Philips Hue, WifiLight/LimitlessLED, every controller that accepts raw RGB bytes over UDP |
+| 🌐 **Network** | WLED, Philips Hue, LIFX, Yeelight, Govee, Nanoleaf, WifiLight/LimitlessLED, every controller that accepts raw RGB bytes over UDP |
 | 🔌 **USB, serial** | Adalight/Momo, WLED (as Adalight with 115200 baud), Atmolight, Oktolight, Karatelight, Sedulight, AmbiODer |
 | 🔌 **USB** | Lightpack, iBelight |
 | ✍️ **Configuration by hand** | Dioder, LTBL |
@@ -201,7 +204,13 @@ Samples for special setups, for example two controllers at the same time, are in
 
 In the other screens 🟢 saves and ❌ leaves without saving. The config editor remembers your entries, but the file is only written with 🟢 or after a successful test with 🟡.
 
-**One key for the lights:** put the entry *EnigmaLight | on/off* on a key in the hotkey settings of the image.
+**Keys for the lights:** put these entries on a key in the hotkey settings of the image:
+
+| **Entry** | **Action** |
+|---|---|
+| *EnigmaLight \| on/off* | Turn the lights on and off |
+| *EnigmaLight \| profile: next* | Next color profile |
+| *EnigmaLight \| switch dynamic/moodlamp* | Change the mode |
 
 **Own color profiles** are kept in `/etc/enigma2/enigmalight` and are not lost with an update.
 
@@ -212,7 +221,9 @@ In the other screens 🟢 saves and ❌ leaves without saving. The config editor
 
 Nothing has to be prepared in WLED for the network, it listens on port 21324. The number of LEDs and the color order are set in WLED. Switch off the transitions there, otherwise the lights are slow.
 
-WLED is switched off together with the lights. If it should show its own effect instead, change this in the settings.
+*Search WLED* in the config editor finds the controller and takes over its address and the size of a matrix. If the number of LEDs is different, it offers to distribute them around the TV.
+
+WLED is switched off together with the lights. In the settings it can also start one of its presets or show its own effect again.
 
 ---
 
@@ -249,6 +260,43 @@ At the end the lamps are switched off or get their old color back. The square br
 
 ---
 
+<a name="lamps"></a>
+### 💡 LIFX, Yeelight, Govee, Nanoleaf
+
+Choose this device type, or *Also use LIFX, Yeelight, Govee, Nanoleaf* together with another controller. Press OK on *Search the lamps* and give every lamp its place at the TV. Everything works in your own network, without a cloud.
+
+| **Lamps** | **What to prepare** |
+|---|---|
+| **LIFX** | Nothing |
+| **Yeelight** | Switch on *LAN Control* in the app. Only lamps with colors are shown |
+| **Govee** | Switch on *LAN Control* in the app, not every model has it |
+| **Nanoleaf** | Hold the power button for 7 seconds while the receiver is searching. Every panel gets its own color |
+
+At the end the lamps are switched off or get their old color back.
+
+> [!NOTE]
+> This was tested with simulated lamps, not with real ones yet.
+
+---
+
+<a name="hdr"></a>
+### 🌄 HDR
+
+The colors of HDR videos look pale without a correction. EnigmaLight reads the format from the video itself and corrects the colors, live TV and recordings. The format of streams from the internet can't be detected, choose in the settings what is used for them.
+
+---
+
+<a name="night"></a>
+### 🌙 Night, Radio, Fade
+
+All of this is off until you switch it on in the settings:
+
+- **Night:** darker lights or another color profile between two times. Your own values in *Tuning* are not changed
+- **Radio channels:** moodlamp or lights off. With the next TV channel the lights are as before
+- **Fade in and out:** from 0.5 to 5 seconds
+
+---
+
 <a name="web-remote"></a>
 ### 🌐 Web Remote
 
@@ -256,6 +304,53 @@ Switch it on in the settings and open `http://<receiver>:1414` in the browser. T
 
 > [!WARNING]
 > There is no password, everybody in your network can use it. Do not open the port to the internet.
+
+<details>
+<summary>Commands for scripts and home automation.</summary>
+
+`GET /api/status` returns the state, `POST /api/set` with the content type `application/json` accepts one of these:
+
+| **JSON** | **Action** |
+|---|---|
+| `{"lights": "on"}` | `on`, `off`, `dynamic` or `moodlamp` |
+| `{"color": "FF8000"}` | Moodlamp with this color |
+| `{"moodlamp": "rainbow"}` | `static`, `fader`, `rainbow` or `test` |
+| `{"profile": "3"}` | Color profile 0 to 6 |
+| `{"option": "brightness", "value": "2.0"}` | `brightness`, `brightnessmin`, `brightnessmax`, `saturation`, `saturationmin`, `saturationmax`, `speed` or `gamma` |
+
+The addresses of older versions still work, for example `/control/light?set=on`, `/control/option?set=brightness&v=2.0` and `/control/statusinfo`.
+
+**Home Assistant**, in `configuration.yaml`:
+
+```yaml
+rest_command:
+  enigmalight:
+    url: "http://192.168.1.30:1414/api/set"
+    method: post
+    content_type: "application/json"
+    payload: "{{ data | to_json }}"
+
+switch:
+  - platform: rest
+    name: EnigmaLight
+    resource: "http://192.168.1.30:1414/api/set"
+    state_resource: "http://192.168.1.30:1414/api/status"
+    headers:
+      Content-Type: application/json
+    body_on: '{"lights": "on"}'
+    body_off: '{"lights": "off"}'
+    is_on_template: "{{ value_json.lights }}"
+```
+
+In an automation:
+
+```yaml
+action: rest_command.enigmalight
+data:
+  data:
+    color: "FF8000"
+```
+</details>
 
 ---
 
@@ -285,8 +380,9 @@ Choose the folder in the settings, *Debug logs*, and start the lights again:
 | `enigmalight.log` | the program |
 | `enigmalight_gui.log` | the plugin |
 | `enigmalight_hue.log` | the Hue script |
+| `enigmalight_lamps.log` | the script for LIFX, Yeelight, Govee and Nanoleaf |
 
-**Save logs for support** writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge. Please add this file when you report a problem.
+**Save logs for support** writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge and the lamps. Please add this file when you report a problem.
 
 ---
 
