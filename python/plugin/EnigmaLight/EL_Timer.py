@@ -14,25 +14,31 @@ from .__common__ import EnigmaLight_log as log
 class ELightTimer:
 
 	def __init__(self):
-		self.lastCheck = None
+		self.times = None
+		self.inside = False
+
+	@staticmethod
+	def isInside(now, start, end):
+		return start <= now < end if start <= end else now >= start or now < end
 
 	def check(self, standby):
 		"""
-		Called about twice a second. Returns "on", "off" or None.
-		Every minute is looked at only once, so a busy receiver can not miss it and nothing is switched twice.
+		Returns "on" or "off" when the time between start and end begins or ends, otherwise None.
+		The beginning is not missed when the receiver was off or in standby. Later changes by hand are respected.
 		"""
-		now = list(localtime()[3:5])
-		if now == self.lastCheck:
-			return None
-		self.lastCheck = now
-
 		settings = config.plugins.enigmalight
-		if not settings.timer_onoff.value or (standby and settings.timer_standby_onoff.value):
+		if standby and settings.timer_standby_onoff.value:
 			return None
-		if now == list(settings.time_start.value):
-			log("", self, "switch the lights on")
-			return "on"
-		if now == list(settings.time_end.value):
-			log("", self, "switch the lights off")
-			return "off"
-		return None
+		now = localtime()
+		if now[0] < 2020:  # the receiver has no time yet
+			return None
+
+		times = (settings.timer_onoff.value, tuple(settings.time_start.value), tuple(settings.time_end.value))
+		inside = times[0] and self.isInside(tuple(now[3:5]), times[1], times[2])
+		before = self.inside if times == self.times else False if self.times is None else inside
+		self.times = times
+		self.inside = inside
+		if inside == before:
+			return None
+		log("", self, "switch the lights %s" % ("on" if inside else "off"))
+		return "on" if inside else "off"

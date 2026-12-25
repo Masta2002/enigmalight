@@ -11,6 +11,7 @@ the Free Software Foundation, either version 2 of the License, or
 """
 
 import os
+import shlex
 from collections import namedtuple
 
 # position: left, top, right or bottom; the scan ranges are percent of the picture
@@ -233,7 +234,7 @@ def _hueLines(hue):
 		command.append("--restore")
 	if hue["area"]:
 		command += ["--area", hue["area"]]
-	lines = ["name hue", "output " + " ".join(command + targets), "type popen"]
+	lines = ["name hue", "output " + " ".join(shlex.quote(x) for x in command + targets), "type popen"]
 	return lines + ["interval %d" % (25000 if hue["area"] else 100000), "channels %d" % (len(lights) * 3)], lights
 
 
@@ -264,13 +265,12 @@ def buildConfig(s):
 		out += ["[device]"] + device + ["debug off", ""]
 	for color in order:
 		label, rgb = COLORS[color]
-		gamma, adjust, blacklevel = s["colors"][color]
+		gamma, blacklevel = s["colors"][color]
 		out += [
 			"[color]",
 			"name " + label,
 			"rgb " + rgb,
 			"gamma " + formatFloat(gamma),
-			"adjust " + formatFloat(min(adjust, [1, 0])),
 			"blacklevel " + formatFloat(min(blacklevel, [1, 0])),
 			""
 		]

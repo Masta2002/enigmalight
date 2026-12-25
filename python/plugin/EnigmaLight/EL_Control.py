@@ -20,6 +20,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 """
 import os
+import shlex
 import threading
 import time
 
@@ -34,6 +35,10 @@ from .EL_ThreadHelper import callLater, callOnMainThread
 from .EL_Timer import ELightTimer
 
 START_COMMAND = "/usr/bin/enigmalight -m 0 -f"
+START_TIME = 15  # seconds until the daemon has to answer, also if the one before still ends
+KILL_TIME = 5
+MODE_ENDING = "100"  # the daemon switches its lamps off and ends
+
 TEST_CONFIG = TMP_PATH + "/enigmalight.conf.new"
 
 MOODLAMP_NAMES = {"1": _("Static color"), "3": _("RGBTest"), "4": _("Color fader"), "5": _("Rainbow")}
@@ -95,6 +100,13 @@ class Controller(threading.Thread):
 		self.httpServer = None
 		self.configfile = None  # the one the daemon was started with
 
+		self.startValue = None  # what to do as soon as the daemon runs
+		self.startEnd = 0
+		self.startNumber = 0
+		self.killing = False
+		self.wake = threading.Event()
+
+		self.activeMode = None  # dynamic or moodlamp, the settings only have the mode for the next start
 		self.isStandby = False
 		self.lightsEnabled = False
 		self.current_mode = "Off"
@@ -102,6 +114,8 @@ class Controller(threading.Thread):
 		self.current_fps = "0"
 		self.connectedAddres = None
 		self.serverstate = False
+		self.error = ""
+		self.askError = True  # after an update the old daemon may still run, it has no answer
 
 		config.misc.standbyCounter.addNotifier(self.enterStandby, initial_call=False)
 
@@ -121,7 +135,9 @@ class Controller(threading.Thread):
 					callOnMainThread(self.timerAction, action)
 			except Exception:
 				logException()
-			time.sleep(0.5)
+			# nobody looks at the state without a screen
+			self.wake.wait(5 if self.currentScreen is None else 0.5)
+			self.wake.clear()
 
 	def readInfo(self):
 		"""Asks the daemon for its state"""
@@ -132,7 +148,12 @@ class Controller(threading.Thread):
 			self.current_resolution = "0x0"
 			self.connectedAddres = None
 			self.serverstate = False
+			self.error = ""
+			self.askError = True
 		else:
+			error = self.sockClass.getError() if self.askError else None
+			self.askError = error is not None
+			self.error = "" if error in (None, "-") else error
 			self.serverstate = self.sockClass.getServerState()
 			self.current_fps = str(self.sockClass.getFPS())
 			self.current_resolution = str(self.sockClass.getRes())
@@ -153,16 +174,19 @@ class Controller(threading.Thread):
 		else:
 			place = _("Local")
 
-		if self.current_mode == "0":
+		current = self.current_mode  # the thread may change it
+		if current == "0":
 			mode = _("[Server] Client connected (%s)") % self.connectedAddres if self.serverstate else _("[Server] Idle")
-		elif self.current_mode == "2":
+		elif current == "2":
 			mode = _("[Dynamic] %s | %s") % (place, self.current_resolution)
-		elif self.lightsEnabled:
-			mode = "[%s] %s | %s" % (_("Moodlamp"), place, MOODLAMP_NAMES[self.current_mode])
+		elif current in MOODLAMP_NAMES:
+			mode = "[%s] %s | %s" % (_("Moodlamp"), place, MOODLAMP_NAMES[current])
 		else:
 			mode = _("Off")
 
-		if self.lightsEnabled:
+		if self.error:
+			status = _("No connection: %s") % self.error
+		elif self.lightsEnabled:
 			status = _("LightsOn")
 		elif self.sockClass.connected:
 			status = _("LightsOff")
@@ -183,6 +207,7 @@ class Controller(threading.Thread):
 
 	def setScreen(self, screenInstance):
 		self.currentScreen = screenInstance
+		self.wake.set()
 
 	def setMainScreen(self, value):
 		self.mainScreen = value
@@ -212,6 +237,7 @@ class Controller(threading.Thread):
 	# Standby and timer
 	#===============================================================================
 	def enterStandby(self, configElement):
+		self.readInfo()
 		if not self.isStandby and self.lightsEnabled and Standby.inStandby:
 			Standby.inStandby.onClose.append(self.leaveStandby)
 			self.isStandby = True
@@ -220,30 +246,42 @@ class Controller(threading.Thread):
 	def leaveStandby(self):
 		if self.isStandby:
 			self.isStandby = False
-			self.Control("grabber", "wakeup")
+			# no message can be opened while the standby screen closes
+			callLater(0, self.Control, "grabber", "wakeup")
 
 	def timerAction(self, action):
 		if self.connectedAddres is None:
-			self.Control("timer", "dynamic" if action == "on" else "stop")
+			if action == "off":
+				self.isStandby = False  # they stay off after the standby
+			self.Control("timer", "start" if action == "on" else "stop")
 
 	#===============================================================================
 	# Start and stop
 	#===============================================================================
 	def Toggle(self):
-		self.Control("mode", "stop" if self.lightsEnabled else "dynamic")
+		self.readInfo()
+		self.Control("mode", "stop" if self.lightsEnabled else "start")
+
+	def setCommand(self, data):
+		self.sockClass.setCommand(data)
+		self.wake.set()
 
 	def Control(self, command, value):
 		"""
-		value: dynamic, moodlamp, server, configtest, sleep, wakeup, start or stop
+		value: dynamic, moodlamp, server, configtest, sleep, wakeup, start (the mode of the settings) or stop
 		Starts the daemon if it is not running and switches it to the wanted mode.
 		"""
 		log("", self, "%s %s" % (command, value))
-		if self.sockClass.getPid() is not None:
+		if self.killing or self.startValue is not None:
+			self.startValue = value  # only the last one counts
+			return
+		mode = self.sockClass.getMode()
+		if mode is not None and mode != MODE_ENDING:
 			self.switchMode(value)
-			return
-		if value in ("stop", "sleep"):
-			return
+		elif value not in ("stop", "sleep"):
+			self.startDaemon(value)
 
+	def startDaemon(self, value):
 		settings = config.plugins.enigmalight
 		if settings.network_onoff.value and value != "configtest":
 			# no config file, the other daemon has the lights
@@ -255,18 +293,57 @@ class Controller(threading.Thread):
 				self.setStatusBarInfo(_("Configfile not found!"))
 				return
 			self.configfile = configfile
-			startcommand = "%s -c '%s'" % (START_COMMAND, configfile)
+			startcommand = "%s -c %s" % (START_COMMAND, shlex.quote(configfile))
 		# the program and its scripts write their logs into the same folder
-		startcommand = "ELIGHT_LOGPATH='%s' %s" % (getLogPath(), startcommand)
-		self.console.ePopen(startcommand, self.daemonStarted, [value])
+		startcommand = "ELIGHT_LOGPATH=%s %s" % (shlex.quote(getLogPath()), startcommand)
+		self.startValue = value
+		self.startEnd = time.monotonic() + START_TIME
+		self.startNumber += 1
+		self.runDaemon(self.startNumber, startcommand)
+
+	def runDaemon(self, number, startcommand):
+		if number != self.startNumber:
+			return
+		if self.sockClass.getMode() == MODE_ENDING and time.monotonic() < self.startEnd:
+			callLater(0.5, self.runDaemon, number, startcommand)
+		else:
+			self.console.ePopen(startcommand, self.daemonStarted, [number, startcommand])
 
 	def daemonStarted(self, result, retval, extra_args):
+		number, startcommand = extra_args
+		if number != self.startNumber:
+			return
 		result = str(result)
-		if "ERROR:" in result:
+		if "already running" in result and time.monotonic() < self.startEnd:
+			callLater(0.5, self.runDaemon, number, startcommand)
+		elif "ERROR:" in result:
+			self.startValue = None
 			showMessage(self.session, _("Error while starting EnigmaLight:\n\n%s") % result, "E", 15)
 		else:
-			# The daemon needs a moment to open its socket
-			callLater(1, self.switchMode, extra_args[0])
+			callLater(0.3, self.waitForDaemon, number)
+
+	def waitForDaemon(self, number):
+		"""The daemon needs a moment to open its socket, longer while the receiver boots"""
+		if number != self.startNumber:
+			return
+		if self.sockClass.ping():
+			value = self.startValue
+			self.startValue = None
+			self.switchMode(value)
+		elif time.monotonic() < self.startEnd:
+			callLater(0.5, self.waitForDaemon, number)
+		else:
+			self.startValue = None
+			showMessage(self.session, _("Error while starting EnigmaLight:\n\n%s") % _("The program does not answer."), "E", 15)
+
+	def getActiveMode(self):
+		"""The daemon may run since before the start of the GUI"""
+		if self.activeMode is None and self.lightsEnabled:
+			self.activeMode = "dynamic" if self.current_mode == "2" else "moodlamp"
+		return self.activeMode or self.getStartMode()
+
+	def getStartMode(self):
+		return "moodlamp" if config.plugins.enigmalight.mode.value == "1" else "dynamic"
 
 	def switchMode(self, value):
 		try:
@@ -274,7 +351,7 @@ class Controller(threading.Thread):
 			if value == "stop" or value == "sleep" and settings.standbymode.value == "0":
 				self.setStatusBarInfo(_("Stop lights.."))
 				server = settings.server.value and not settings.network_onoff.value
-				self.sockClass.setCommand("set mode 0\n" if server else "set mode stop\n")
+				self.setCommand("set mode 0\n" if server else "set mode stop\n")
 				self.switchWledOff()
 				if value == "stop":
 					self.showInfo(_("Control: Lights disabled."))
@@ -285,16 +362,21 @@ class Controller(threading.Thread):
 				self.writeMoodlamp()
 				return
 			if value == "configtest":
-				self.sockClass.setCommand("set mode 3\n")
+				self.activeMode = "moodlamp"
+				self.setCommand("set threshold 0\nset mode 3\n")
 				self.showInfo(_("Control: Lights enabled, mode[test]"))
 			elif value == "server":
-				self.sockClass.setCommand("set mode 0\n")
-			elif value == "moodlamp" or value != "dynamic" and settings.mode.value == "1":
-				self.writeMoodlamp()
-				self.showInfo(_("Control: Lights enabled, mode[%s]") % settings.moodlamp_mode.getText())
+				self.setCommand("set mode 0\n")
 			else:
+				if value == "wakeup":
+					self.activeMode = self.getActiveMode()
+				else:
+					self.activeMode = value if value in ("dynamic", "moodlamp") else self.getStartMode()
 				self.writeMode()
-				self.showInfo(_("Control: Lights enabled."))
+				if self.activeMode == "moodlamp":
+					self.showInfo(_("Control: Lights enabled, mode[%s]") % settings.moodlamp_mode.getText())
+				else:
+					self.showInfo(_("Control: Lights enabled."))
 			self.writeSettings()
 		except Exception:
 			logException(self.session)
@@ -306,19 +388,38 @@ class Controller(threading.Thread):
 			from .EL_Wled import switchOff
 			switchOff(self.configfile or settings.configfilepath.value)
 
-	def killEnigmalight(self, callback=None):
-		"""First ask the daemon to switch the lights off, then make sure that it is gone"""
+	def killEnigmalight(self, value=None):
+		"""
+		First ask the daemon to switch the lights off, then make sure that it is gone.
+		value: how to start it again after that, see Control. A function of a screen can't be used here, the screen
+		may be closed until then.
+		"""
+		self.startNumber += 1  # forget a start that is not finished
+		self.startValue = value
+		if self.killing:
+			return
+		self.killing = True
 		self.setStatusBarInfo(_("killEnigmalight.."))
-		self.sockClass.setCommand("set mode stop\n")
-		callLater(1, self.console.ePopen, "killall -9 enigmalight", self.killFinished, [callback])
+		self.setCommand("set mode stop\n")
+		callLater(0.5, self.waitForEnd, time.monotonic() + KILL_TIME)
+
+	def waitForEnd(self, end):
+		if self.sockClass.getMode() is not None and time.monotonic() < end:
+			callLater(0.5, self.waitForEnd, end)
+		else:
+			self.console.ePopen("killall -9 enigmalight", self.killFinished, [None])
 
 	def killFinished(self, result, retval, extra_args):
+		self.killing = False
 		self.switchWledOff()
 		self.sockClass.close()
+		self.wake.set()
 		self.setStatusBarInfo(_("Enigmalight killed."))
 		self.showInfo(_("Enigmalight killed."))
-		if extra_args[0] is not None:
-			extra_args[0]()
+		value = self.startValue
+		self.startValue = None
+		if value not in (None, "stop", "sleep"):
+			self.startDaemon(value)
 
 	def updateServer(self):
 		"""Starts or stops the web remote as it is set"""
@@ -339,8 +440,8 @@ class Controller(threading.Thread):
 	# Send settings to the daemon
 	#===============================================================================
 	def writeMode(self):
-		"""The mode from the settings"""
-		if config.plugins.enigmalight.mode.value == "1":
+		"""The mode the lights have or get"""
+		if self.getActiveMode() == "moodlamp":
 			self.writeMoodlamp()
 		else:
 			self.writeDynamic()
@@ -353,10 +454,10 @@ class Controller(threading.Thread):
 			data += self.getStaticColor()
 		elif mode == "4":
 			data += self.getFaderBrightness()
-		self.sockClass.setCommand(data)
+		self.setCommand(data)
 
 	def writeDynamic(self):
-		self.sockClass.setCommand("set threshold %s\nset mode 2\n" % config.plugins.enigmalight.threshold.value)
+		self.setCommand("set threshold %s\nset mode 2\n" % config.plugins.enigmalight.threshold.value)
 
 	def getStaticColor(self):
 		settings = config.plugins.enigmalight
@@ -379,9 +480,9 @@ class Controller(threading.Thread):
 
 	def writeSettings(self):
 		"""Send all values"""
-		moodlamp = config.plugins.enigmalight.mode.value == "1"
+		moodlamp = self.getActiveMode() == "moodlamp"
 		options = [self.getOption(name) for name in OPTIONS if not (moodlamp and name == "threshold")]
-		self.sockClass.setCommand(self.getAdjust() + "".join(options))
+		self.setCommand(self.getAdjust() + "".join(options))
 
 	def sendAll(self):
 		if self.lightsEnabled and self.sockClass.ping():
@@ -402,23 +503,24 @@ class Controller(threading.Thread):
 		settings = config.plugins.enigmalight
 		moodlamp = self.current_mode != "2"
 		if element is settings.mode:
-			if moodlamp != (element.value == "1"):
+			if self.activeMode != self.getStartMode():
+				self.activeMode = self.getStartMode()
 				self.writeMode()
 		elif element is settings.moodlamp_mode:
 			if moodlamp:
 				self.writeMoodlamp()
 		elif element in (settings.adjustr, settings.adjustg, settings.adjustb, settings.use_live_adjust):
-			self.sockClass.setCommand(self.getAdjust())
+			self.setCommand(self.getAdjust())
 		elif element in (settings.moodlamp_static_color_r, settings.moodlamp_static_color_g, settings.moodlamp_static_color_b):
 			if moodlamp:
-				self.sockClass.setCommand(self.getStaticColor())
+				self.setCommand(self.getStaticColor())
 		elif element is settings.moodlamp_fader_brightness:
 			if moodlamp:
-				self.sockClass.setCommand(self.getFaderBrightness())
-		else:
+				self.setCommand(self.getFaderBrightness())
+		elif not (moodlamp and element is settings.threshold):  # it would make dark colors black
 			for name in OPTIONS:
 				if element is getattr(settings, name):
-					self.sockClass.setCommand(self.getOption(name))
+					self.setCommand(self.getOption(name))
 					break
 
 	#===============================================================================
@@ -433,7 +535,7 @@ class Controller(threading.Thread):
 		if not setClosest(element, value):
 			return False
 		element.save()
-		self.sockClass.setCommand(self.getOption(name))
+		self.setCommand(self.getOption(name))
 		return True
 
 	def setRemoteLights(self, value):
@@ -449,7 +551,7 @@ class Controller(threading.Thread):
 		settings = config.plugins.enigmalight
 		return {
 			"lights": self.lightsEnabled,
-			"mode": "dynamic" if settings.mode.value == "2" else "moodlamp",
+			"mode": self.getActiveMode(),
 			"status": self.getStatusText(),
 			"options": {option: getattr(settings, name).value for option, name in REMOTE_OPTIONS.items()}
 		}

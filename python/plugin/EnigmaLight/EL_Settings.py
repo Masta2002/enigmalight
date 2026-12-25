@@ -19,6 +19,8 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
+from threading import Thread
+
 from Components.ActionMap import ActionMap
 from Components.config import config
 from Components.Label import Label
@@ -28,6 +30,7 @@ from Screens.MessageBox import MessageBox
 from . import _
 from .__common__ import showMessage, testDaemonConnectivity
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
+from .EL_ThreadHelper import callLater, callOnMainThread
 
 
 class EL_Screen_Settings(EL_ConfigScreenBase):
@@ -35,6 +38,8 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 	def __init__(self, session, controller):
 		EL_ConfigScreenBase.__init__(self, session, controller)
 		self.networkChanged = False
+		self.testing = False
+		self.isClosed = []
 		self["txt_green"] = Label(_("Save"))
 		self["btn_green"] = Pixmap()
 		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"], {
@@ -114,8 +119,9 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 		self.updateStatusBar()
 
 	def updateWebRemote(self):
-		"""Runs when the screen closes: after Cancel the old values are back"""
-		self.controller.updateServer()
+		"""Runs when the screen closes: after Cancel the old values are back. A message is only possible after that"""
+		self.isClosed.append(True)
+		callLater(0, self.controller.updateServer)
 
 	def ok(self):
 		element = config.plugins.enigmalight.configfilepath
@@ -143,21 +149,48 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 
 	def restartEnigmaLight(self, answer):
 		if answer:
-			self.controller.killEnigmalight(self.startEnigmaLight)
+			self.controller.killEnigmalight("start")
 
-	def startEnigmaLight(self):
-		self.controller.Control("grabber", "start")
+	def getAddress(self):
+		settings = config.plugins.enigmalight
+		return settings.address.getText(), settings.port.value
 
 	def keySave(self):
-		settings = config.plugins.enigmalight
-		address = "%s:%s" % (settings.address.getText(), settings.port.value)
-		if settings.network_onoff.value and not testDaemonConnectivity(settings.address.getText(), settings.port.value):
-			showMessage(self.session, _("Enigmalight can't connect with %s,\ncheck your input and try again.") % address, "W")
+		if self.testing:
 			return
+		if not config.plugins.enigmalight.network_onoff.value:
+			self.saveAndClose()
+			return
+		self.testing = True
+		self["help"].text = _("Connecting to %s:%s...") % self.getAddress()
+		Thread(target=self.testThread, args=(self.getAddress(), self.isClosed), daemon=True).start()
+
+	def testThread(self, address, isClosed):
+		"""An address that does not answer needs some seconds"""
+		connected = testDaemonConnectivity(*address)
+
+		def finished():
+			if not isClosed:  # nothing of a closed screen can be used
+				self.testFinished(address, connected)
+
+		callOnMainThread(finished)
+
+	def testFinished(self, address, connected):
+		self.testing = False
+		self.updateHelp()
+		if address != self.getAddress():
+			return  # changed in the meantime, so it has to be saved again
+		if connected:
+			self.saveAndClose()
+		else:
+			showMessage(self.session, _("Enigmalight can't connect with %s,\ncheck your input and try again.") % ("%s:%s" % address), "W")
+
+	def saveAndClose(self):
+		settings = config.plugins.enigmalight
 		self.saveSettings()
 		if self.networkChanged:
 			if settings.network_onoff.value:
-				question = _("Do you want to (re)start the client and connect with %s ?") % address
+				question = _("Do you want to (re)start the client and connect with %s ?") % ("%s:%s" % self.getAddress())
 			else:
 				question = _("Do you want to (re)start the client ?")
 			self.session.openWithCallback(self.networkConfirmed, MessageBox, question, MessageBox.TYPE_YESNO)

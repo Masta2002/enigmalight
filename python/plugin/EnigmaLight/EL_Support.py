@@ -50,7 +50,7 @@ def getLogFiles():
 	"""The logs of the chosen folder and the ones from before in /tmp"""
 	files = []
 	for folder in dict.fromkeys((getLogPath(), TMP_PATH)):
-		for name in ("enigmalight_gui_crash.txt", "enigmalight_gui.log", "enigmalight_hue.log", "enigmalight.log", "enigmalight.log.old.1", "enigmalight.log.old.2"):
+		for name in ("enigmalight_gui_crash.txt", "enigmalight_gui.log.old.1", "enigmalight_gui.log", "enigmalight_hue.log.old.1", "enigmalight_hue.log", "enigmalight.log", "enigmalight.log.old.1", "enigmalight.log.old.2"):
 			if os.path.isfile(os.path.join(folder, name)):
 				files.append(os.path.join(folder, name))
 	return files

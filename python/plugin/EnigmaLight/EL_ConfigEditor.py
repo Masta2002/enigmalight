@@ -34,6 +34,7 @@ from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLights, ConfigEr
 from .EL_Control import TEST_CONFIG
 from .EL_Hue import Hue
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
+from .EL_ThreadHelper import callLater
 
 # start point -> widget with the picture
 PICTURES = {
@@ -163,13 +164,10 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		if kind != "Philips Hue":
 			entries.append(entry(_("- Color order:"), settings.color_order))
 		entries += [
-			entry(_("- Red Adjust:"), settings.config_r_adjust),
 			entry(_("- Red Gamma:"), settings.config_r_gamma),
 			entry(_("- Red Blacklevel:"), settings.config_r_blacklevel),
-			entry(_("- Green Adjust:"), settings.config_g_adjust),
 			entry(_("- Green Gamma:"), settings.config_g_gamma),
 			entry(_("- Green Blacklevel:"), settings.config_g_blacklevel),
-			entry(_("- Blue Adjust:"), settings.config_b_adjust),
 			entry(_("- Blue Gamma:"), settings.config_b_gamma),
 			entry(_("- Blue Blacklevel:"), settings.config_b_blacklevel)
 		]
@@ -182,10 +180,11 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			try:
 				self.hue.load()
 			except (OSError, ImportError) as err:
-				showMessage(self.session, _("The program for Philips Hue is missing:\n%s") % err, "W", 10)
 				settings.hue_also.value = False
 				if settings.type.value == "Philips Hue":
 					settings.type.value = settings.type.default
+				# no message can be opened while this screen opens
+				callLater(0, showMessage, self.session, _("The program for Philips Hue is missing:\n%s") % err, "W", 10)
 				return False
 		return used
 
@@ -230,9 +229,9 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			"address": settings.laddress.value,
 			"precision": settings.precision.value,
 			"colors": {
-				"r": (settings.config_r_gamma.value, settings.config_r_adjust.value, settings.config_r_blacklevel.value),
-				"g": (settings.config_g_gamma.value, settings.config_g_adjust.value, settings.config_g_blacklevel.value),
-				"b": (settings.config_b_gamma.value, settings.config_b_adjust.value, settings.config_b_blacklevel.value)
+				"r": (settings.config_r_gamma.value, settings.config_r_blacklevel.value),
+				"g": (settings.config_g_gamma.value, settings.config_g_blacklevel.value),
+				"b": (settings.config_b_gamma.value, settings.config_b_blacklevel.value)
 			}
 		}
 
@@ -289,7 +288,8 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def keyYellow(self):
 		if self.createFile():
-			self.controller.killEnigmalight(self.startTest)
+			self.controller.killEnigmalight("configtest")
+			self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=25, default=False)
 
 	#===============================================================================
 	# Write and test the file
@@ -318,10 +318,6 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			return False
 		return True
 
-	def startTest(self):
-		self.controller.Control("grabber", "configtest")
-		self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=20, default=False)
-
 	def testConfirmed(self, confirmed):
 		# This daemon runs with the test file, the next start has to read the real one
 		self.controller.killEnigmalight()
@@ -343,7 +339,4 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 		showMessage(self.session, _("enigmalight.conf successfully saved in /etc/"), timeout=4)
 		if self.controller.sockClass.connected:
 			# read the new file, but only switch the lights on if they were on
-			self.controller.killEnigmalight(self.restartLights if self.controller.lightsEnabled else None)
-
-	def restartLights(self):
-		self.controller.Control("grabber", "start")
+			self.controller.killEnigmalight("wakeup" if self.controller.lightsEnabled else None)

@@ -2,8 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
-"POT-Creation-Date: 2026-12-25 12:10+0100\n"
-"PO-Revision-Date: 2026-12-25 12:10+0100\n"
+"POT-Creation-Date: 2026-12-25 12:25+0100\n"
+"PO-Revision-Date: 2026-12-25 12:25+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -47,9 +47,6 @@ msgstr "- Ambioder-Genauigkeit:"
 
 msgid "- Auto speed:"
 msgstr "- Automatische Geschwindigkeit:"
-
-msgid "- Blue Adjust:"
-msgstr "- Blau Abgleich:"
 
 msgid "- Blue Blacklevel:"
 msgstr "- Blau Schwarzwert:"
@@ -139,9 +136,6 @@ msgstr "- Helligkeit : %s\t"
 msgid "- Gamma correction 1-10:"
 msgstr "- Gammakorrektur 1-10:"
 
-msgid "- Green Adjust:"
-msgstr "- Grün Abgleich:"
-
 msgid "- Green Blacklevel:"
 msgstr "- Grün Schwarzwert:"
 
@@ -198,9 +192,6 @@ msgstr "- Port:"
 
 msgid "- Profile:"
 msgstr "- Profil:"
-
-msgid "- Red Adjust:"
-msgstr "- Rot Abgleich:"
 
 msgid "- Red Blacklevel:"
 msgstr "- Rot Schwarzwert:"
@@ -402,6 +393,10 @@ msgstr "Konfigurationsdatei:"
 #, python-format
 msgid "Connected: %d lamps, %d entertainment areas"
 msgstr "Verbunden: %d Lampen, %d Entertainment-Bereiche"
+
+#, python-format
+msgid "Connecting to %s:%s..."
+msgstr "Verbindung mit %s:%s..."
 
 msgid "Console"
 msgstr "Konsole"
@@ -619,6 +614,10 @@ msgstr "Nein"
 
 msgid "No Hue lamp has a place"
 msgstr "Keine Hue-Lampe hat einen Platz"
+
+#, python-format
+msgid "No connection: %s"
+msgstr "Keine Verbindung: %s"
 
 msgid "No lights are configured"
 msgstr "Es sind keine Lichter eingestellt"
@@ -870,6 +869,9 @@ msgid ""
 msgstr ""
 "Die Logs wurden gespeichert:\n"
 "%s"
+
+msgid "The program does not answer."
+msgstr "Das Programm antwortet nicht."
 
 #, python-format
 msgid ""

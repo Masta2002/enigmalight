@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:10+0100\n"
+"POT-Creation-Date: 2026-12-25 12:25+0100\n"
 "PO-Revision-Date: 2017-04-24 16:09+0200\n"
 "Last-Translator: Pr2\n"
 "Language-Team: \n"
@@ -49,9 +49,6 @@ msgstr "- Précision de l’environnement:"
 
 msgid "- Auto speed:"
 msgstr "- Vitess automatique:"
-
-msgid "- Blue Adjust:"
-msgstr "- Ajuster le BLEU:"
 
 msgid "- Blue Blacklevel:"
 msgstr "- Bleu niveu de noir:"
@@ -141,9 +138,6 @@ msgstr "- Luminosité du variateur: %s\t"
 msgid "- Gamma correction 1-10:"
 msgstr "- Correction Gamma 1-10:"
 
-msgid "- Green Adjust:"
-msgstr "- Ajuster vert:"
-
 msgid "- Green Blacklevel:"
 msgstr "- Niveau de noir du vert:"
 
@@ -200,9 +194,6 @@ msgstr ""
 
 msgid "- Profile:"
 msgstr "- Profil:"
-
-msgid "- Red Adjust:"
-msgstr "- Ajuster le rouge:"
 
 msgid "- Red Blacklevel:"
 msgstr "- Niveau de noir de rouge:"
@@ -403,6 +394,10 @@ msgstr ""
 
 #, python-format
 msgid "Connected: %d lamps, %d entertainment areas"
+msgstr ""
+
+#, python-format
+msgid "Connecting to %s:%s..."
 msgstr ""
 
 msgid "Console"
@@ -618,6 +613,10 @@ msgid "No"
 msgstr "Non"
 
 msgid "No Hue lamp has a place"
+msgstr ""
+
+#, python-format
+msgid "No connection: %s"
 msgstr ""
 
 msgid "No lights are configured"
@@ -859,6 +858,9 @@ msgstr ""
 msgid ""
 "The logs were saved:\n"
 "%s"
+msgstr ""
+
+msgid "The program does not answer."
 msgstr ""
 
 #, python-format

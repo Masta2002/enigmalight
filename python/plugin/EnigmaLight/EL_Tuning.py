@@ -49,6 +49,8 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		settings = config.plugins.enigmalight
 		self.sliders = (settings.adjustr, settings.adjustg, settings.adjustb)
 		self.profileElements = [getattr(settings, name) for name in PROFILE]
+		self.profile = settings.presets.value
+		self.profiles = {}  # changed ones, name: values. They are written with the other settings
 		self.oldService = None
 		self.sampleShown = False
 		self["txt_green"] = Label(_("Save"))
@@ -114,7 +116,7 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		if selected is settings.presets:
 			self.loadProfile()
 		elif any(selected is x for x in self.profileElements):
-			self.saveProfile()
+			self.profiles[self.profile] = self.getProfileValues()
 		elif selected is settings.sampleBackground or selected is settings.sampleBackground_mvi:
 			if settings.sampleBackground.value:
 				self.showSample()
@@ -125,13 +127,20 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	#===============================================================================
 	# Profiles
 	#===============================================================================
-	def getProfileFile(self):
-		return "%s/profiles/custom_%s.profile" % (PLUGIN_PATH, config.plugins.enigmalight.presets.value)
+	@staticmethod
+	def getProfileFile(name):
+		return "%s/profiles/custom_%s.profile" % (PLUGIN_PATH, name)
+
+	def getProfileValues(self):
+		return [x.value for x in self.profileElements]
 
 	def loadProfile(self):
+		self.profile = config.plugins.enigmalight.presets.value
 		try:
-			with open(self.getProfileFile(), encoding="utf-8") as handle:
-				values = handle.read().strip().split("|")
+			values = self.profiles.get(self.profile)
+			if values is None:
+				with open(self.getProfileFile(self.profile), encoding="utf-8") as handle:
+					values = handle.read().strip().split("|")
 		except OSError:
 			logException()
 			showMessage(self.session, _("Can't get settings from profile..."), "W", 10)
@@ -143,10 +152,11 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		if self.controller.lightsEnabled:
 			self.controller.writeSettings()
 
-	def saveProfile(self):
+	def saveProfiles(self):
 		try:
-			with open(self.getProfileFile(), "w", encoding="utf-8") as handle:
-				handle.write("|".join(x.value for x in self.profileElements))
+			for name, values in self.profiles.items():
+				with open(self.getProfileFile(name), "w", encoding="utf-8") as handle:
+					handle.write("|".join(values))
 		except OSError:
 			logException()
 			showMessage(self.session, _("Can't write settings to profile..."), "W", 10)
@@ -161,7 +171,8 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 			writeProc(ALPHA, "255")
 			self.sampleShown = True
 		picture = "%s/mvi/%s.mvi" % (PLUGIN_PATH, config.plugins.enigmalight.sampleBackground_mvi.value)
-		self.controller.console.ePopen("/usr/bin/showiframe '%s'" % picture)
+		# without a function for the end Enigma2 waits for the program
+		self.controller.console.ePopen("/usr/bin/showiframe '%s'" % picture, lambda *args: None)
 
 	def hideSample(self):
 		if not self.sampleShown:
@@ -181,13 +192,8 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 	# Keys
 	#===============================================================================
 	def keySave(self):
+		self.saveProfiles()
 		self.saveSettings()
-		self.close()
-
-	def keyCancel(self):
-		# The profiles are already saved, so there is nothing to ask
-		for item in self["config"].list:
-			item[1].cancel()
 		self.close()
 
 	def keyNext(self):

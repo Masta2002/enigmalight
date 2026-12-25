@@ -269,14 +269,11 @@ config.plugins.enigmalight.m_3dmode = ConfigSelection(default="1", choices=[
 	("3", _("SidebySide"))
 ])
 
-config.plugins.enigmalight.config_r_adjust = ConfigFloat(default=[1, 0], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_r_gamma = ConfigFloat(default=[0, 91], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_r_blacklevel = ConfigFloat(default=[0, 0], limits=[(0, 9), (0, 99)])
-config.plugins.enigmalight.config_g_adjust = ConfigFloat(default=[0, 96], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_g_gamma = ConfigFloat(default=[0, 86], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_g_blacklevel = ConfigFloat(default=[0, 0], limits=[(0, 9), (0, 99)])
 
-config.plugins.enigmalight.config_b_adjust = ConfigFloat(default=[0, 80], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_b_gamma = ConfigFloat(default=[0, 95], limits=[(0, 9), (0, 99)])
 config.plugins.enigmalight.config_b_blacklevel = ConfigFloat(default=[0, 0], limits=[(0, 9), (0, 99)])
 

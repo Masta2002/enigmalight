@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:10+0100\n"
+"POT-Creation-Date: 2026-12-25 12:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,9 +51,6 @@ msgid "- Ambioder precision:"
 msgstr ""
 
 msgid "- Auto speed:"
-msgstr ""
-
-msgid "- Blue Adjust:"
 msgstr ""
 
 msgid "- Blue Blacklevel:"
@@ -144,9 +141,6 @@ msgstr ""
 msgid "- Gamma correction 1-10:"
 msgstr ""
 
-msgid "- Green Adjust:"
-msgstr ""
-
 msgid "- Green Blacklevel:"
 msgstr ""
 
@@ -202,9 +196,6 @@ msgid "- Port:"
 msgstr ""
 
 msgid "- Profile:"
-msgstr ""
-
-msgid "- Red Adjust:"
 msgstr ""
 
 msgid "- Red Blacklevel:"
@@ -404,6 +395,10 @@ msgstr ""
 
 #, python-format
 msgid "Connected: %d lamps, %d entertainment areas"
+msgstr ""
+
+#, python-format
+msgid "Connecting to %s:%s..."
 msgstr ""
 
 msgid "Console"
@@ -607,6 +602,10 @@ msgid "No"
 msgstr ""
 
 msgid "No Hue lamp has a place"
+msgstr ""
+
+#, python-format
+msgid "No connection: %s"
 msgstr ""
 
 msgid "No lights are configured"
@@ -846,6 +845,9 @@ msgstr ""
 msgid ""
 "The logs were saved:\n"
 "%s"
+msgstr ""
+
+msgid "The program does not answer."
 msgstr ""
 
 #, python-format

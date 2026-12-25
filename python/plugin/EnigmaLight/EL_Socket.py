@@ -20,12 +20,13 @@ PORT = 6767
 
 class EL_Socket:
 	"""
-	The controller thread asks for the state twice a second, the screens send commands from the main thread.
+	The controller thread asks for the state, the screens send commands from the main thread.
 	The lock keeps a question and its answer together.
 	"""
 
 	def __init__(self):
 		self.sock = None
+		self.failed = False
 		self.lock = RLock()
 
 	@property
@@ -37,8 +38,11 @@ class EL_Socket:
 			if self.sock is None:
 				try:
 					self.sock = socket.create_connection((HOST, PORT), timeout=2)
+					self.failed = False
 				except OSError as err:
-					log("", self, "no connection: %s" % err)
+					if not self.failed:  # only once, the state is asked all the time
+						log("", self, "no connection: %s" % err)
+					self.failed = True
 			return self.connected
 
 	def close(self):
@@ -79,11 +83,12 @@ class EL_Socket:
 	def ping(self):
 		return self.getCommand("ping") == "ping"
 
-	def getPid(self):
-		return self.getCommand("get pidnr")
-
 	def getMode(self):
 		return self.getCommand("get mode")
+
+	def getError(self):
+		"""The names of the devices that do not work, - if there is no error"""
+		return self.getCommand("get error")
 
 	def getFPS(self):
 		return self.getCommand("get fps")

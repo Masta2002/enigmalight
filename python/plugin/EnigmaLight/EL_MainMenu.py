@@ -115,7 +115,7 @@ class EL_Screen_MainMenu(EL_ScreenBase, EL_Helper_HorizontalMenu):
 
 	def keyGreen(self):
 		self.setButtons(())
-		self.controller.Control("start", "dynamic")
+		self.controller.Control("start", "start")
 
 	def keyRed(self):
 		self.controller.Control("grabber", "stop")
