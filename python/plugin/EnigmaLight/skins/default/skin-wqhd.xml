@@ -202,6 +202,11 @@
         <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="2040,1131" size="29,29" alphatest="blend" scale="1"/>
         <widget name="btn_greenText" position="2093,1120" zPosition="9" size="400,49" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;32" />
 
+        <!-- Statusbar -->
+        <widget name="statusbar" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/statusbar-fs8.png" zPosition="10" position="0,1307" size="2560,133" alphatest="blend" scale="1"/>
+        <widget name="txt_statusbar" transparent="1" zPosition="20" valign="center" position="37,1333" size="1333,133" font="OpenSans; 32" foregroundColor="#ffffff" backgroundColor="#000000" halign="left"/>
+        <widget name="txt_statusbar_info" transparent="1" zPosition="20" valign="center" position="1600,1333" size="427,133" font="OpenSans; 32" foregroundColor="#ffffff" backgroundColor="#000000" halign="right"/>
+
     </screen>
 
     <screen name="EL_Screen_ConfigEditor" position="0,0" size="2560,1440" title=" " flags="wfNoBorder" backgroundColor="#000000">

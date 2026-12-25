@@ -3,7 +3,7 @@
 Sends the color of the picture to one WifiLight / LimitlessLED / MiLight lamp.
 
 The enigmalight daemon starts this script and writes one line per picture: three values from 0 to 1.
-The address of the bridge is in wifilight.conf: ip|port
+The address of the bridge: wifilight.py IP PORT, without it wifilight.conf is used: ip|port
 """
 import colorsys
 import os
@@ -27,11 +27,14 @@ def getMessages(r, g, b):
 
 def main():
 	try:
-		with open(CONFIG) as handle:
-			ip, port = handle.read().strip().split("|")[:2]
+		if len(sys.argv) > 2:
+			ip, port = sys.argv[1:3]
+		else:
+			with open(CONFIG) as handle:
+				ip, port = handle.read().strip().split("|")[:2]
 		address = (ip, int(port))
 	except (OSError, ValueError) as err:
-		sys.exit("Can't read %s: %s" % (CONFIG, err))
+		sys.exit("No address of the bridge: %s" % err)
 
 	sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 

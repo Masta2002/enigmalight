@@ -148,6 +148,8 @@ class Controller(threading.Thread):
 			place = _("Local [Wifilight] %s:%s") % (settings.wifilight_ip.getText(), settings.wifilight_port.value)
 		elif settings.type.value in ("WLED", "UDP"):
 			place = "%s %s" % (settings.type.value, settings.udp_ip.getText())
+		elif settings.type.value == "Philips Hue":
+			place = "Philips Hue"
 		else:
 			place = _("Local")
 

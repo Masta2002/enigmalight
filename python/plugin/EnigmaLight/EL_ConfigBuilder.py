@@ -10,6 +10,7 @@ the Free Software Foundation, either version 2 of the License, or
 (at your option) any later version.
 """
 
+import os
 from collections import namedtuple
 
 # position: left, top, right or bottom; the scan ranges are percent of the picture
@@ -50,11 +51,41 @@ ATMO_FIRST_CHANNEL = 4
 COLOR_ORDERS = {"0": "rgb", "1": "bgr", "2": "gbr", "3": "grb", "4": "brg", "5": "rbg"}
 COLORS = {"r": ("red", "FF0000"), "g": ("green", "00FF00"), "b": ("blue", "0000FF")}
 
-WIFILIGHT_COMMAND = "python3 /home/elight-addons/wifilight/wifilight.py"
+SCRIPTS = "/home/elight-addons/wifilight/"
+WIFILIGHT_SCRIPT = SCRIPTS + "wifilight.py"
+HUE_SCRIPT = SCRIPTS + "philips_hue/hue.py"
+
+# The place of a Hue lamp and the part of the picture it shows: position, hmin, hmax, vmin, vmax
+HUE_AREAS = {
+	"left": Light("left", 0, 30, 0, 100),
+	"right": Light("right", 70, 100, 0, 100),
+	"top": Light("top", 0, 100, 0, 30),
+	"bottom": Light("bottom", 0, 100, 70, 100),
+	"top-left": Light("left", 0, 40, 0, 50),
+	"top-right": Light("right", 60, 100, 0, 50),
+	"bottom-left": Light("left", 0, 40, 50, 100),
+	"bottom-right": Light("right", 60, 100, 50, 100),
+	"all": Light("top", 0, 100, 0, 100)
+}
+
+
+def _(text):
+	"""Only marks the text, the editor translates it"""
+	return text
 
 
 class ConfigError(Exception):
 	"""The settings can not be written to a working config file"""
+
+	def __init__(self, text, *values):
+		Exception.__init__(self, text % values if values else text)
+		self.text = text
+		self.values = values
+
+
+def findScript(filename):
+	"""Some images only keep the compiled file"""
+	return filename + "c" if os.path.isfile(filename + "c") and not os.path.isfile(filename) else filename
 
 
 def formatFloat(value):
@@ -125,11 +156,14 @@ def _deviceLines(s, lights):
 	channels = len(lights) * 3
 
 	if kind == "WifiLight":
-		return ["name wifilight", "output " + WIFILIGHT_COMMAND, "type popen", "interval 100000", "channels 3"]
+		if s["wifilight_ip"] == "0.0.0.0":
+			raise ConfigError(_("The IP address is missing"))
+		command = "python3 %s %s %d" % (findScript(WIFILIGHT_SCRIPT), s["wifilight_ip"], s["wifilight_port"])
+		return ["name wifilight", "output " + command, "type popen", "interval 100000", "channels 3"]
 
 	device = SERIAL_TYPES.get(kind) or USB_TYPES.get(kind) or UDP_TYPES.get(kind)
 	if device is None:
-		raise ConfigError("Unknown device type: %s" % kind)
+		raise ConfigError(_("Unknown device type: %s"), kind)
 
 	lines = ["name ambilight", "type " + device]
 	interval = INTERVALS[device]
@@ -146,10 +180,10 @@ def _deviceLines(s, lights):
 				lines.append("address %d" % s["address"])
 	elif kind in UDP_TYPES:
 		if s["ip"] == "0.0.0.0":
-			raise ConfigError("The IP address is missing")
+			raise ConfigError(_("The IP address is missing"))
 		lines.append("output %s:%d" % (s["ip"], s["port"]))
 		if kind == "UDP" and channels > UDP_CHANNELS:
-			raise ConfigError("Too many lights: %d of %d channels" % (channels, UDP_CHANNELS))
+			raise ConfigError(_("Too many lights: %d of %d channels"), channels, UDP_CHANNELS)
 	else:
 		lines.append("output " + s["output"])
 		lines.append("rate %d" % s["rate"])
@@ -163,33 +197,71 @@ def _deviceLines(s, lights):
 	elif kind.startswith("Sedulight"):
 		start = kind[len("Sedulight "):len("Sedulight 5A A0")]
 		if channels > SEDU_CHANNELS[start]:
-			raise ConfigError("Too many lights: %d of %d channels" % (channels, SEDU_CHANNELS[start]))
+			raise ConfigError(_("Too many lights: %d of %d channels"), channels, SEDU_CHANNELS[start])
 		channels = SEDU_CHANNELS[start]
 		interval = 10000
 		lines += ["prefix " + start, "postfix A5", "delayafteropen 1000000"]
 
 	if kind in ("Atmolight", "Karatelight", "Oktolight") and channels > 255:
-		raise ConfigError("Too many lights: %d of %d channels" % (channels, 255))
+		raise ConfigError(_("Too many lights: %d of %d channels"), channels, 255)
 
 	return lines + ["interval %d" % interval, "channels %d" % channels]
 
 
+def hueChannelLight(channel):
+	"""The entertainment area knows the place in the room: x from left to right, z from bottom to top, both -1 to 1"""
+	left = round(min(70, max(0, (channel["x"] + 1) * 50 - 15)))
+	top = round(min(50, max(0, (1 - channel["z"]) * 50 - 25)))
+	return Light("left" if channel["x"] < 0 else "right", left, left + 30, top, top + 50)
+
+
+def buildHueLights(hue):
+	"""Returns the lights and the names the script needs, in the same order"""
+	if hue["area"]:
+		return [hueChannelLight(x) for x in hue["channels"]], [str(x["id"]) for x in hue["channels"]]
+	return [HUE_AREAS[place] for lamp, place in hue["lamps"]], [lamp for lamp, place in hue["lamps"]]
+
+
+def _hueLines(hue):
+	if not hue["connected"]:
+		raise ConfigError(_("The Hue bridge is not connected"))
+	lights, targets = buildHueLights(hue)
+	if not lights:
+		raise ConfigError(_("The Hue area has no lamps") if hue["area"] else _("No Hue lamp has a place"))
+	command = ["python3", findScript(HUE_SCRIPT)]
+	if hue["restore"]:
+		command.append("--restore")
+	if hue["area"]:
+		command += ["--area", hue["area"]]
+	lines = ["name hue", "output " + " ".join(command + targets), "type popen"]
+	return lines + ["interval %d" % (25000 if hue["area"] else 100000), "channels %d" % (len(lights) * 3)], lights
+
+
 def buildConfig(s):
 	"""Returns the whole file as text. Raises ConfigError if the settings can not work."""
-	if s["type"] in ("WifiLight", "Ambioder"):
+	hue = s.get("hue")  # alone or additional to another device
+	if s["type"] == "Philips Hue":
+		lights = []
+	elif s["type"] in ("WifiLight", "Ambioder"):
 		# one lamp shows the average color of the whole picture
 		lights = [Light("top", 0, 100, 0, 100)]
 	else:
 		lights = buildLights(s)
-	if not lights:
-		raise ConfigError("No lights are configured")
-
-	out = ["[global]", "interface 127.0.0.1", "port 19333", "", "[device]"]
-	device = _deviceLines(s, lights)
-	out += device + ["debug off", ""]
-	name = device[0].split()[1]
+	if not lights and s["type"] != "Philips Hue":
+		raise ConfigError(_("No lights are configured"))
 
 	order = COLOR_ORDERS[s["color_order"]]
+	# device, its lights, the order of the colors and the first channel
+	devices = []
+	if lights:
+		devices.append((_deviceLines(s, lights), lights, order, ATMO_FIRST_CHANNEL if s["type"] == "Atmolight" else 1))
+	if hue:
+		device, hueLights = _hueLines(hue)
+		devices.append((device, hueLights, "rgb", 1))
+
+	out = ["[global]", "interface 127.0.0.1", "port 19333", ""]
+	for device, lights, colors, channel in devices:
+		out += ["[device]"] + device + ["debug off", ""]
 	for color in order:
 		label, rgb = COLORS[color]
 		gamma, adjust, blacklevel = s["colors"][color]
@@ -203,12 +275,15 @@ def buildConfig(s):
 			""
 		]
 
-	channel = ATMO_FIRST_CHANNEL if s["type"] == "Atmolight" else 1
-	for number, light in enumerate(lights, 1):
-		out += ["[light]", "position " + light.position, "name " + lightName(number)]
-		for color in order:
-			out.append("color %s %s %d" % (COLORS[color][0], name, channel))
-			channel += 1
-		out += ["hscan %s %s" % (light.hmin, light.hmax), "vscan %s %s" % (light.vmin, light.vmax), ""]
+	number = 0
+	for device, lights, colors, channel in devices:
+		name = device[0].split()[1]
+		for light in lights:
+			number += 1
+			out += ["[light]", "position " + light.position, "name " + lightName(number)]
+			for color in colors:
+				out.append("color %s %s %d" % (COLORS[color][0], name, channel))
+				channel += 1
+			out += ["hscan %s %s" % (light.hmin, light.hmax), "vscan %s %s" % (light.vmin, light.vmax), ""]
 
 	return "\n".join(out)

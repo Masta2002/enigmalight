@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:38+0100\n"
+"POT-Creation-Date: 2026-12-25 11:59+0100\n"
 "PO-Revision-Date: 2017-04-24 16:09+0200\n"
 "Last-Translator: Pr2\n"
 "Language-Team: \n"
@@ -40,6 +40,9 @@ msgstr "- Ajuster le VERT\t%s"
 #, python-format
 msgid "- Adjust RED\t%s"
 msgstr "- Ajuster le ROUGE\t%s"
+
+msgid "- Also use Philips Hue lamps:"
+msgstr ""
 
 msgid "- Ambioder precision:"
 msgstr "- Précision de l’environnement:"
@@ -86,6 +89,9 @@ msgstr "- Ordre des couleurs:"
 msgid "- Configuration File"
 msgstr "- Fichier de configuration"
 
+msgid "- Connect the bridge:"
+msgstr ""
+
 msgid "- Daemon port:"
 msgstr "- Port du démon:"
 
@@ -125,6 +131,9 @@ msgstr "- Activer les lumières:"
 msgid "- Enable network mode (connect with other daemon):"
 msgstr "- Activer le mode réseau (connecter avec un autre démon):"
 
+msgid "- Entertainment area:"
+msgstr ""
+
 #, python-format
 msgid "- Fader brightness : %s\t"
 msgstr "- Luminosité du variateur: %s\t"
@@ -156,6 +165,9 @@ msgstr "- Combien de lampes à droite:"
 msgid "- How many lights Top:"
 msgstr "- Combien de lampes en haut:"
 
+msgid "- IP address (0.0.0.0 = search):"
+msgstr ""
+
 msgid "- IP address:"
 msgstr ""
 
@@ -176,6 +188,9 @@ msgstr "- Luminosité minimale:"
 
 msgid "- Minimal Saturation 0.00-1.00:"
 msgstr "- Saturation minimale 0.00-1.00:"
+
+msgid "- Mode:"
+msgstr ""
 
 msgid "- Moodlamp Mode:"
 msgstr "- Mode éclairage lunaire:"
@@ -264,6 +279,9 @@ msgstr "- Utiliser la programmation:"
 msgid "- Use remoteserver:"
 msgstr "- Utiliser le serveur distant:"
 
+msgid "- When the lights go off:"
+msgstr ""
+
 msgid "- Where is the first LED:"
 msgstr "- Où démarre la LED 1:"
 
@@ -287,6 +305,13 @@ msgstr "-- Combien de lampes en bas à droite:"
 
 msgid "About EnigmaLight / Box information"
 msgstr "A propos de EnigmaLight / Information"
+
+msgid "Architecture:"
+msgstr ""
+
+#, python-format
+msgid "Authors: %s"
+msgstr ""
 
 msgid "Automatic"
 msgstr "Automatique"
@@ -342,6 +367,9 @@ msgstr "Impossible de créer les paramètres du profile…"
 msgid "Cancel"
 msgstr "Annuler"
 
+msgid "Chipset:"
+msgstr ""
+
 msgid "Circles"
 msgstr "Cercles"
 
@@ -366,6 +394,13 @@ msgstr "Editeur de configuration"
 
 msgid "Configfile not found!"
 msgstr "Ficher de configuration non trouvé!"
+
+msgid "Configuration File:"
+msgstr ""
+
+#, python-format
+msgid "Connected: %d lamps, %d entertainment areas"
+msgstr ""
 
 msgid "Control EnigmaLight from browser. Everybody in your network can use it, there is no password."
 msgstr ""
@@ -436,6 +471,12 @@ msgstr "Débogage -> Console"
 msgid "Debug -> Console + Logfile"
 msgstr "Débogage -> Console + fichier log"
 
+msgid "Device type Philips Hue, press OK on \"Connect the bridge\" and then the button on the bridge. Give every lamp its place, or create an entertainment area in the Hue app for fast lights."
+msgstr ""
+
+msgid "Device type:"
+msgstr ""
+
 msgid "Disable timer function in standbymode "
 msgstr "Désactiver la fonction timer en mode veille "
 
@@ -476,6 +517,9 @@ msgstr ""
 msgid "Enigmalight killed."
 msgstr "Enigmalight a été tué."
 
+msgid "Entertainment (fast)"
+msgstr ""
+
 #, python-format
 msgid ""
 "Error while starting EnigmaLight:\n"
@@ -501,6 +545,9 @@ msgid "Help"
 msgstr "Aide"
 
 msgid "How do I start?"
+msgstr ""
+
+msgid "How do I use Philips Hue?"
 msgstr ""
 
 msgid "How do I use WLED?"
@@ -530,6 +577,9 @@ msgstr "GAUCHE [bas]"
 msgid "LEFT [top]"
 msgstr "GAUCHE [haut]"
 
+msgid "Lamps as before"
+msgstr ""
+
 msgid "Lights off"
 msgstr "Eclairage éteind"
 
@@ -546,8 +596,14 @@ msgstr "Local"
 msgid "Local [Wifilight] %s:%s"
 msgstr "Local [Wifilight] %s:%s"
 
+msgid "Looking for the Hue bridge..."
+msgstr ""
+
 msgid "Manual"
 msgstr "Manuel"
+
+msgid "Model:"
+msgstr ""
 
 msgid "Moodlamp"
 msgstr "Lampe lunaire"
@@ -560,6 +616,15 @@ msgstr ""
 
 msgid "No"
 msgstr "Non"
+
+msgid "No Hue lamp has a place"
+msgstr ""
+
+msgid "No lights are configured"
+msgstr ""
+
+msgid "Normal (slow)"
+msgstr ""
 
 msgid "Not Running"
 msgstr "Ne fonctionne pas"
@@ -582,7 +647,15 @@ msgstr ""
 msgid "Otherwise WLED shows its own effect again when the lights are off"
 msgstr ""
 
+#, python-format
+msgid "Parts of the GUI: %s"
+msgstr ""
+
 msgid "Press 0 in the main menu, this stops EnigmaLight."
+msgstr ""
+
+#, python-format
+msgid "Press the button on the Hue bridge now (%d s)"
 msgstr ""
 
 msgid "Previous entry"
@@ -723,6 +796,9 @@ msgstr ""
 msgid "Stop lights.."
 msgstr "Arrêter les lampes."
 
+msgid "Switch the lamps off"
+msgstr ""
+
 msgid "Switch to dynamic mode"
 msgstr "Basculer en mode dynamique"
 
@@ -738,6 +814,24 @@ msgstr "HAUT [droite]"
 msgid "TV backlight"
 msgstr "TV rétroéclairage"
 
+msgid "The Hue area has no lamps"
+msgstr ""
+
+#, python-format
+msgid ""
+"The Hue bridge can't be connected:\n"
+"%s"
+msgstr ""
+
+msgid "The Hue bridge is not connected"
+msgstr ""
+
+msgid "The IP address is missing"
+msgstr ""
+
+msgid "The button on the Hue bridge was not pressed"
+msgstr ""
+
 #, python-format
 msgid ""
 "The configfile can't be created:\n"
@@ -745,6 +839,12 @@ msgid ""
 msgstr ""
 
 msgid "The lights hang, what can I do?"
+msgstr ""
+
+#, python-format
+msgid ""
+"The program for Philips Hue is missing:\n"
+"%s"
 msgstr ""
 
 msgid ""
@@ -774,8 +874,16 @@ msgstr "Temps lorsque les lampes s’allument"
 msgid "To reload the configfile EnigmaLight needs a restart, restart now ?"
 msgstr "Pour recharger la configuration EnigmaLight doit être relancé, redémarrer maintenant?"
 
+#, python-format
+msgid "Too many lights: %d of %d channels"
+msgstr ""
+
 msgid "Top and Bottom"
 msgstr "Haut et bas"
+
+#, python-format
+msgid "Translations: %s"
+msgstr ""
 
 msgid "Tuning"
 msgstr "Réglage"
@@ -802,11 +910,19 @@ msgstr ""
 "ERREUR IMPREVUE: \n"
 "\n"
 
+#, python-format
+msgid "Unknown device type: %s"
+msgstr ""
+
 msgid "Use < > to jump with 10 in slider"
 msgstr "Utiliser < > pour sauter de 10 positions dans le curseur"
 
 msgid "Use enigmalight as client and connect with other daemon over network (not for local use)"
 msgstr "Utiliser enigmalight comme client et connecter avec un autre démon au travers du réseau (pas pour une usage local)"
+
+#, python-format
+msgid "Version: %s"
+msgstr ""
 
 msgid "Yes"
 msgstr "Oui"
@@ -815,6 +931,9 @@ msgid "Yes, copy it to /etc/enigmalight.conf."
 msgstr ""
 
 msgid "Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings."
+msgstr ""
+
+msgid "[ Additional lamps ]"
 msgstr ""
 
 msgid "[ Blackbar detection]"
@@ -847,6 +966,9 @@ msgstr "[ Divers ]"
 msgid "[ Network Settings ]"
 msgstr "[ Paramètres réseaux ]"
 
+msgid "[ Philips Hue ]"
+msgstr ""
+
 msgid "[ Remote ]"
 msgstr "[ Distant ]"
 
@@ -864,11 +986,47 @@ msgstr "[Serveur] Client connecté (%s)"
 msgid "[Server] Idle"
 msgstr "[Serveur] en attente"
 
+msgid "bottom"
+msgstr ""
+
+msgid "bottom left"
+msgstr ""
+
+msgid "bottom right"
+msgstr ""
+
 msgid "enigmalight.conf successfully saved in /etc/"
 msgstr "enigmalight.conf sauvegardé avec succès dans /etc/"
 
 msgid "killEnigmalight.."
 msgstr "TuerEnigmaLight.."
 
+msgid "left"
+msgstr ""
+
+msgid "none, create it in the Hue app"
+msgstr ""
+
+msgid "not used"
+msgstr ""
+
 msgid "off"
 msgstr "arrêt"
+
+msgid "press OK"
+msgstr ""
+
+msgid "right"
+msgstr ""
+
+msgid "top"
+msgstr ""
+
+msgid "top left"
+msgstr ""
+
+msgid "top right"
+msgstr ""
+
+msgid "whole picture"
+msgstr ""

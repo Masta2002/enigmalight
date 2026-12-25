@@ -121,7 +121,7 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 		if self.getSelected() is not element:
 			return 0  # Enigma2 opens the list of values
 		from .EL_PathSelector import EL_Screen_PathSelector
-		self.session.openWithCallback(self.savePathConfig, EL_Screen_PathSelector, element.value, _("Select configfile"))
+		self.session.openWithCallback(self.savePathConfig, EL_Screen_PathSelector, self.controller, element.value, _("Select configfile"))
 
 	def savePathConfig(self, path):
 		if path:

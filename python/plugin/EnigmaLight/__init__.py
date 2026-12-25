@@ -185,7 +185,19 @@ config.plugins.enigmalight.type = ConfigSelection(default="Atmolight", choices=[
 	("iBelight", "iBelight"),
 	("WifiLight", "WifiLight, limitlessled.."),
 	("WLED", "WLED (network)"),
-	("UDP", "UDP raw RGB (network)")
+	("UDP", "UDP raw RGB (network)"),
+	("Philips Hue", "Philips Hue")
+])
+
+config.plugins.enigmalight.hue_also = ConfigYesNo(default=False)
+config.plugins.enigmalight.hue_ip = ConfigIP(default=[0, 0, 0, 0])  # 0.0.0.0 = search
+config.plugins.enigmalight.hue_mode = ConfigSelection(default="normal", choices=[
+	("normal", _("Normal (slow)")),
+	("entertainment", _("Entertainment (fast)"))
+])
+config.plugins.enigmalight.hue_restore = ConfigSelection(default="off", choices=[
+	("off", _("Switch the lamps off")),
+	("restore", _("Lamps as before"))
 ])
 
 config.plugins.enigmalight.wifilight_ip = ConfigIP(default=[0, 0, 0, 0])

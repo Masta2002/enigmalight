@@ -20,6 +20,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 """
 from Components.ActionMap import ActionMap
+from Components.config import config
 from Components.Label import Label
 
 from . import _, VERSION
@@ -34,15 +35,22 @@ class EL_Screen_About(EL_ScreenBase):
 		self["content"] = Label("\n".join((
 			"EnigmaLight - Ambilight for Enigma2",
 			"",
-			"Version: \t" + VERSION,
+			_("Version: %s") % VERSION,
 			"",
-			"Authors: \tSpeedy1985 and Oktay Oeztueter",
-			"Translations: \tHolyMoly/Speedy1985/Dimitrij",
-			"Some GUI Code: \tDonDavici (c) 2012",
+			_("Authors: %s") % "Speedy1985, Oktay Oeztueter",
+			_("Translations: %s") % "HolyMoly, Speedy1985, Dimitrij",
+			_("Parts of the GUI: %s") % "DonDavici (c) 2012",
 			"",
 			"https://github.com/oe-mirrors/enigmalight"
 		)))
-		self["content2"] = Label("Model:\n %s\nChipset:\n %s\nArch:\n %s" % getBoxInformation())
+		settings = config.plugins.enigmalight
+		device = settings.type.getText()
+		if settings.type.value != "Philips Hue" and settings.hue_also.value:
+			device += " + Philips Hue"
+		self["content2"] = Label("\n".join("%s\n %s" % x for x in zip(
+			(_("Model:"), _("Chipset:"), _("Architecture:"), _("Device type:"), _("Configuration File:")),
+			getBoxInformation() + (device, settings.configfilepath.value)
+		)))
 		self["setupActions"] = ActionMap(["SetupActions", "ColorActions"], {
 			"cancel": self.close,
 			"ok": self.close

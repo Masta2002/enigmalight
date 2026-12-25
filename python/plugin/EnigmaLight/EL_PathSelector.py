@@ -26,16 +26,16 @@ from Components.FileList import FileList
 from Components.Label import Label
 from Components.Pixmap import Pixmap
 from Components.Sources.StaticText import StaticText
-from Screens.Screen import Screen
 
 from . import _
+from .EL_ScreenBase import EL_ScreenBase
 
 
-class EL_Screen_PathSelector(Screen):
+class EL_Screen_PathSelector(EL_ScreenBase):
 	"""Selects a file, closes with its path or None"""
 
-	def __init__(self, session, path, title):
-		Screen.__init__(self, session)
+	def __init__(self, session, controller, path, title):
+		EL_ScreenBase.__init__(self, session, controller)
 		folder, name = os.path.split(path)
 		if not os.path.isdir(folder):
 			folder, name = "/etc", ""

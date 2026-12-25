@@ -9,7 +9,7 @@ Ambient light for Enigma2 receivers: the LEDs behind the TV show the colors of t
 
 | Connection | Controllers |
 |---|---|
-| Network | WLED, all controllers that accept raw RGB bytes over UDP, WifiLight/LimitlessLED |
+| Network | WLED, all controllers that accept raw RGB bytes over UDP, WifiLight/LimitlessLED, Philips Hue |
 | USB, serial | Adalight/Momo, WLED (as Adalight with 115200 baud), Atmolight, Oktolight, Karatelight, Sedulight, Dioder, LTBL, AmbiODer |
 | USB | iBelight, Lightpack |
 
@@ -25,6 +25,17 @@ A `boblight.conf` can be used too.
 **WLED:** nothing has to be set up in WLED for the network, it listens on port 21324. The number of LEDs and the color
 order are set in WLED. Switch off the transitions there, otherwise the lights are slow.
 WLED is switched off together with the lights, this can be changed in the settings.
+
+**Philips Hue:** choose the device type *Philips Hue*, or *Also use Philips Hue lamps* together with another controller.
+Press OK on *Connect the bridge* and then the button on the bridge. There are two modes:
+
+- *Normal*: every lamp gets a place at the TV. The bridge accepts about 10 commands per second for all lamps together, so
+  this is good for one to three lamps
+- *Entertainment*: create an entertainment area in the Hue app first. The place of the lamps comes from the app and they
+  follow every picture
+
+The square bridge with current software is needed, not the round one of the first generation. The keys of the bridge are
+in `/etc/enigma2/enigmalight_hue.json`, the log is `/tmp/enigmalight/hue.log`.
 
 **One key of the remote control:** put the entry *EnigmaLight | on/off* on a key in the hotkey settings.
 

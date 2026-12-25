@@ -30,11 +30,10 @@ from Screens.MessageBox import MessageBox
 
 from . import _, CONFIG_FILE, TMP_PATH
 from .__common__ import showMessage
-from .EL_ConfigBuilder import buildConfig, buildLights, ConfigError
+from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLights, ConfigError
 from .EL_Control import TEST_CONFIG
+from .EL_Hue import Hue
 from .EL_ScreenBase import EL_ConfigScreenBase, entry, section
-
-WIFILIGHT_CONFIG = "/home/elight-addons/wifilight/wifilight.conf"
 
 # start point -> widget with the picture
 PICTURES = {
@@ -66,11 +65,17 @@ DEFAULTS = {
 # The controller knows the color order of its LEDs itself
 UDP_PORTS = {"WLED": 21324, "UDP": 19446}
 
+# These do not have a strip around the TV
+ONE_LAMP = ("Ambioder", "WifiLight")
+NO_STRIP = ONE_LAMP + ("Philips Hue",)
+
 
 class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def __init__(self, session, controller):
 		EL_ConfigScreenBase.__init__(self, session, controller)
+		self.hue = Hue(self.showHueText, self.hueChanged)
+		self.onClose.append(self.hue.close)
 		self["infoblock"] = Label()
 		self["btn_green"] = Pixmap()
 		self["btn_greenText"] = Label(_("Create configfile"))
@@ -116,14 +121,14 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			]
 		elif kind == "Lightpack2":
 			entries.append(entry(_("- Serial:"), settings.serial))
-		elif kind != "iBelight":
+		elif kind not in ("iBelight", "Philips Hue"):
 			entries += [
 				entry(_("- Device output:"), settings.output),
 				entry(_("- Device rate:"), settings.rate)
 			]
 		if kind == "Ambioder":
 			entries.append(entry(_("- Ambioder precision:"), settings.precision))
-		if kind not in ("Ambioder", "WifiLight"):  # these are one lamp
+		if kind not in NO_STRIP:
 			entries += [
 				section(_("[ Lights ]")),
 				entry(_("- With (floor) stand:"), settings.floorstand)
@@ -147,9 +152,17 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 				entry(_("- Scan depth Top:"), settings.scant),
 				entry(_("- Scan depth Bottom:"), settings.scanb)
 			]
+		if kind != "Philips Hue":
+			entries += [
+				section(_("[ Additional lamps ]")),
+				entry(_("- Also use Philips Hue lamps:"), settings.hue_also)
+			]
+		if self.usesHue():
+			entries += self.hue.getEntries()
+		entries.append(section(_("[ Color ]")))
+		if kind != "Philips Hue":
+			entries.append(entry(_("- Color order:"), settings.color_order))
 		entries += [
-			section(_("[ Color ]")),
-			entry(_("- Color order:"), settings.color_order),
 			entry(_("- Red Adjust:"), settings.config_r_adjust),
 			entry(_("- Red Gamma:"), settings.config_r_gamma),
 			entry(_("- Red Blacklevel:"), settings.config_r_blacklevel),
@@ -161,6 +174,26 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			entry(_("- Blue Blacklevel:"), settings.config_b_blacklevel)
 		]
 		return entries
+
+	def usesHue(self):
+		settings = config.plugins.enigmalight
+		used = settings.type.value == "Philips Hue" or settings.hue_also.value
+		if used:
+			try:
+				self.hue.load()
+			except (OSError, ImportError) as err:
+				showMessage(self.session, _("The program for Philips Hue is missing:\n%s") % err, "W", 10)
+				settings.hue_also.value = False
+				if settings.type.value == "Philips Hue":
+					settings.type.value = settings.type.default
+				return False
+		return used
+
+	def showHueText(self, text):
+		self["infoblock"].setText(text)
+
+	def hueChanged(self):
+		self.refreshList()
 
 	def getBeginElement(self):
 		settings = config.plugins.enigmalight
@@ -187,6 +220,9 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			"scanb": settings.scanb.value,
 			"output": settings.output.value,
 			"rate": settings.rate.value,
+			"hue": self.hue.getBuilderSettings() if self.usesHue() else None,
+			"wifilight_ip": settings.wifilight_ip.getText(),
+			"wifilight_port": settings.wifilight_port.value,
 			"ip": settings.udp_ip.getText(),
 			"port": settings.udp_port.value,
 			"serial": settings.serial.value.strip(),
@@ -202,12 +238,15 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def drawTv(self):
 		settings = config.plugins.enigmalight
-		oneLamp = settings.type.value in ("Ambioder", "WifiLight")
+		strip = settings.type.value not in NO_STRIP
 		begin = self.getBeginElement().value
 		for name, picture in PICTURES.items():
-			self[picture].setVisible(name == begin and not oneLamp)
-		self["pic_floor"].setVisible(settings.floorstand.value == "2" and not oneLamp)
-		leds = 1 if oneLamp else len(buildLights(self.getBuilderSettings()))
+			self[picture].setVisible(name == begin and strip)
+		self["pic_floor"].setVisible(settings.floorstand.value == "2" and strip)
+		values = self.getBuilderSettings()
+		leds = len(buildLights(values)) if strip else int(settings.type.value in ONE_LAMP)
+		if values["hue"]:
+			leds += len(buildHueLights(values["hue"])[0])
 		self["infoblock"].setText(_("LEDs: %d | Channels: %d") % (leds, leds * 3))
 
 	def valueChanged(self):
@@ -227,10 +266,13 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def ok(self):
 		element = config.plugins.enigmalight.output
+		if self.getSelected() is self.hue.connection:
+			self.hue.connect()
+			return
 		if self.getSelected() is not element:
 			return 0  # Enigma2 opens the list of values
 		from .EL_PathSelector import EL_Screen_PathSelector
-		self.session.openWithCallback(self.savePath, EL_Screen_PathSelector, element.value, _("Select devicepath"))
+		self.session.openWithCallback(self.savePath, EL_Screen_PathSelector, self.controller, element.value, _("Select devicepath"))
 
 	def savePath(self, path):
 		if path:
@@ -252,19 +294,26 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 	#===============================================================================
 	# Write and test the file
 	#===============================================================================
+	def saveSettings(self):
+		EL_ConfigScreenBase.saveSettings(self)
+		try:
+			self.hue.save()
+		except OSError as err:
+			showMessage(self.session, str(err), "W", 10)
+
 	def createFile(self):
 		"""Writes the file for the test. Returns False and shows a message if that is not possible"""
 		self.saveSettings()
-		settings = config.plugins.enigmalight
 		try:
 			text = buildConfig(self.getBuilderSettings())
 			os.makedirs(TMP_PATH, exist_ok=True)
 			with open(TEST_CONFIG, "w", encoding="utf-8") as handle:
 				handle.write(text)
-			if settings.type.value == "WifiLight":
-				with open(WIFILIGHT_CONFIG, "w", encoding="utf-8") as handle:
-					handle.write("%s|%s" % (settings.wifilight_ip.getText(), settings.wifilight_port.value))
-		except (ConfigError, OSError) as err:
+		except ConfigError as err:
+			text = _(err.text) % err.values if err.values else _(err.text)
+			showMessage(self.session, _("The configfile can't be created:\n%s") % text, "W", 10)
+			return False
+		except OSError as err:
 			showMessage(self.session, _("The configfile can't be created:\n%s") % err, "W", 10)
 			return False
 		return True
