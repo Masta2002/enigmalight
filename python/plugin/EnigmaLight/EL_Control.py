@@ -93,6 +93,7 @@ class Controller(threading.Thread):
 
 		self.console = Console()
 		self.httpServer = None
+		self.configfile = None  # the one the daemon was started with
 
 		self.isStandby = False
 		self.lightsEnabled = False
@@ -251,6 +252,7 @@ class Controller(threading.Thread):
 				showMessage(self.session, _("File %s not found.") % configfile, "W")
 				self.setStatusBarInfo(_("Configfile not found!"))
 				return
+			self.configfile = configfile
 			startcommand = "%s -c '%s'" % (START_COMMAND, configfile)
 		self.console.ePopen(startcommand, self.daemonStarted, [value])
 
@@ -269,6 +271,7 @@ class Controller(threading.Thread):
 				self.setStatusBarInfo(_("Stop lights.."))
 				server = settings.server.value and not settings.network_onoff.value
 				self.sockClass.setCommand("set mode 0\n" if server else "set mode stop\n")
+				self.switchWledOff()
 				if value == "stop":
 					self.showInfo(_("Control: Lights disabled."))
 				return
@@ -292,6 +295,13 @@ class Controller(threading.Thread):
 		except Exception:
 			logException(self.session)
 
+	def switchWledOff(self):
+		"""Without this WLED shows its own effect again when no more colors arrive"""
+		settings = config.plugins.enigmalight
+		if settings.wled_off.value and not settings.network_onoff.value:
+			from .EL_Wled import switchOff
+			switchOff(self.configfile or settings.configfilepath.value)
+
 	def killEnigmalight(self, callback=None):
 		"""First ask the daemon to switch the lights off, then make sure that it is gone"""
 		self.setStatusBarInfo(_("killEnigmalight.."))
@@ -299,6 +309,7 @@ class Controller(threading.Thread):
 		callLater(1, self.console.ePopen, "killall -9 enigmalight", self.killFinished, [callback])
 
 	def killFinished(self, result, retval, extra_args):
+		self.switchWledOff()
 		self.sockClass.close()
 		self.setStatusBarInfo(_("Enigmalight killed."))
 		self.showInfo(_("Enigmalight killed."))

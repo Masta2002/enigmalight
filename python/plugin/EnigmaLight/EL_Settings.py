@@ -63,6 +63,7 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 			entry(_("- 3D Mode:"), settings.m_3dmode, _("Turn on/off 3D Mode, SBS or TAB")),
 			entry(_("- Default lightmode:"), settings.mode),
 			entry(_("- Standby Mode:"), settings.standbymode, _("Turn off lights or use moodlamp in standby ")),
+			entry(_("- Switch off WLED with the lights:"), settings.wled_off, _("Otherwise WLED shows its own effect again when the lights are off")),
 			section(_("[ Blackbars ]")),
 			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
 			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),

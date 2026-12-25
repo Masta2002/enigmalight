@@ -24,6 +24,7 @@ A `boblight.conf` can be used too.
 
 **WLED:** nothing has to be set up in WLED for the network, it listens on port 21324. The number of LEDs and the color
 order are set in WLED. Switch off the transitions there, otherwise the lights are slow.
+WLED is switched off together with the lights, this can be changed in the settings.
 
 **One key of the remote control:** put the entry *EnigmaLight | on/off* on a key in the hotkey settings.
 

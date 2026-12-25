@@ -192,6 +192,7 @@ config.plugins.enigmalight.wifilight_ip = ConfigIP(default=[0, 0, 0, 0])
 config.plugins.enigmalight.wifilight_port = ConfigInteger(default=50000, limits=(1, 65535))
 
 config.plugins.enigmalight.udp_ip = ConfigIP(default=[0, 0, 0, 0])
+config.plugins.enigmalight.wled_off = ConfigYesNo(default=True)
 config.plugins.enigmalight.udp_port = ConfigInteger(default=21324, limits=(1, 65535))
 
 config.plugins.enigmalight.bus = ConfigInteger(default=0, limits=(0, 255))  # 0 = first device

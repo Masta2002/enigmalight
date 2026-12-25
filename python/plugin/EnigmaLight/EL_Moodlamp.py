@@ -78,8 +78,10 @@ class EL_Screen_Moodlamp(EL_ConfigScreenBase):
 		self.drawColor()
 
 	def drawColor(self):
-		# larger than the field in every skin, the rest is cut off
-		self["Canvas"].fill(0, 0, 1900, 60, getRGB(*[x.value for x in self.sliders]))
+		static = config.plugins.enigmalight.moodlamp_mode.value == "1"
+		self["canvas_text"].text = _("Static color:") if static else ""
+		# larger than the field in every skin, the rest is cut off. 0x212121 is the background of the skin
+		self["Canvas"].fill(0, 0, 2000, 60, getRGB(*[x.value for x in self.sliders]) if static else 0x212121)
 		self["Canvas"].flush()
 
 	def keySave(self):

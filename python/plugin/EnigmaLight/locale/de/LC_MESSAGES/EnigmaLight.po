@@ -2,8 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
-"POT-Creation-Date: 2026-12-25 11:24+0100\n"
-"PO-Revision-Date: 2026-12-25 11:24+0100\n"
+"POT-Creation-Date: 2026-12-25 11:38+0100\n"
+"PO-Revision-Date: 2026-12-25 11:38+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -246,6 +246,9 @@ msgstr "- Standby-Modus:"
 
 msgid "- Standby mode:"
 msgstr "- Standby-Modus:"
+
+msgid "- Switch off WLED with the lights:"
+msgstr "- WLED mit den Lichtern ausschalten:"
 
 msgid "- Threshold:"
 msgstr "- Schwellwert:"
@@ -575,6 +578,9 @@ msgstr "Den Konfigurationseditor öffnen, Gerät und Anzahl der LEDs wählen und
 
 msgid "Open the selected screen"
 msgstr "Gewählten Bildschirm öffnen"
+
+msgid "Otherwise WLED shows its own effect again when the lights are off"
+msgstr "Sonst zeigt WLED wieder seinen eigenen Effekt, wenn die Lichter aus sind"
 
 msgid "Press 0 in the main menu, this stops EnigmaLight."
 msgstr "Im Hauptmenü die 0 drücken, das beendet EnigmaLight."

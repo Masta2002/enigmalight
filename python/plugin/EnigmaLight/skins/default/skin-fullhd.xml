@@ -169,8 +169,8 @@
         <widget name="txt_green" position="285,840" zPosition="9" size="200,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
 
         <!-- Canvas -->
-        <widget source="canvas_text" render="Label" position="245,340" size="250,0" zPosition="10" halign="left" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1"  font="OpenSans;26" valign="center" />
-        <widget source="Canvas" render="Canvas" position="245,370" zPosition="10" size="1448,0"/>
+        <widget source="canvas_text" render="Label" position="245,340" size="250,30" zPosition="10" halign="left" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1"  font="OpenSans;26" valign="center" />
+        <widget source="Canvas" render="Canvas" position="245,370" zPosition="10" size="1448,30"/>
 
          <!-- Statusbar -->
         <widget name="statusbar" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/statusbar-fs8.png" zPosition="10" position="0,980" size="1920,100" alphatest="blend"/>

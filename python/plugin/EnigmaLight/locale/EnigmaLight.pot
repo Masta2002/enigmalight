@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:24+0100\n"
+"POT-Creation-Date: 2026-12-25 11:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -250,6 +250,9 @@ msgid "- Standby Mode:"
 msgstr ""
 
 msgid "- Standby mode:"
+msgstr ""
+
+msgid "- Switch off WLED with the lights:"
 msgstr ""
 
 msgid "- Threshold:"
@@ -563,6 +566,9 @@ msgid "Open the Config Editor, choose your device and the number of LEDs and pre
 msgstr ""
 
 msgid "Open the selected screen"
+msgstr ""
+
+msgid "Otherwise WLED shows its own effect again when the lights are off"
 msgstr ""
 
 msgid "Press 0 in the main menu, this stops EnigmaLight."
