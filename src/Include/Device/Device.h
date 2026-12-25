@@ -70,6 +70,7 @@ class CChannel
     //void SetSpeed(float speed)               { m_speed = speed; }
     //void SetGamma(float gamma)               { m_gamma = gamma; }
     void SetAdjust(float adjust)             { m_adjust = adjust; }
+    void SetMaster(float master)             { m_master = master; }
     //void SetBlacklevel(float blacklevel)     { m_blacklevel = blacklevel; }
     void SetSingleChange(float singlechange);
 
@@ -89,6 +90,7 @@ class CChannel
     float m_gamma;
     float m_adjust;
     float m_blacklevel;
+    float m_master;         //brightness of all lights together
     float m_singlechange;
 
     float   m_currentvalue; //value we're currently at

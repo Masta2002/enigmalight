@@ -59,6 +59,7 @@ class CGrabber : public CThread
         void SetBlackbar_v(bool blackbar_v) { m_blackbar_v  = blackbar_v; }  // sets blackbar vertical mode to enabled
         void SetBlackbar_f(int blackbar_f)  { m_blackbar_f = blackbar_f; } // when blackbar will be activated
         void Set3DMode(int _3dmode)       { m_3d_mode  = _3dmode; }       // 
+        void SetHdr(int hdr)              { m_hdr       = hdr; }          // format of the video, see HdrColor.h
         void SetGrabInfo(bool grabinfo)   { m_grabinfo  = grabinfo; }     // 
 
         void SetCluster(int cluster)      { m_cluster   = cluster; }      // Set cluster
@@ -83,6 +84,7 @@ class CGrabber : public CThread
         int             m_3d_mode;
         int             m_cluster;
         int             m_delay;
+        volatile int    m_hdr;
         int             m_adjust;
         int             m_vscan_depth; 
         int             m_hscan_depth; 

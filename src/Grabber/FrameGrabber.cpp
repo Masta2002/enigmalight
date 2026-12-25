@@ -162,6 +162,8 @@ bool CFrameGrabber::grabFrame(CBitmap* bitmap)
 	{
 		if (bitmap->GetXres() != xres || bitmap->GetYres() != yres)
 			bitmap->SetData((unsigned char*)malloc(xres * yres * 4), xres, yres);
+		m_hdrcolor.SetMode(m_grabber->m_hdr);
+		m_hdrcolor.Convert(&m_rgb[0], (size_t)xres * yres);
 		memcpy(bitmap->m_data, &m_rgb[0], m_rgb.size());
 		m_lastframe = GetTimeUs();
 		m_noVideo   = false;

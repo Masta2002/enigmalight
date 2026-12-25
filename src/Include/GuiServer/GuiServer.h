@@ -33,6 +33,7 @@
 #include <vector>
 
 //Utils
+#include "Util/Fader.h"
 #include "Util/Misc.h"
 #include "Util/Mutex.h"
 #include "Util/Thread.h"
@@ -81,13 +82,14 @@ class CGuiServer: public CThread
 
         void            SetConnectAddress(std::string address, int port)    { m_connectedaddress = address; m_connectedport = port; }
         void            SetInfo(float fps, int xres, int yres) { m_fps = fps; m_xres = xres; m_yres = yres; }
-        void            SetMode(int mode)                                   { m_mode = mode; }
+        void            SetMode(int mode);
         void            ClientConnected(bool b)                             { m_clientconnected = b; }
         int             GetMode()                                           { return m_mode; }
 
         int             m_color_sequence;
         volatile int    m_color;
         volatile int    m_brightness;     
+        CFader          m_fader;
 
     private:
 
@@ -113,6 +115,7 @@ class CGuiServer: public CThread
         bool     ParseSet(CGuiClient* client, const char *message, CMessage& messageOrg);
         bool     SetOption(const std::string& name, const std::string& value);
         bool     ParseSetMode(CGuiClient* client, const char *message);
+        void     CheckFader();
 
         bool     SendPing(CGuiClient* client);
 
@@ -120,6 +123,7 @@ class CGuiServer: public CThread
 
         //Other
         volatile int    m_mode;
+        int             m_nextmode;                         //the mode after the lights are faded out, -1 = none
         int             m_pidnr;
         int             m_xres, m_yres;
 

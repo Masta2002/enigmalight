@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Util/Fader.h"
 #include "Util/TcpSocket.h"
 #include "Util/MessageQueue.h"
 #include "Util/Mutex.h"
@@ -72,6 +73,7 @@ class CEnigmaLight
         std::deque<std::vector<unsigned char> > m_delayed; //last pictures for the delay
 
         void                        SetLocal        (bool local)    { m_local = local; }
+        void                        SetFader        (CFader* fader) { m_fader = fader; }
         int                         Connect(const char* address, int port, int usectimeout);
         const char*                 GetError()                      { return m_error.c_str(); }
 
@@ -108,6 +110,7 @@ class CEnigmaLight
         std::vector<std::string>    m_options;
         std::string                 m_lastoption; //place to store the last option retrieved by GetOption
 
+        CFader*                     m_fader; //brightness of all lights together
         CMainLoop*                  m_mainloop;
         bool                        InitLocal(std::vector<CLight>& lights, CMainLoop& mainloop);       
 

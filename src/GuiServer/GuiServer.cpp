@@ -44,6 +44,7 @@ CGuiServer::CGuiServer(CEnigmaLight* g_enigmalight) : m_enigmalight(g_enigmaligh
   m_grabber = NULL;
   m_client  = NULL;
   m_mode = 0;
+  m_nextmode = -1;
   m_pidnr = getpid();
   m_xres=m_yres = 0;
   m_fps = 0.0;
@@ -54,6 +55,8 @@ CGuiServer::CGuiServer(CEnigmaLight* g_enigmalight) : m_enigmalight(g_enigmaligh
 
   //Set socket address and port
   SetInterface("127.0.0.1",6767);
+
+  m_enigmalight->SetFader(&m_fader);
 }
 
 //Socket connection for GUI // Mainloop
@@ -65,6 +68,8 @@ void CGuiServer::Process()
   int64_t nextopen = 0;
   while(!m_stop)
   {
+    CheckFader();
+
     if (!m_socket.IsOpen() && GetTimeUs() >= nextopen)
     {
       if (nextopen == 0)
@@ -439,6 +444,41 @@ void CGuiServer::RemoveHandlers()
   m_grabber = NULL;
 }
 
+#define MODE_SERVER 0
+#define MODE_END    100
+
+//switches the lights, without lights they are faded out first
+void CGuiServer::SetMode(int mode)
+{
+  bool lights    = mode != MODE_SERVER && mode != MODE_END;
+  bool hadlights = m_mode != MODE_SERVER && m_mode != MODE_END;
+
+  if (lights)
+  {
+    m_nextmode = -1;
+    m_fader.On(!hadlights);
+  }
+  else if (hadlights)
+  {
+    m_nextmode = mode;
+    m_fader.Off();
+    CheckFader();
+    return;
+  }
+  m_mode = mode;
+}
+
+void CGuiServer::CheckFader()
+{
+  if (m_nextmode == -1 || !m_fader.IsDark())
+    return;
+
+  m_mode = m_nextmode;
+  m_nextmode = -1;
+  if (m_mode == MODE_SERVER)
+    m_fader.Reset(1000000); //the devices have to see that it is dark
+}
+
 static bool ToBool(const std::string& value)
 {
   bool b = false;
@@ -458,6 +498,11 @@ bool CGuiServer::SetOption(const std::string& name, const std::string& value)
   {
     if (m_grabber != NULL)
       m_grabber->SetCluster(atoi(value.c_str()));
+  }
+  else if (name == "hdr")
+  {
+    if (m_grabber != NULL)
+      m_grabber->SetHdr(atoi(value.c_str()));
   }
   else if (name == "delay")
   {
@@ -525,6 +570,14 @@ bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& mes
   if (name == "moodlamp_brightness")
   {
     SetFaderBrightness(Clamp(atoi(value.c_str()), 0, 255));
+  }
+  else if (name == "fade")
+  {
+    m_fader.SetTime(Clamp(atoi(value.c_str()), 0, 10000));
+  }
+  else if (name == "dim")
+  {
+    m_fader.SetBrightness(Clamp(atoi(value.c_str()), 1, 100) / 100.0f);
   }
   else if (name == "static_color")
   {

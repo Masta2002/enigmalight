@@ -848,6 +848,7 @@ void CMainLoop::FillChannels(std::vector<CChannel>& channels,
 {
 
 	list<CLight*> usedlights;
+	float master = m_guiserver.m_fader.GetValue();
 
 	CLock lock(m_mutex);
     
@@ -860,6 +861,8 @@ void CMainLoop::FillChannels(std::vector<CChannel>& channels,
 		int color = channels[i].GetColor();		
 		
 		int clientnr = -1;
+
+		channels[i].SetMaster(master);
 
 		if (light == -1 || color == -1){ //unused channel		
 			continue;
@@ -889,6 +892,8 @@ void CMainLoop::FillChannels(std::vector<CChannel>& channels,
 		{
 			//printf("no client for the light on this channel:%d\n",i);
 			channels[i].SetUsed(false);
+			if (master <= 0.0) //faded out, the old color must not come back
+				channels[i].SetFallback(0.0);
 			channels[i].SetValueToFallback();
 			channels[i].SetAdjust(1.0);
 			channels[i].SetValues(m_lights[light].GetSpeed(), 0.0, 1.0, 0.0);		

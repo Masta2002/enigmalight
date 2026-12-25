@@ -462,6 +462,7 @@ CEnigmaLight::CEnigmaLight()
   m_color_sequence = 0;
   m_local = false;
   m_mainloop = NULL;
+  m_fader = NULL;
 
   int padsize = 1;
   //get option name pad size so it looks pretty
@@ -738,6 +739,8 @@ void CEnigmaLight::ProcessImage(unsigned char* image, int xsize, int ysize, unsi
 
 int CEnigmaLight::SendRGB(int sync, int* outputused, CClient* client, int cluster_leds = 1)
 {
+  //the devices of this receiver do that later, after the gamma correction
+  float master = m_local || m_fader == NULL ? 1.0f : m_fader->GetValue();
   string data;
   
   char buf[4][100];
@@ -775,7 +778,7 @@ int CEnigmaLight::SendRGB(int sync, int* outputused, CClient* client, int cluste
     if(!m_local)
     {
       for (int c = 0; c < 3; ++c)
-        snprintf(buf[c], sizeof(buf[c]), "%.6f", rgb[c]);
+        snprintf(buf[c], sizeof(buf[c]), "%.6f", rgb[c] * master);
       
       data += "set light " + m_lights[i].m_name + " rgb " + buf[0] + " " + buf[1] + " " + buf[2] + "\n";
       

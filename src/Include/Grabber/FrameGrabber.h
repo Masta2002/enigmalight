@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "Util/Bitmap.h"
+#include "Util/HdrColor.h"
 #include "Util/TimeUtils.h"
 #include "Util/Lock.h"
 #include "Util/Log.h"
@@ -77,6 +78,7 @@ class CFrameGrabber
 
                 std::vector<unsigned char> m_buffer;            // output of grab
                 std::vector<unsigned char> m_rgb;
+                CHdrColor       m_hdrcolor;
 
 };
 

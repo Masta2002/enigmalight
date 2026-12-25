@@ -43,6 +43,7 @@ CChannel::CChannel()
   m_gamma = 1.0;
   m_adjust = 1.0;
   m_blacklevel = 0.0;
+  m_master = 1.0;
 }
 
 void CChannel::SetSingleChange(float singlechange)
@@ -106,7 +107,7 @@ float CChannel::GetValue(int64_t time)
   if (m_blacklevel != 1.0)
     outputvalue = (outputvalue * (1.0 - m_blacklevel)) + m_blacklevel;
   
-  return outputvalue;
+  return outputvalue * m_master;
 }
 
 #define RETRYTIME 10000000 //microseconds until a device that failed is set up again

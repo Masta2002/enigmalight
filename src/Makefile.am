@@ -35,6 +35,8 @@ enigmalight_SOURCES = \
 	Util/Daemonize.cpp \
 	Util/ColorTransform.cpp \
 	Util/BlackbarDetection.cpp \
+	Util/HdrColor.cpp \
+	Util/Fader.cpp \
 	GuiServer/GuiServer.cpp \
 	Grabber/Grabber.cpp \
 	Grabber/FrameGrabber.cpp \

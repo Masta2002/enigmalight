@@ -48,6 +48,7 @@ CGrabber::CGrabber(CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient
 	
 	stopLoop		= false;
 	m_3d_mode       = 1;        // Normal mode
+	m_hdr           = 0;		// Normal colors
 	m_delay         = 0;		// Video Delay	
 	m_blackbar_h	= false;	//
 	m_blackbar_v	= false;	//
