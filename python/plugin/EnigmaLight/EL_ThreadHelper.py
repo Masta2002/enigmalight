@@ -9,7 +9,10 @@ def callOnMainThread(func, *args, **kwargs):
 	if current_thread() is main_thread():
 		reactor.callLater(0, func, *args, **kwargs)
 	else:
-		reactor.callFromThread(func, *args, **kwargs)
+		try:
+			reactor.callFromThread(func, *args, **kwargs)
+		except AttributeError:
+			pass  # Enigma2 is closing, the main loop is already gone
 
 
 def callLater(seconds, func, *args, **kwargs):
