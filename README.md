@@ -1,21 +1,54 @@
-[![Build Status](https://travis-ci.com/nickersk/enigmalight.svg?branch=4.4)](https://travis-ci.com/nickersk/enigmalight) 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+# EnigmaLight
 
-Enigmalight - Copyright (C) 2015 Martijn Vos
+Ambient light for Enigma2 receivers: the LEDs behind the TV show the colors of the picture.
 
-some parts of this code were taken from
-- aio-grab
-- boblight-X11
+- **Program** `enigmalight` (C++, `src/`): reads the picture with `grab`, calculates the colors and sends them to the LED controller. It is also a server for other boblight clients
+- **Plugin** (Python 3, `python/plugin/EnigmaLight/`): switches the lights, tunes the colors, creates the configuration
 
-enigmalight is free software: you can redistribute it and/or modify it
-under the terms of the GNU General Public License as published by the
-Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+## Supported controllers
 
-enigmalight is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-See the GNU General Public License for more details.
+| Connection | Controllers |
+|---|---|
+| Network | WLED, all controllers that accept raw RGB bytes over UDP, WifiLight/LimitlessLED |
+| USB, serial | Adalight/Momo, WLED (as Adalight with 115200 baud), Atmolight, Oktolight, Karatelight, Sedulight, Dioder, LTBL, AmbiODer |
+| USB | iBelight, Lightpack |
 
-You should have received a copy of the GNU General Public License along
-with this program.  If not, see <http://www.gnu.org/licenses/>.
+## First steps
+
+1. Open the plugin and choose **Config Editor**
+2. Choose the controller and the number of LEDs, the yellow key starts a test with red, green and blue
+3. Save with the green key, the file is `/etc/enigmalight.conf`. The old one is kept as `/etc/enigmalight.conf.bak`
+
+Samples for special setups, for example two controllers at the same time, are in `/home/elight-addons/config_samples`.
+A `boblight.conf` can be used too.
+
+**WLED:** nothing has to be set up in WLED for the network, it listens on port 21324. The number of LEDs and the color
+order are set in WLED. Switch off the transitions there, otherwise the lights are slow.
+
+**One key of the remote control:** put the entry *EnigmaLight | on/off* on a key in the hotkey settings.
+
+**Web remote:** can be switched on in the settings, the address is `http://<receiver>:<port>`. There is no password,
+everybody in the network can use it.
+
+## Build
+
+```sh
+autoreconf -i
+./configure
+make
+```
+
+libusb 1.0 is needed. The receiver needs `grab` (aio-grab).
+
+## Translations
+
+`locale/EnigmaLight.pot` has all texts, the compiled `.mo` files have to be committed too:
+
+```sh
+msgfmt --check -o EnigmaLight.mo EnigmaLight.po
+```
+
+## License
+
+GPLv3 or later, see [LICENSE](LICENSE). Copyright (C) 2015 Martijn Vos.
+Some parts of the code were taken from aio-grab and boblight.

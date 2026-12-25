@@ -1,16 +1,17 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2008-02-28 19:54+0100\n"
+"POT-Creation-Date: 2026-12-25 11:24+0100\n"
 "PO-Revision-Date: 2017-03-14 19:55+0200\n"
 "Last-Translator: Dimitrij <Dima-73@inbox.lv>\n"
 "Language-Team: LANGUAGE <Dima-73@inbox.lv>\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 1.8.9\n"
-"Language: ru\n"
 
 msgid " Min 0.00 | Max 1.00 | Default 0.00"
 msgstr " Мин 0.00 | Макс 1.00 | Дефолт 0.00"
@@ -18,43 +19,8 @@ msgstr " Мин 0.00 | Макс 1.00 | Дефолт 0.00"
 msgid " Min 0.00 | Max 1.00 | Default 1.00"
 msgstr " Мин 0.00 | Макс 1.00 | Дефолт 1.00"
 
-msgid ""
-" Saturation:\n"
-"Simply a strengthening of the average colour planes. The best option is "
-"between 1:00 and 1:20. This is because you are going to reinforce colours "
-"and this is so unnatural. \n"
-"Example:\n"
-" many films have a colour grading over it. A well-known example is a blue "
-"tint. This affects all the colours on the screen so that even a light Gray "
-"sky has some blue tones in it. When you try saturation on 2, it will thus be "
-"seen as good this blue tint twice while it appears white on your screen."
-msgstr ""
-" Насыщеность:\n"
-"Простое усиление средних цветовых плоскостей. Лучшее решение между 1:00 и "
-"1:20. Это потому, что вы собираетесь усилить цвета и это так "
-"неестественно. \n"
-"Пример:\n"
-" Многие фильмы имеют цветокоррекцию над этим. Хорошо известным примером "
-"является синий оттенок. Это влияет на все цвета на экране, так что даже "
-"светло-серый цвет неба, имеет некоторые синие тона в нем. При попытке "
-"насыщения на 2, он будет рассматриваться как хороший синий оттенок, в то "
-"время как он кажется белым на экране."
-
-msgid " Set the order as given in enigmalight.conf."
-msgstr " Установить порядок, как указано в enigmalight.conf."
-
-msgid ""
-" Some tv's are slower then the lights. With this option you can make the "
-"output 1 -> 20 frames later."
-msgstr ""
-" Некоторые ТВ работают медленнее, чем огни. С помощью этой опции, Вы можете "
-"сделать выход 1 -> 20 кадров позже."
-
 msgid " Use moodlamp or lights off in standby."
 msgstr " Используйте moodlamp или выкл. огней в режиме ожидания."
-
-msgid "(Re)start client ?"
-msgstr "(Ре)старт клиента ?"
 
 msgid "- 3D Mode:"
 msgstr "- 3D режим:"
@@ -62,35 +28,17 @@ msgstr "- 3D режим:"
 msgid "- Address:"
 msgstr "- Адрес:"
 
+#, python-format
 msgid "- Adjust BLUE\t%s"
 msgstr "- Регулировка СИНИЙ\t%s"
 
-msgid "- Adjust BLUE   %s\t   "
-msgstr "- Регулировка СИНИЙ   %s\t   "
-
-msgid "- Adjust BLUE %s\t   "
-msgstr "- Регулировка СИНИЙ  %s\t   "
-
+#, python-format
 msgid "- Adjust GREEN\t%s"
 msgstr "- Регулировка ЗЕЛЕНЫЙ\t%s"
 
-msgid "- Adjust GREEN   %s\t   "
-msgstr "- Регулировка ЗЕЛЕНЫЙ   %s\t   "
-
-msgid "- Adjust GREEN %s\t   "
-msgstr "- Регулировка ЗЕЛЕНЫЙ %s\t   "
-
+#, python-format
 msgid "- Adjust RED\t%s"
 msgstr "- Регулировка КРАСНЫЙ\t%s"
-
-msgid "- Adjust RED   %s\t   "
-msgstr "- Регулировка КРАСНЫЙ   %s\t   "
-
-msgid "- Adjust RED  %s\t   "
-msgstr "- Регулировка КРАСНЫЙ  %s\t   "
-
-msgid "- Adjust RED %s\t   "
-msgstr "- Регулировка КРАСНЫЙ %s\t   "
 
 msgid "- Ambioder precision:"
 msgstr "- Ambioder точность:"
@@ -116,26 +64,23 @@ msgstr "- Шина:"
 msgid "- Clockwise or Backwards:"
 msgstr "- По часовой стрелке или против:"
 
-msgid "- Check for update, press OK"
-msgstr "- Для проверки обновлений, нажмите ОК"
-
 msgid "- Cluster Leds:"
 msgstr "- Кластер светодиоды:"
 
+#, python-format
 msgid "- Color BLUE\t: %s"
 msgstr "- Цвет СИНИЙ\t: %s"
 
+#, python-format
 msgid "- Color GREEN\t: %s"
 msgstr "- Цвет ЗЕЛЕНЫЙ\t: %s"
 
+#, python-format
 msgid "- Color RED\t: %s"
 msgstr "- Цвет КРАСНЫЙ\t: %s"
 
 msgid "- Color order:"
 msgstr "- Заказ цвета:"
-
-msgid "- Color sequence:"
-msgstr "- Последовательность цвета:"
 
 msgid "- Configuration File"
 msgstr "- Файл конфигурации"
@@ -179,6 +124,7 @@ msgstr "- Включить огни:"
 msgid "- Enable network mode (connect with other daemon):"
 msgstr "- Включить сетевой режим (подключение к другому даймону):"
 
+#, python-format
 msgid "- Fader brightness : %s\t"
 msgstr "- Яркость регулятора: %s\t"
 
@@ -209,6 +155,9 @@ msgstr "- Сколько огней справо:"
 msgid "- How many lights Top:"
 msgstr "- Сколько огней сверху:"
 
+msgid "- IP address:"
+msgstr ""
+
 msgid "- Interval:"
 msgstr "- Интервал:"
 
@@ -229,6 +178,9 @@ msgstr "- Минимальная насыщенность 0.00-1.00:"
 
 msgid "- Moodlamp Mode:"
 msgstr "- Режим Moodlamp:"
+
+msgid "- Port:"
+msgstr ""
 
 msgid "- Profile:"
 msgstr "- Профиль:"
@@ -278,9 +230,6 @@ msgstr "- Глубина сканирования сверху:"
 msgid "- Serial:"
 msgstr "- COM-порт:"
 
-msgid "- Show background sample picture:"
-msgstr "- Показать фон образца картинки:"
-
 msgid "- Show errormessages:"
 msgstr "- Показать сообщения об ошибках:"
 
@@ -302,22 +251,16 @@ msgstr "- Режим ожидания:"
 msgid "- Threshold:"
 msgstr "- Порог:"
 
-msgid "- Type of EnigmaLight binary:"
-msgstr "- тип бинарника EnigmaLight:"
-
 msgid "- Use ColorAdjust Settings:"
 msgstr "- Использовать настройки изменения цвета:"
 
 msgid "- Use Timer:"
 msgstr "- Использовать таймер:"
 
-msgid "- Use live Adjust Settings:"
-msgstr "- Использовать в живую изменения настроек:"
-
 msgid "- Use remoteserver:"
 msgstr "- Использовать удаленный сервер:"
 
-msgid "- Where starts led 1:"
+msgid "- Where is the first LED:"
 msgstr "- Где стартовый светодиод 1:"
 
 msgid "- WifiLight IP:"
@@ -344,8 +287,8 @@ msgstr "Инфо EnigmaLight / Инфо ресивера"
 msgid "Automatic"
 msgstr "Автоматически"
 
-msgid "Automatic turn on lights on boot "
-msgstr "Автоматически вкл. огней при загрузке "
+msgid "Automatically turn on the lights on boot"
+msgstr "Автоматически вкл. огней при загрузке"
 
 msgid "BOTTOM [left]"
 msgstr "НИЗ [слева]"
@@ -374,33 +317,20 @@ msgstr "Голубые обои"
 msgid "Box Info & About"
 msgstr "Информация ресивера"
 
-msgid ""
-"Brightness:\n"
-"This is a nice option, especially even more important than the saturation "
-"setting. Why? Simply because there are colours like brown, turquoise, purple "
-"and eggplant that only exist with the clarity they have. Huh! Well, for "
-"example, a dark brown orange and dark turquoise aqua. So if you set the "
-"brightness to 2.0 then multiply the brightness of the colour you see with "
-"2.0 (I think) and therefore can not show brown Ambilight. A nice value is "
-"1.0 otherwise it quickly distorts the colours."
-msgstr ""
-"Яркость:\n"
-"Это отличная опция,важнее чем, настройка насыщености. Хороший значение 1.0, "
-"в противном случае яркость быстро искажает цвета."
-
 msgid "Busy...."
 msgstr "Занято..."
 
-msgid "Can't switch mode, Lights are disabled."
-msgstr "Невозможно переключить режим, огни выключены."
+msgid "Can I use my boblight.conf?"
+msgstr ""
+
+msgid "Can I use one key of the remote control?"
+msgstr ""
 
 msgid "Can't get settings from profile..."
 msgstr "Не удается получить настройки из профиля..."
 
-msgid "Can't write settings to /home/elight-addons/wifilight/wifilight.conf..."
-msgstr ""
-"Невозможно записать настройки в /home/elight-addons/wifilight/wifilight."
-"conf..."
+msgid "Can't switch mode, Lights are disabled."
+msgstr "Невозможно переключить режим, огни выключены."
 
 msgid "Can't write settings to profile..."
 msgstr "Невозможно записать настройки в профиль..."
@@ -408,26 +338,21 @@ msgstr "Невозможно записать настройки в профил
 msgid "Cancel"
 msgstr "Отмена"
 
-msgid "Change mode"
-msgstr "Смена режима"
-
-msgid "Check for update.."
-msgstr "Проверка обновления..."
-
 msgid "Circles"
 msgstr "Круг"
 
 msgid "Clockwise"
 msgstr "По часовой стрелке"
 
+msgid "Close EnigmaLight, the lights stay as they are"
+msgstr ""
+
 msgid ""
-"Cluster [X] Leds as one led.\n"
-"Default each led had is own color, with this option you can bundle/cluster "
-"this to 2 -> 10 leds."
+"Cluster [X] LEDs as one LED.\n"
+"By default each LED has its own color, with this option 2 to 10 LEDs get the same color."
 msgstr ""
 "Кластер [X] светодиодов как один.\n"
-"По дефолту каждый светодиод имеет собственный цвет, с помощью этой опции Вы "
-"можете связать/кластер из 2 -> 10 светодиодов."
+"По дефолту каждый светодиод имеет собственный цвет, с помощью этой опции Вы можете связать/кластер из 2 -> 10 светодиодов."
 
 msgid "Color fader"
 msgstr "Цвет регулятора"
@@ -438,12 +363,13 @@ msgstr "Редактор конфига"
 msgid "Configfile not found!"
 msgstr "Файл конфига не найден!"
 
-msgid "Control EnigmaLight from browser"
-msgstr "Контроль EnigmaLight через браузер"
+msgid "Control EnigmaLight from browser. Everybody in your network can use it, there is no password."
+msgstr ""
 
 msgid "Control: Lights disabled."
 msgstr "Контроль: огни выключены."
 
+#, python-format
 msgid "Control: Lights enabled, mode[%s]"
 msgstr "Контроль: огни включены, режим[%s]."
 
@@ -454,22 +380,20 @@ msgid "Control: Lights enabled."
 msgstr "Контроль: огни включены."
 
 msgid ""
-"Count from 0 to given number\n"
-"if the blackbars are still there then remove them."
+"Count from 0 to the given number,\n"
+"if the black bars are still there then remove them."
 msgstr ""
 "Количество от 0 до заданного числа\n"
 "Если черные полосы все еще там, удалите их."
 
 msgid ""
-"Count from 0 to given number\n"
-"if the blackbars are still there then remove them.\n"
-"if enigmalight runs on 10fps and you will wait 10sec before remove, then set "
-"it to 100"
+"Count from 0 to the given number,\n"
+"if the black bars are still there then remove them.\n"
+"If EnigmaLight runs with 10 fps and you want to wait 10 seconds, set it to 100"
 msgstr ""
 "Количество от 0 до заданного числа\n"
 "Если черные полосы все еще там, удалите их.\n"
-"Если enigmalight работает в 10fps, Вы подождите 10 секунд, прежде чем "
-"удалить, а затем установите их в 100"
+"Если enigmalight работает в 10fps, Вы подождите 10 секунд, прежде чем удалить, а затем установите их в 100"
 
 msgid "Create and Test this config with [RGB Test]"
 msgstr "Создать и тест этого конфига как [RGB тест]"
@@ -498,6 +422,7 @@ msgstr "Настраиваемый профиль 5"
 msgid "Custom Profile 6"
 msgstr "Настраиваемый профиль 6"
 
+#, python-format
 msgid "Daemon %s:%s"
 msgstr "Даймон %s:%s"
 
@@ -507,27 +432,21 @@ msgstr "Отладка -> консоль"
 msgid "Debug -> Console + Logfile"
 msgstr "Отладка -> консоль + лог файл"
 
-msgid "Disabled"
-msgstr "Отключено"
-
 msgid "Disable timer function in standbymode "
 msgstr "Отключить функцию таймера в режиме ожидания"
+
+msgid "Disabled"
+msgstr "Отключено"
 
 msgid "Do you want to (re)start the client ?"
 msgstr "Вы хотите выполнить (ре)старт клиента?"
 
-msgid "Do you want to (re)start the client and connect with %s:%s ?"
-msgstr "Вы хотите выполнить (ре)старт клиента и подключится к %s:%s ?"
+#, python-format
+msgid "Do you want to (re)start the client and connect with %s ?"
+msgstr ""
 
 msgid "Dynamic"
 msgstr "Динамический"
-
-msgid ""
-"Enigma2 must be restarted!\n"
-"Should Enigma2 now restart?"
-msgstr ""
-"Для Enigma2 необходим рестарт!\n"
-"Выполнить рестарт Enigma2 сейчас?"
 
 msgid "EnigmaLight"
 msgstr "EnigmaLight"
@@ -544,38 +463,16 @@ msgstr "EnigmaLight | вкл/выкл"
 msgid "Enigmalight GUI"
 msgstr "Enigmalight GUI"
 
-msgid "Enigmalight OE1.6 "
-msgstr "Enigmalight OE1.6 "
-
-msgid "Enigmalight OE1.6 with fpu support"
-msgstr "Enigmalight OE1.6 с поддержкой fpu"
-
-msgid "Enigmalight OE2.0"
-msgstr "Enigmalight OE2.0"
-
-msgid "Enigmalight OE2.0 with fpu support"
-msgstr "Enigmalight OE2.0 с поддержкой fpu"
-
+#, python-format
 msgid ""
-"Enigmalight can't connect with %s:%s,\n"
+"Enigmalight can't connect with %s,\n"
 "check your input and try again."
 msgstr ""
-"Enigmalight не может подключится к %s:%s,\n"
-"проверьте введенные данные и повторите попытку."
 
 msgid "Enigmalight killed."
 msgstr "Процесс Enigmalight прерван."
 
-msgid ""
-"Enigmalight not killed\n"
-"result: %s"
-msgstr ""
-"Процесс Enigmalight не прерван\n"
-"результат: %s"
-
-msgid "Enigmalight not killed!"
-msgstr "Процесс Enigmalight не прерван!"
-
+#, python-format
 msgid ""
 "Error while starting EnigmaLight:\n"
 "\n"
@@ -585,8 +482,9 @@ msgstr ""
 "\n"
 "%s"
 
-msgid "File /etc/enigmalight.conf not found."
-msgstr "Файл /etc/enigmalight.conf не найден."
+#, python-format
+msgid "File %s not found."
+msgstr ""
 
 msgid ""
 "Gamma correction:\n"
@@ -598,50 +496,35 @@ msgstr ""
 msgid "Help"
 msgstr "Помощь"
 
-msgid ""
-"Here you can select the type of enigmalight, the most receivers can use the "
-"fpu version but some receivers can't. For then use the normal version"
+msgid "How do I start?"
 msgstr ""
-"Здесь вы можете выбрать тип enigmalight, на большинстве ресиверов можно "
-"использовать fpu версию,но для некотрых ресиверов необходима нормальная "
-"версия."
+
+msgid "How do I use WLED?"
+msgstr ""
 
 msgid ""
-"How fast Enigmalight wil run.\n"
-"0.01 = 15 -> 40fps | 0.10 = 10fps | 0.20 = 5fps: "
+"How fast EnigmaLight will run.\n"
+"0.01 = 15 to 40 fps | 0.10 = 10 fps | 0.20 = 5 fps"
 msgstr ""
 "Как быстро Enigmalight будет работать.\n"
-"0.01 = 15 -> 40fps | 0.10 = 10fps | 0.20 = 5fps: "
+"0.01 = 15 -> 40fps | 0.10 = 10fps | 0.20 = 5fps:"
 
-msgid "Info: ["
-msgstr "Инфо: ["
+msgid "In the network: device type WLED and the IP address of the controller. On a USB port: device type Adalight/Momo with rate 115200."
+msgstr ""
 
-msgid "Infoblock, blablablabla"
-msgstr "Инфоблок, бла-бла-бла"
+#, python-format
+msgid "Info: [%s]"
+msgstr ""
 
-msgid "Information:\n"
-msgstr "Информация:\n"
-
-msgid "Invalid Location"
-msgstr "Неправильное расположение"
-
-msgid "Ip address %s is not accepted, check your input and try again."
-msgstr "Айпи адрес %s не принимается, проверьте ввод и поробуйте еще раз."
+#, python-format
+msgid "LEDs: %d | Channels: %d"
+msgstr ""
 
 msgid "LEFT [bottom]"
 msgstr "СЛЕВО [низ]"
 
 msgid "LEFT [top]"
 msgstr "СЛЕВО [вверх]"
-
-msgid ""
-"Led speed/fade​​: \n"
-"General setting for the led-speed how fast is changing the colour. 40 is a "
-"nice setting."
-msgstr ""
-"Скорость ленты​​: \n"
-"Общие настройки скорости ленты, насколько быстро меняется цвет. 40 хорошее "
-"значение."
 
 msgid "Lights off"
 msgstr "Выкл. огней"
@@ -652,23 +535,15 @@ msgstr "Выкл. огней"
 msgid "LightsOn"
 msgstr "Вкл. огней"
 
-msgid "Live coloradjustment"
-msgstr "Регулировка цвета сейчас"
+msgid "Local"
+msgstr ""
 
+#, python-format
 msgid "Local [Wifilight] %s:%s"
 msgstr "Локальный [Wifilight] %s:%s"
 
 msgid "Manual"
 msgstr "В ручную"
-
-msgid ""
-"Minimal Brightness:\n"
-"If you set this as example to 0.01, then the LEDs will not completely dark "
-"is there is black but soft grey"
-msgstr ""
-"Минимальная яркость:\n"
-"Если вы установите это в качестве примера 0.01, то светодиоды не будут "
-"полностью темными, мягкий серый цвет"
 
 msgid "Moodlamp"
 msgstr "Moodlamp"
@@ -676,20 +551,11 @@ msgstr "Moodlamp"
 msgid "Moodlamp configuration"
 msgstr "Конфигурация Moodlamp"
 
-msgid "New update available !!"
-msgstr "Новое обновление доступно!!!"
+msgid "Next entry"
+msgstr ""
 
 msgid "No"
 msgstr "Нет"
-
-msgid "No Internetconnection.."
-msgstr "Нет подключения к интернету..."
-
-msgid "No internet connection available or curl is not installed!"
-msgstr "Нет подключения к интернету или curl не установлен!"
-
-msgid "No update available.."
-msgstr "Нет доступных обновлений..."
 
 msgid "Not Running"
 msgstr "Не работает"
@@ -700,8 +566,20 @@ msgstr "Выкл."
 msgid "Ok"
 msgstr "Ок"
 
-msgid "Press OK to check for update.. "
-msgstr "Нажмите ОК для проверки обновлений..."
+msgid "Open http://<address of the receiver>:<port> in the browser"
+msgstr ""
+
+msgid "Open the Config Editor, choose your device and the number of LEDs and press the yellow key to test the colors."
+msgstr ""
+
+msgid "Open the selected screen"
+msgstr ""
+
+msgid "Press 0 in the main menu, this stops EnigmaLight."
+msgstr ""
+
+msgid "Previous entry"
+msgstr ""
 
 msgid ""
 "Profile: \n"
@@ -716,24 +594,14 @@ msgstr "RGB тест"
 msgid "RGBTest"
 msgstr "RGB тест"
 
-msgid "Rainbow"
-msgstr "Радуга"
-
 msgid "RIGHT [bottom]"
 msgstr "СПРАВО [верх]"
 
 msgid "RIGHT [top]"
 msgstr "СПРАВО [низ]"
 
-msgid ""
-"Red,Green,Blue Test Started.\n"
-"Are the lights on and are color order ok ?"
-msgstr ""
-"Красный,зеленый,синий тест стартовал.\n"
-"Вас устраивает этот цвет огней?"
-
-msgid "Reload configfile ?"
-msgstr "Перезагрузить файл конфига?"
+msgid "Rainbow"
+msgstr "Радуга"
 
 msgid "Remove horizontal blackbars from lights."
 msgstr "Удалить горизонтальные черные полосы от огней."
@@ -756,10 +624,16 @@ msgstr "Сохранить"
 msgid "Save this configfile to /etc/ ?"
 msgstr "Сохранить этот файла конфига в /etc/ ?"
 
-msgid "Select your configfile, default /etc/enigmalight.conf will be used "
+msgid "Select configfile"
 msgstr ""
-"Выбор Вашего файла конфига, дефолт /etc/enigmalight.conf для использования"
 
+msgid "Select devicepath"
+msgstr ""
+
+msgid "Select your configfile, default /etc/enigmalight.conf will be used "
+msgstr "Выбор Вашего файла конфига, дефолт /etc/enigmalight.conf для использования"
+
+#, python-format
 msgid "Selected file: %s"
 msgstr "Выбранный файл: %s"
 
@@ -771,9 +645,6 @@ msgstr "Настройки"
 
 msgid "Show a messagebox when you turn on/off the lights "
 msgstr "Показать сообщение при вкл./выкл. огней"
-
-msgid "Show status at bottomscreen fps, cpu usage and currentmode"
-msgstr "Показать статус (fps, cpu, текущий режим) снизу окна"
 
 msgid "Show status at bottomscreen fps, currentmode and other info"
 msgstr "Показать статус (fps, текущий режим, другая информация) снизу окна"
@@ -814,8 +685,8 @@ msgstr "Массив: белый"
 msgid "Solid: Yellow"
 msgstr "Массив: желтый"
 
-msgid "Start ?"
-msgstr "Старт ?"
+msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
+msgstr "Некоторые ТВ работают медленнее, чем огни. С помощью этой опции, Вы можете сделать выход 1 -> 20 кадров позже."
 
 msgid "Start Dynamic on boot"
 msgstr "Старт динамического режима при загрузке"
@@ -835,8 +706,12 @@ msgstr "Статический цвет"
 msgid "Static color:"
 msgstr "Статический цвет:"
 
+#, python-format
 msgid "Status: %s | Current mode: %s | FPS: %s"
 msgstr "Статус: %s | Текущий режим: %s | FPS: %s"
+
+msgid "Stop EnigmaLight, if it hangs"
+msgstr ""
 
 msgid "Stop lights.."
 msgstr "Остановка огней..."
@@ -847,17 +722,34 @@ msgstr "Смена на динамический режим"
 msgid "Switch to moodlamp mode"
 msgstr "Смена на режим moodlamp"
 
-msgid "TV backlight"
-msgstr "TV подсветка"
-
 msgid "TOP [left]"
 msgstr "ВЕРХ [слева]"
 
 msgid "TOP [right]"
 msgstr "ВЕРХ [справа]"
 
-msgid "Test Connection with %s:%s, succesfull!"
-msgstr "Проверка подключения к %s:%s, успешна!"
+msgid "TV backlight"
+msgstr "TV подсветка"
+
+#, python-format
+msgid ""
+"The configfile can't be created:\n"
+"%s"
+msgstr ""
+
+msgid "The lights hang, what can I do?"
+msgstr ""
+
+msgid ""
+"The red, green, blue test is running.\n"
+"Are the lights on and is the color order OK?"
+msgstr ""
+"Красный,зеленый,синий тест стартовал.\n"
+"Вас устраивает этот цвет огней?"
+
+#, python-format
+msgid "The web remote can't use port %d."
+msgstr ""
 
 msgid ""
 "Threshold:\n"
@@ -873,15 +765,13 @@ msgid "Time when lights go on "
 msgstr "Время включения огней "
 
 msgid "To reload the configfile EnigmaLight needs a restart, restart now ?"
-msgstr ""
-"Чтобы перезагрузить файл конфига  EnigmaLight необходим рестарт, выполнить "
-"его сейчас?"
-
-msgid "Tuning"
-msgstr "Тонкая регулировка"
+msgstr "Чтобы перезагрузить файл конфига  EnigmaLight необходим рестарт, выполнить его сейчас?"
 
 msgid "Top and Bottom"
 msgstr "Верх и низ"
+
+msgid "Tuning"
+msgstr "Тонкая регулировка"
 
 msgid "Turn lights on"
 msgstr "Вкл. огней"
@@ -895,11 +785,8 @@ msgstr "Включить, что бы видеть инфо об ошибках"
 msgid "Turn on/off 3D Mode, SBS or TAB"
 msgstr "Вкл./выкл. 3D режима, SBS или TAB"
 
-msgid "Turn on/off lights @ given time "
-msgstr "Вкл./выкл. огней @ заданное время "
-
-msgid "Type of enigmalight has changed, Start this type of Enigmalight ?"
-msgstr "Тип enigmalight был изменен, старт этого типа Enigmalight сейчас?"
+msgid "Turn the lights on and off at the given time"
+msgstr "Вкл./выкл. огней @ заданное время"
 
 msgid ""
 "UNEXPECTED ERROR: \n"
@@ -908,27 +795,20 @@ msgstr ""
 "НЕОЖИДАННАЯ ОШИБКА: \n"
 "\n"
 
-msgid "Unknown option"
-msgstr "Неизвестная опция"
-
 msgid "Use < > to jump with 10 in slider"
 msgstr "Использовать < > переход на 10 позиций"
 
-msgid ""
-"Use enigmalight as client and connect with other daemon over network (not "
-"for local use)"
-msgstr ""
-"Использование enigmalight, как клиента и подключение к другому даймону по "
-"сети (не для локального использования)"
-
-msgid "Write settings."
-msgstr "Запись настроек"
+msgid "Use enigmalight as client and connect with other daemon over network (not for local use)"
+msgstr "Использование enigmalight, как клиента и подключение к другому даймону по сети (не для локального использования)"
 
 msgid "Yes"
 msgstr "Да"
 
-msgid "Your current Version is "
-msgstr "Ваша текущая версия "
+msgid "Yes, copy it to /etc/enigmalight.conf."
+msgstr ""
+
+msgid "Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings."
+msgstr ""
 
 msgid "[ Blackbar detection]"
 msgstr "[ Обнаружение черных полос ]"
@@ -966,31 +846,18 @@ msgstr "[ Удаленный ]"
 msgid "[ Timer Settings ]"
 msgstr "[ Настройки таймера ]"
 
-msgid "[ WifiLight ]"
-msgstr "[ WifiLight ]"
-
+#, python-format
 msgid "[Dynamic] %s | %s"
 msgstr "[Динамический] %s | %s"
 
-msgid "[Moodlamp] %s | ColorFader"
-msgstr "[Moodlamp] %s | Цвет регулятора"
-
-msgid "[Moodlamp] %s | RGBtest"
-msgstr "[Moodlamp] %s | Тест RGB"
-
-msgid "[Moodlamp] %s | Rainbow"
-msgstr "[Moodlamp] %s | Радуга"
-
-msgid "[Moodlamp] %s | Static color"
-msgstr "[Moodlamp] %s | Статический цвет"
-
+#, python-format
 msgid "[Server] Client connected (%s)"
 msgstr "[Сервер] клиент подключен(%s)"
 
 msgid "[Server] Idle"
 msgstr "[Сервер] Бездействие"
 
-msgid "enigmalight.conf succesfull saved in /etc/"
+msgid "enigmalight.conf successfully saved in /etc/"
 msgstr "enigmalight.conf успешно сохранен в /etc/"
 
 msgid "killEnigmalight.."
@@ -998,22 +865,3 @@ msgstr "завершить процесс Enigmalight..."
 
 msgid "off"
 msgstr "выкл."
-
-msgid "changeValue"
-msgstr "смена значений"
-
-msgid ""
-"\n"
-"Update to "
-msgstr ""
-"\n"
-"Обновить до "
-
-msgid "writeAdjust"
-msgstr "запись изменений"
-
-msgid "writeDynamic"
-msgstr "запись динамики"
-
-msgid "writeServer"
-msgstr "запись сервера"

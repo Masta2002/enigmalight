@@ -93,7 +93,7 @@ def loadEnigmalightSkin():
 	path = PLUGIN_PATH + "/skins/default/"
 	addFont(path + "OpenSans.ttf", "OpenSans", 100, False)
 	width = getDesktop(0).size().width()
-	loadSkin(path + ("skin-fullhd.xml" if width > 1280 else "skin-hd.xml"))
+	loadSkin(path + ("skin-wqhd.xml" if width > 1920 else "skin-fullhd.xml" if width > 1280 else "skin-hd.xml"))
 	skinLoaded = True
 
 

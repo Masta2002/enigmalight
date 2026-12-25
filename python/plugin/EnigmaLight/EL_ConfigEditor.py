@@ -140,7 +140,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 				entry(_("- How many lights Top:"), settings.lights_top),
 				entry(_("- How many lights Left:"), settings.lights_left),
 				entry(_("- How many lights Right:"), settings.lights_right),
-				entry(_("- Where starts led 1:"), self.getBeginElement()),
+				entry(_("- Where is the first LED:"), self.getBeginElement()),
 				entry(_("- Clockwise or Backwards:"), settings.clockwise),
 				entry(_("- Scan depth Left:"), settings.scanl),
 				entry(_("- Scan depth Right:"), settings.scanr),
@@ -271,7 +271,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 
 	def startTest(self):
 		self.controller.Control("grabber", "configtest")
-		self.session.openWithCallback(self.testConfirmed, MessageBox, _("Red,Green,Blue Test Started.\nAre the lights on and are color order ok ?"), MessageBox.TYPE_YESNO, timeout=20, default=False)
+		self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=20, default=False)
 
 	def testConfirmed(self, confirmed):
 		# This daemon runs with the test file, the next start has to read the real one
@@ -291,7 +291,7 @@ class EL_Screen_ConfigEditor(EL_ConfigScreenBase):
 			return
 		config.plugins.enigmalight.configfilepath.value = CONFIG_FILE
 		self.saveSettings()
-		showMessage(self.session, _("enigmalight.conf succesfull saved in /etc/"), timeout=4)
+		showMessage(self.session, _("enigmalight.conf successfully saved in /etc/"), timeout=4)
 		if self.controller.sockClass.connected:
 			# read the new file, but only switch the lights on if they were on
 			self.controller.killEnigmalight(self.restartLights if self.controller.lightsEnabled else None)

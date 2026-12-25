@@ -1,0 +1,870 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: EnigmaLight\n"
+"POT-Creation-Date: 2026-12-25 11:24+0100\n"
+"PO-Revision-Date: 2026-12-25 11:24+0100\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " Min 0.00 | Max 1.00 | Default 0.00"
+msgstr " Min. 0.00 | Max. 1.00 | Standard 0.00"
+
+msgid " Min 0.00 | Max 1.00 | Default 1.00"
+msgstr " Min. 0.00 | Max. 1.00 | Standard 1.00"
+
+msgid " Use moodlamp or lights off in standby."
+msgstr " Stimmungslicht oder Lichter aus im Standby."
+
+msgid "- 3D Mode:"
+msgstr "- 3D-Modus:"
+
+msgid "- Address:"
+msgstr "- Adresse:"
+
+#, python-format
+msgid "- Adjust BLUE\t%s"
+msgstr "- Abgleich BLAU\t%s"
+
+#, python-format
+msgid "- Adjust GREEN\t%s"
+msgstr "- Abgleich GRÜN\t%s"
+
+#, python-format
+msgid "- Adjust RED\t%s"
+msgstr "- Abgleich ROT\t%s"
+
+msgid "- Ambioder precision:"
+msgstr "- Ambioder-Genauigkeit:"
+
+msgid "- Auto speed:"
+msgstr "- Automatische Geschwindigkeit:"
+
+msgid "- Blue Adjust:"
+msgstr "- Blau Abgleich:"
+
+msgid "- Blue Blacklevel:"
+msgstr "- Blau Schwarzwert:"
+
+msgid "- Blue Gamma:"
+msgstr "- Blau Gamma:"
+
+msgid "- Brightness:"
+msgstr "- Helligkeit:"
+
+msgid "- Bus:"
+msgstr "- Bus:"
+
+msgid "- Clockwise or Backwards:"
+msgstr "- Im Uhrzeigersinn oder rückwärts:"
+
+msgid "- Cluster Leds:"
+msgstr "- LEDs zusammenfassen:"
+
+#, python-format
+msgid "- Color BLUE\t: %s"
+msgstr "- Farbe BLAU\t: %s"
+
+#, python-format
+msgid "- Color GREEN\t: %s"
+msgstr "- Farbe GRÜN\t: %s"
+
+#, python-format
+msgid "- Color RED\t: %s"
+msgstr "- Farbe ROT\t: %s"
+
+msgid "- Color order:"
+msgstr "- Farbreihenfolge:"
+
+msgid "- Configuration File"
+msgstr "- Konfigurationsdatei"
+
+msgid "- Daemon port:"
+msgstr "- Port des Daemons:"
+
+msgid "- Debug-Logging > /tmp/enigmalight/enigmalight_gui.log:"
+msgstr "- Debug-Protokoll > /tmp/enigmalight/enigmalight_gui.log:"
+
+msgid "- Default lightmode:"
+msgstr "- Standard-Lichtmodus:"
+
+msgid "- Delay before remove:"
+msgstr "- Verzögerung vor dem Entfernen:"
+
+msgid "- Delay:"
+msgstr "- Verzögerung:"
+
+msgid "- Device output:"
+msgstr "- Ausgabegerät:"
+
+msgid "- Device rate:"
+msgstr "- Baudrate:"
+
+msgid "- Device type:"
+msgstr "- Gerätetyp:"
+
+msgid "- Disable lights:"
+msgstr "- Lichter ausschalten:"
+
+msgid "- Don't turn lights off/on in standby:"
+msgstr "- Lichter im Standby nicht schalten:"
+
+msgid "- Enable lights on boot:"
+msgstr "- Lichter beim Start einschalten:"
+
+msgid "- Enable lights:"
+msgstr "- Lichter einschalten:"
+
+msgid "- Enable network mode (connect with other daemon):"
+msgstr "- Netzwerkmodus (mit anderem Daemon verbinden):"
+
+#, python-format
+msgid "- Fader brightness : %s\t"
+msgstr "- Helligkeit : %s\t"
+
+msgid "- Gamma correction 1-10:"
+msgstr "- Gammakorrektur 1-10:"
+
+msgid "- Green Adjust:"
+msgstr "- Grün Abgleich:"
+
+msgid "- Green Blacklevel:"
+msgstr "- Grün Schwarzwert:"
+
+msgid "- Green Gamma:"
+msgstr "- Grün Gamma:"
+
+msgid "- Host ipaddress:"
+msgstr "- IP-Adresse des Hosts:"
+
+msgid "- How many lights Bottom:"
+msgstr "- Anzahl Lichter unten:"
+
+msgid "- How many lights Left:"
+msgstr "- Anzahl Lichter links:"
+
+msgid "- How many lights Right:"
+msgstr "- Anzahl Lichter rechts:"
+
+msgid "- How many lights Top:"
+msgstr "- Anzahl Lichter oben:"
+
+msgid "- IP address:"
+msgstr "- IP-Adresse:"
+
+msgid "- Interval:"
+msgstr "- Intervall:"
+
+msgid "- Led speed:"
+msgstr "- LED-Geschwindigkeit:"
+
+msgid "- Maximal Brightness:"
+msgstr "- Maximale Helligkeit:"
+
+msgid "- Maximal Saturation 0.00-1.00:"
+msgstr "- Maximale Sättigung 0.00-1.00:"
+
+msgid "- Minimal Brightness:"
+msgstr "- Minimale Helligkeit:"
+
+msgid "- Minimal Saturation 0.00-1.00:"
+msgstr "- Minimale Sättigung 0.00-1.00:"
+
+msgid "- Moodlamp Mode:"
+msgstr "- Stimmungslicht-Modus:"
+
+msgid "- Port:"
+msgstr "- Port:"
+
+msgid "- Profile:"
+msgstr "- Profil:"
+
+msgid "- Red Adjust:"
+msgstr "- Rot Abgleich:"
+
+msgid "- Red Blacklevel:"
+msgstr "- Rot Schwarzwert:"
+
+msgid "- Red Gamma:"
+msgstr "- Rot Gamma:"
+
+msgid "- Remoteserver Port:"
+msgstr "- Port der Web-Fernbedienung:"
+
+msgid "- Remove Blackbars left and right:"
+msgstr "- Schwarze Balken links und rechts entfernen:"
+
+msgid "- Remove Blackbars top and bottom:"
+msgstr "- Schwarze Balken oben und unten entfernen:"
+
+msgid "- Remove statusbar from tuningscreen:"
+msgstr "- Statuszeile beim Farbabgleich ausblenden:"
+
+msgid "- Run EnigmaLight as server when lights are off:"
+msgstr "- EnigmaLight als Server, wenn die Lichter aus sind:"
+
+msgid "- Sample picture:"
+msgstr "- Beispielbild:"
+
+msgid "- Saturation 0-20:"
+msgstr "- Sättigung 0-20:"
+
+msgid "- Scan depth Bottom:"
+msgstr "- Abtasttiefe unten:"
+
+msgid "- Scan depth Left:"
+msgstr "- Abtasttiefe links:"
+
+msgid "- Scan depth Right:"
+msgstr "- Abtasttiefe rechts:"
+
+msgid "- Scan depth Top:"
+msgstr "- Abtasttiefe oben:"
+
+msgid "- Serial:"
+msgstr "- Seriennummer:"
+
+msgid "- Show errormessages:"
+msgstr "- Fehlermeldungen anzeigen:"
+
+msgid "- Show message when turn on/off lights:"
+msgstr "- Meldung beim Schalten der Lichter:"
+
+msgid "- Show sample pictures:"
+msgstr "- Beispielbilder anzeigen:"
+
+msgid "- Show statusbar on bottom of screen:"
+msgstr "- Statuszeile unten anzeigen:"
+
+msgid "- Standby Mode:"
+msgstr "- Standby-Modus:"
+
+msgid "- Standby mode:"
+msgstr "- Standby-Modus:"
+
+msgid "- Threshold:"
+msgstr "- Schwellwert:"
+
+msgid "- Use ColorAdjust Settings:"
+msgstr "- Farbabgleich verwenden:"
+
+msgid "- Use Timer:"
+msgstr "- Timer verwenden:"
+
+msgid "- Use remoteserver:"
+msgstr "- Web-Fernbedienung verwenden:"
+
+msgid "- Where is the first LED:"
+msgstr "- Wo ist die erste LED:"
+
+msgid "- WifiLight IP:"
+msgstr "- WifiLight-IP:"
+
+msgid "- WifiLight PORT:"
+msgstr "- WifiLight-Port:"
+
+msgid "- With (floor) stand:"
+msgstr "- Mit Standfuß:"
+
+msgid "-- Bottom center (how many places are empty):"
+msgstr "-- Unten Mitte (Anzahl leerer Plätze):"
+
+msgid "-- How many lights Bottom-left:"
+msgstr "-- Anzahl Lichter unten links:"
+
+msgid "-- How many lights Bottom-right:"
+msgstr "-- Anzahl Lichter unten rechts:"
+
+msgid "About EnigmaLight / Box information"
+msgstr "Über EnigmaLight / Box-Informationen"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Automatically turn on the lights on boot"
+msgstr "Schaltet die Lichter beim Start der Box ein"
+
+msgid "BOTTOM [left]"
+msgstr "UNTEN [links]"
+
+msgid "BOTTOM [middle]"
+msgstr "UNTEN [Mitte]"
+
+msgid "BOTTOM [right]"
+msgstr "UNTEN [rechts]"
+
+msgid "Backwards"
+msgstr "Rückwärts"
+
+msgid "Bars Test"
+msgstr "Balkentest"
+
+msgid "Blackbar Test (horizontal)"
+msgstr "Test schwarze Balken (waagerecht)"
+
+msgid "Blackbar Test (vertical)"
+msgstr "Test schwarze Balken (senkrecht)"
+
+msgid "Blue wallpaper"
+msgstr "Blauer Hintergrund"
+
+msgid "Box Info & About"
+msgstr "Box-Info & Über"
+
+msgid "Busy...."
+msgstr "Bitte warten..."
+
+msgid "Can I use my boblight.conf?"
+msgstr "Kann ich meine boblight.conf verwenden?"
+
+msgid "Can I use one key of the remote control?"
+msgstr "Kann ich eine Taste der Fernbedienung verwenden?"
+
+msgid "Can't get settings from profile..."
+msgstr "Die Einstellungen des Profils können nicht gelesen werden..."
+
+msgid "Can't switch mode, Lights are disabled."
+msgstr "Der Modus kann nicht gewechselt werden, die Lichter sind aus."
+
+msgid "Can't write settings to profile..."
+msgstr "Die Einstellungen können nicht im Profil gespeichert werden..."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Circles"
+msgstr "Kreise"
+
+msgid "Clockwise"
+msgstr "Im Uhrzeigersinn"
+
+msgid "Close EnigmaLight, the lights stay as they are"
+msgstr "EnigmaLight schließen, die Lichter bleiben wie sie sind"
+
+msgid ""
+"Cluster [X] LEDs as one LED.\n"
+"By default each LED has its own color, with this option 2 to 10 LEDs get the same color."
+msgstr ""
+"[X] LEDs zu einer zusammenfassen.\n"
+"Normalerweise hat jede LED ihre eigene Farbe, hiermit bekommen 2 bis 10 LEDs dieselbe."
+
+msgid "Color fader"
+msgstr "Farbwechsel"
+
+msgid "Config Editor"
+msgstr "Konfigurationseditor"
+
+msgid "Configfile not found!"
+msgstr "Konfigurationsdatei nicht gefunden!"
+
+msgid "Control EnigmaLight from browser. Everybody in your network can use it, there is no password."
+msgstr "EnigmaLight im Browser steuern. Jeder in deinem Netzwerk kann das, es gibt kein Passwort."
+
+msgid "Control: Lights disabled."
+msgstr "Lichter ausgeschaltet."
+
+#, python-format
+msgid "Control: Lights enabled, mode[%s]"
+msgstr "Lichter eingeschaltet, Modus [%s]"
+
+msgid "Control: Lights enabled, mode[test]"
+msgstr "Lichter eingeschaltet, Modus [Test]"
+
+msgid "Control: Lights enabled."
+msgstr "Lichter eingeschaltet."
+
+msgid ""
+"Count from 0 to the given number,\n"
+"if the black bars are still there then remove them."
+msgstr ""
+"Zählt von 0 bis zur angegebenen Zahl,\n"
+"sind die schwarzen Balken dann noch da, werden sie entfernt."
+
+msgid ""
+"Count from 0 to the given number,\n"
+"if the black bars are still there then remove them.\n"
+"If EnigmaLight runs with 10 fps and you want to wait 10 seconds, set it to 100"
+msgstr ""
+"Zählt von 0 bis zur angegebenen Zahl,\n"
+"sind die schwarzen Balken dann noch da, werden sie entfernt.\n"
+"Bei 10 Bildern pro Sekunde und 10 Sekunden Wartezeit: 100"
+
+msgid "Create and Test this config with [RGB Test]"
+msgstr "Konfiguration erstellen und mit [RGB-Test] prüfen"
+
+msgid "Create configfile"
+msgstr "Konfiguration erstellen"
+
+msgid "Custom Profile 0"
+msgstr "Eigenes Profil 0"
+
+msgid "Custom Profile 1"
+msgstr "Eigenes Profil 1"
+
+msgid "Custom Profile 2"
+msgstr "Eigenes Profil 2"
+
+msgid "Custom Profile 3"
+msgstr "Eigenes Profil 3"
+
+msgid "Custom Profile 4"
+msgstr "Eigenes Profil 4"
+
+msgid "Custom Profile 5"
+msgstr "Eigenes Profil 5"
+
+msgid "Custom Profile 6"
+msgstr "Eigenes Profil 6"
+
+#, python-format
+msgid "Daemon %s:%s"
+msgstr "Daemon %s:%s"
+
+msgid "Debug -> Console"
+msgstr "Debug -> Konsole"
+
+msgid "Debug -> Console + Logfile"
+msgstr "Debug -> Konsole + Protokolldatei"
+
+msgid "Disable timer function in standbymode "
+msgstr "Schaltet den Timer im Standby aus"
+
+msgid "Disabled"
+msgstr "Ausgeschaltet"
+
+msgid "Do you want to (re)start the client ?"
+msgstr "Soll der Client (neu) gestartet werden?"
+
+#, python-format
+msgid "Do you want to (re)start the client and connect with %s ?"
+msgstr "Soll der Client (neu) gestartet und mit %s verbunden werden?"
+
+msgid "Dynamic"
+msgstr "Dynamisch"
+
+msgid "EnigmaLight"
+msgstr "EnigmaLight"
+
+msgid "EnigmaLight ConfigEditor"
+msgstr "EnigmaLight Konfigurationseditor"
+
+msgid "EnigmaLight | Settings"
+msgstr "EnigmaLight | Einstellungen"
+
+msgid "EnigmaLight | on/off"
+msgstr "EnigmaLight | ein/aus"
+
+msgid "Enigmalight GUI"
+msgstr "EnigmaLight Oberfläche"
+
+#, python-format
+msgid ""
+"Enigmalight can't connect with %s,\n"
+"check your input and try again."
+msgstr ""
+"EnigmaLight kann sich nicht mit %s verbinden,\n"
+"bitte die Eingabe prüfen und erneut versuchen."
+
+msgid "Enigmalight killed."
+msgstr "EnigmaLight wurde beendet."
+
+#, python-format
+msgid ""
+"Error while starting EnigmaLight:\n"
+"\n"
+"%s"
+msgstr ""
+"Fehler beim Start von EnigmaLight:\n"
+"\n"
+"%s"
+
+#, python-format
+msgid "File %s not found."
+msgstr "Datei %s nicht gefunden."
+
+msgid ""
+"Gamma correction:\n"
+" Set this to 2.2 for default, since this is a default value for movies."
+msgstr ""
+"Gammakorrektur:\n"
+" Standard ist 2.2, das ist der übliche Wert für Filme."
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "How do I start?"
+msgstr "Wie fange ich an?"
+
+msgid "How do I use WLED?"
+msgstr "Wie verwende ich WLED?"
+
+msgid ""
+"How fast EnigmaLight will run.\n"
+"0.01 = 15 to 40 fps | 0.10 = 10 fps | 0.20 = 5 fps"
+msgstr ""
+"Wie schnell EnigmaLight läuft.\n"
+"0.01 = 15 bis 40 fps | 0.10 = 10 fps | 0.20 = 5 fps"
+
+msgid "In the network: device type WLED and the IP address of the controller. On a USB port: device type Adalight/Momo with rate 115200."
+msgstr "Im Netzwerk: Gerätetyp WLED und die IP-Adresse des Controllers. Am USB-Anschluss: Gerätetyp Adalight/Momo mit Baudrate 115200."
+
+#, python-format
+msgid "Info: [%s]"
+msgstr "Info: [%s]"
+
+#, python-format
+msgid "LEDs: %d | Channels: %d"
+msgstr "LEDs: %d | Kanäle: %d"
+
+msgid "LEFT [bottom]"
+msgstr "LINKS [unten]"
+
+msgid "LEFT [top]"
+msgstr "LINKS [oben]"
+
+msgid "Lights off"
+msgstr "Lichter aus"
+
+msgid "LightsOff"
+msgstr "Lichter aus"
+
+msgid "LightsOn"
+msgstr "Lichter an"
+
+msgid "Local"
+msgstr "Lokal"
+
+#, python-format
+msgid "Local [Wifilight] %s:%s"
+msgstr "Lokal [Wifilight] %s:%s"
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Moodlamp"
+msgstr "Stimmungslicht"
+
+msgid "Moodlamp configuration"
+msgstr "Stimmungslicht einstellen"
+
+msgid "Next entry"
+msgstr "Nächster Eintrag"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Not Running"
+msgstr "Läuft nicht"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Ok"
+msgstr "OK"
+
+msgid "Open http://<address of the receiver>:<port> in the browser"
+msgstr "Im Browser http://<Adresse des Receivers>:<Port> öffnen"
+
+msgid "Open the Config Editor, choose your device and the number of LEDs and press the yellow key to test the colors."
+msgstr "Den Konfigurationseditor öffnen, Gerät und Anzahl der LEDs wählen und mit der gelben Taste die Farben testen."
+
+msgid "Open the selected screen"
+msgstr "Gewählten Bildschirm öffnen"
+
+msgid "Press 0 in the main menu, this stops EnigmaLight."
+msgstr "Im Hauptmenü die 0 drücken, das beendet EnigmaLight."
+
+msgid "Previous entry"
+msgstr "Vorheriger Eintrag"
+
+msgid ""
+"Profile: \n"
+"Create your own profiles."
+msgstr ""
+"Profil: \n"
+"Eigene Profile anlegen."
+
+msgid "RGB Test"
+msgstr "RGB-Test"
+
+msgid "RGBTest"
+msgstr "RGB-Test"
+
+msgid "RIGHT [bottom]"
+msgstr "RECHTS [unten]"
+
+msgid "RIGHT [top]"
+msgstr "RECHTS [oben]"
+
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+msgid "Remove horizontal blackbars from lights."
+msgstr "Waagerechte schwarze Balken bei den Lichtern nicht beachten."
+
+msgid "Remove the statusbar from colortuning screen"
+msgstr "Blendet die Statuszeile beim Farbabgleich aus"
+
+msgid "Remove vertical blackbars from lights."
+msgstr "Senkrechte schwarze Balken bei den Lichtern nicht beachten."
+
+msgid "Rose"
+msgstr "Rose"
+
+msgid "Run EnigmaLight as Server for Boblight or other clients "
+msgstr "EnigmaLight als Server für Boblight oder andere Clients"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save this configfile to /etc/ ?"
+msgstr "Diese Konfiguration in /etc/ speichern?"
+
+msgid "Select configfile"
+msgstr "Konfigurationsdatei wählen"
+
+msgid "Select devicepath"
+msgstr "Gerätepfad wählen"
+
+msgid "Select your configfile, default /etc/enigmalight.conf will be used "
+msgstr "Konfigurationsdatei wählen, Standard ist /etc/enigmalight.conf"
+
+#, python-format
+msgid "Selected file: %s"
+msgstr "Gewählte Datei: %s"
+
+msgid "Set all values.."
+msgstr "Werte werden gesetzt..."
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Show a messagebox when you turn on/off the lights "
+msgstr "Zeigt eine Meldung, wenn die Lichter geschaltet werden"
+
+msgid "Show status at bottomscreen fps, currentmode and other info"
+msgstr "Zeigt unten Bilder pro Sekunde, Modus und weitere Informationen"
+
+msgid "SidebySide"
+msgstr "Nebeneinander (SBS)"
+
+msgid "Solid: Aquamarine"
+msgstr "Einfarbig: Aquamarin"
+
+msgid "Solid: Blue"
+msgstr "Einfarbig: Blau"
+
+msgid "Solid: Dark yellow"
+msgstr "Einfarbig: Dunkelgelb"
+
+msgid "Solid: Gray"
+msgstr "Einfarbig: Grau"
+
+msgid "Solid: Green"
+msgstr "Einfarbig: Grün"
+
+msgid "Solid: Lightgray"
+msgstr "Einfarbig: Hellgrau"
+
+msgid "Solid: Magenta"
+msgstr "Einfarbig: Magenta"
+
+msgid "Solid: Red"
+msgstr "Einfarbig: Rot"
+
+msgid "Solid: Royalblue"
+msgstr "Einfarbig: Königsblau"
+
+msgid "Solid: White"
+msgstr "Einfarbig: Weiß"
+
+msgid "Solid: Yellow"
+msgstr "Einfarbig: Gelb"
+
+msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
+msgstr "Manche Fernseher sind langsamer als die Lichter. Damit kommt die Ausgabe 1 bis 20 Bilder später."
+
+msgid "Start Dynamic on boot"
+msgstr "Beim Start dynamisch"
+
+msgid "Start Moodlamp on boot"
+msgstr "Beim Start Stimmungslicht"
+
+msgid "Start lights.."
+msgstr "Lichter werden eingeschaltet..."
+
+msgid "Start server on boot"
+msgstr "Beim Start Server"
+
+msgid "Static color"
+msgstr "Feste Farbe"
+
+msgid "Static color:"
+msgstr "Feste Farbe:"
+
+#, python-format
+msgid "Status: %s | Current mode: %s | FPS: %s"
+msgstr "Status: %s | Modus: %s | FPS: %s"
+
+msgid "Stop EnigmaLight, if it hangs"
+msgstr "EnigmaLight beenden, wenn es hängt"
+
+msgid "Stop lights.."
+msgstr "Lichter werden ausgeschaltet..."
+
+msgid "Switch to dynamic mode"
+msgstr "Zu dynamisch wechseln"
+
+msgid "Switch to moodlamp mode"
+msgstr "Zu Stimmungslicht wechseln"
+
+msgid "TOP [left]"
+msgstr "OBEN [links]"
+
+msgid "TOP [right]"
+msgstr "OBEN [rechts]"
+
+msgid "TV backlight"
+msgstr "TV-Hintergrundbeleuchtung"
+
+#, python-format
+msgid ""
+"The configfile can't be created:\n"
+"%s"
+msgstr ""
+"Die Konfiguration kann nicht erstellt werden:\n"
+"%s"
+
+msgid "The lights hang, what can I do?"
+msgstr "Die Lichter hängen, was kann ich tun?"
+
+msgid ""
+"The red, green, blue test is running.\n"
+"Are the lights on and is the color order OK?"
+msgstr ""
+"Der Test mit Rot, Grün, Blau läuft.\n"
+"Sind die Lichter an und stimmt die Reihenfolge der Farben?"
+
+#, python-format
+msgid "The web remote can't use port %d."
+msgstr "Die Web-Fernbedienung kann den Port %d nicht verwenden."
+
+msgid ""
+"Threshold:\n"
+"Filter/Remove the almost dark pixels, 15 is a nice value."
+msgstr ""
+"Schwellwert:\n"
+"Filtert fast schwarze Bildpunkte heraus, 15 ist ein guter Wert."
+
+msgid "Time when lights go off "
+msgstr "Zeit, zu der die Lichter ausgehen"
+
+msgid "Time when lights go on "
+msgstr "Zeit, zu der die Lichter angehen"
+
+msgid "To reload the configfile EnigmaLight needs a restart, restart now ?"
+msgstr "Um die Konfiguration neu zu laden, muss EnigmaLight neu gestartet werden. Jetzt neu starten?"
+
+msgid "Top and Bottom"
+msgstr "Übereinander (TAB)"
+
+msgid "Tuning"
+msgstr "Farbabgleich"
+
+msgid "Turn lights on"
+msgstr "Lichter einschalten"
+
+msgid "Turn off lights or use moodlamp in standby "
+msgstr "Lichter im Standby ausschalten oder Stimmungslicht verwenden"
+
+msgid "Turn on if you want to see error information"
+msgstr "Einschalten, um Informationen zu Fehlern zu sehen"
+
+msgid "Turn on/off 3D Mode, SBS or TAB"
+msgstr "3D-Modus ein/aus, SBS oder TAB"
+
+msgid "Turn the lights on and off at the given time"
+msgstr "Schaltet die Lichter zur angegebenen Zeit ein und aus"
+
+msgid ""
+"UNEXPECTED ERROR: \n"
+"\n"
+msgstr ""
+"UNERWARTETER FEHLER: \n"
+"\n"
+
+msgid "Use < > to jump with 10 in slider"
+msgstr "Mit < > in 10er-Schritten"
+
+msgid "Use enigmalight as client and connect with other daemon over network (not for local use)"
+msgstr "EnigmaLight als Client mit einem anderen Daemon im Netzwerk verbinden (nicht für lokale Nutzung)"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "Yes, copy it to /etc/enigmalight.conf."
+msgstr "Ja, einfach nach /etc/enigmalight.conf kopieren."
+
+msgid "Yes, put the entry \"EnigmaLight | on/off\" on a key in the hotkey settings."
+msgstr "Ja, den Eintrag \"EnigmaLight | ein/aus\" in den Hotkey-Einstellungen auf eine Taste legen."
+
+msgid "[ Blackbar detection]"
+msgstr "[ Erkennung schwarzer Balken ]"
+
+msgid "[ Blackbars ]"
+msgstr "[ Schwarze Balken ]"
+
+msgid "[ Color Adjustment, only local ]"
+msgstr "[ Farbabgleich, nur lokal ]"
+
+msgid "[ Color Tuning ]"
+msgstr "[ Farbeinstellung ]"
+
+msgid "[ Color ]"
+msgstr "[ Farbe ]"
+
+msgid "[ Device ]"
+msgstr "[ Gerät ]"
+
+msgid "[ General Settings ]"
+msgstr "[ Allgemeine Einstellungen ]"
+
+msgid "[ Lights ]"
+msgstr "[ Lichter ]"
+
+msgid "[ Misc ]"
+msgstr "[ Verschiedenes ]"
+
+msgid "[ Network Settings ]"
+msgstr "[ Netzwerk ]"
+
+msgid "[ Remote ]"
+msgstr "[ Web-Fernbedienung ]"
+
+msgid "[ Timer Settings ]"
+msgstr "[ Timer ]"
+
+#, python-format
+msgid "[Dynamic] %s | %s"
+msgstr "[Dynamisch] %s | %s"
+
+#, python-format
+msgid "[Server] Client connected (%s)"
+msgstr "[Server] Client verbunden (%s)"
+
+msgid "[Server] Idle"
+msgstr "[Server] Leerlauf"
+
+msgid "enigmalight.conf successfully saved in /etc/"
+msgstr "enigmalight.conf wurde in /etc/ gespeichert"
+
+msgid "killEnigmalight.."
+msgstr "EnigmaLight wird beendet..."
+
+msgid "off"
+msgstr "aus"

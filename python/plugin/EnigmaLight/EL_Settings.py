@@ -56,17 +56,17 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 			entry(_("- Configuration File"), settings.configfilepath, _("Select your configfile, default /etc/enigmalight.conf will be used ")),
 			entry(_("- Run EnigmaLight as server when lights are off:"), settings.server, _("Run EnigmaLight as Server for Boblight or other clients ")),
 			entry(_("- Show message when turn on/off lights:"), settings.message_onoff, _("Show a messagebox when you turn on/off the lights ")),
-			entry(_("- Enable lights on boot:"), settings.autostart, _("Automatic turn on lights on boot ")),
-			entry(_("- Cluster Leds:"), settings.cluster, _("Cluster [X] Leds as one led.\nDefault each led had is own color, with this option you can bundle/cluster this to 2 -> 10 leds.")),
-			entry(_("- Delay:"), settings.delay, _(" Some tv's are slower then the lights. With this option you can make the output 1 -> 20 frames later.")),
-			entry(_("- Interval:"), settings.interval, _("How fast Enigmalight wil run.\n0.01 = 15 -> 40fps | 0.10 = 10fps | 0.20 = 5fps: ")),
+			entry(_("- Enable lights on boot:"), settings.autostart, _("Automatically turn on the lights on boot")),
+			entry(_("- Cluster Leds:"), settings.cluster, _("Cluster [X] LEDs as one LED.\nBy default each LED has its own color, with this option 2 to 10 LEDs get the same color.")),
+			entry(_("- Delay:"), settings.delay, _("Some TVs are slower than the lights. With this option the output is 1 to 20 frames later.")),
+			entry(_("- Interval:"), settings.interval, _("How fast EnigmaLight will run.\n0.01 = 15 to 40 fps | 0.10 = 10 fps | 0.20 = 5 fps")),
 			entry(_("- 3D Mode:"), settings.m_3dmode, _("Turn on/off 3D Mode, SBS or TAB")),
 			entry(_("- Default lightmode:"), settings.mode),
 			entry(_("- Standby Mode:"), settings.standbymode, _("Turn off lights or use moodlamp in standby ")),
 			section(_("[ Blackbars ]")),
 			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
 			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),
-			entry(_("- Delay before remove:"), settings.blackbar_f, _("Count from 0 to given number\nif the blackbars are still there then remove them.\nif enigmalight runs on 10fps and you will wait 10sec before remove, then set it to 100")),
+			entry(_("- Delay before remove:"), settings.blackbar_f, _("Count from 0 to the given number,\nif the black bars are still there then remove them.\nIf EnigmaLight runs with 10 fps and you want to wait 10 seconds, set it to 100")),
 			section(_("[ Network Settings ]")),
 			entry(_("- Enable network mode (connect with other daemon):"), settings.network_onoff, _("Use enigmalight as client and connect with other daemon over network (not for local use)"))
 		]
@@ -77,7 +77,7 @@ class EL_Screen_Settings(EL_ConfigScreenBase):
 			]
 		entries += [
 			section(_("[ Timer Settings ]")),
-			entry(_("- Use Timer:"), settings.timer_onoff, _("Turn on/off lights @ given time "))
+			entry(_("- Use Timer:"), settings.timer_onoff, _("Turn the lights on and off at the given time"))
 		]
 		if settings.timer_onoff.value:
 			entries += [

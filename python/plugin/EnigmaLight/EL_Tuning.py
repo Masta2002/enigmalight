@@ -104,7 +104,7 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 			section(_("[ Blackbar detection]") + separator),
 			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
 			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),
-			entry(_("- Delay before remove:"), settings.blackbar_f, _("Count from 0 to given number\nif the blackbars are still there then remove them."))
+			entry(_("- Delay before remove:"), settings.blackbar_f, _("Count from 0 to the given number,\nif the black bars are still there then remove them."))
 		]
 		return entries
 
