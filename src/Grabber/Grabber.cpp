@@ -56,6 +56,8 @@ CGrabber::CGrabber(CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient
 	m_vscan_depth	= 0;
 	m_hscan_depth	= 0;
 	m_blackbar_f	= 10;
+	m_picdump		= false;
+	m_manadjust		= false;
 }
 
 CGrabber::~CGrabber()
@@ -131,9 +133,9 @@ bool CGrabber::Run()
     		//		    	
 			// Get a RGB Frame from decoder
 			//
-    		if(!m_framegrabber->grabFrame(m_frameImage, 2))
+    		if(!m_framegrabber->grabFrame(m_frameImage))
     			if(!m_framegrabber->m_noVideo)
-    				continue;
+    				continue;	// keep the last picture
     		//
     		// Check resolution on changes
     		//

@@ -37,9 +37,9 @@ enigmalight_SOURCES = \
 	Util/ColorTransform.cpp \
 	Util/BlackbarDetection.cpp \
 	GuiServer/GuiServer.cpp \
-	StbDetection/StbDetection.cpp \
 	Grabber/Grabber.cpp \
 	Grabber/FrameGrabber.cpp \
+	Grabber/BmpReader.cpp \
 	Lights/EnigmaLightOptions.cpp \
 	Lights/Light.cpp \
 	Lights/Color.cpp \

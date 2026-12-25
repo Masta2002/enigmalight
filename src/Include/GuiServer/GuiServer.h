@@ -79,7 +79,7 @@ class CGuiServer: public CThread
         void            SetColor(int color)                                 { m_color       = color; }
 
         void            SetConnectAddress(std::string address, int port)    { m_connectedaddress = address; m_connectedport = port; }
-        void            SetInfo(float fps, int xres, int yres, int xres_orig, int yres_orig) { m_fps = fps; m_xres = xres; m_yres = yres; m_xres_orig = xres_orig; m_yres_orig = yres_orig; }
+        void            SetInfo(float fps, int xres, int yres) { m_fps = fps; m_xres = xres; m_yres = yres; }
         void            SetMode(int mode)                                   { m_mode = mode; }
         void            ClientConnected(bool b)                             { m_clientconnected = b; }
         int             GetMode()                                           { return m_mode; }
@@ -126,7 +126,7 @@ class CGuiServer: public CThread
         //Other
         int             m_mode;
         int             m_pidnr;
-        int             m_xres, m_yres, m_xres_orig, m_yres_orig;
+        int             m_xres, m_yres;
 
         float           m_fps;
 

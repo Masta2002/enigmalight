@@ -45,7 +45,7 @@ CGuiServer::CGuiServer(CEnigmaLight* g_enigmalight) : m_enigmalight(g_enigmaligh
   m_client  = NULL;
   m_mode = 0;
   m_pidnr = 0;
-  m_xres=m_yres=m_xres_orig=m_yres_orig = 0;
+  m_xres=m_yres = 0;
   m_fps = 0.0;
   m_clientconnected = false;
 
@@ -360,7 +360,7 @@ bool CGuiServer::ParseGet(CGuiClient* client, const char *message, CMessage& mes
   else if (message[0] == 'r' && message[1] == 'e') //res
   {
     char res[48];
-    snprintf(res, sizeof(res), "%dx%d(%dx%d)", m_xres, m_yres, m_xres_orig, m_yres_orig);
+    snprintf(res, sizeof(res), "%dx%d", m_xres, m_yres);
     data.SetData(res);//resolution
   }
   else if (message[0] == 'e' && message[1] == 'r') //error
@@ -504,6 +504,12 @@ bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& mes
     while (ss >> buff)
         tokens.push_back(buff);
 
+    if (tokens.size() < 4)
+    {
+      LogError("Message (%s) ignored, 4 values expected", message);
+      return true;
+    }
+
     adjust[0] = atoi(tokens[0].c_str());
     adjust[1] = atoi(tokens[1].c_str());
     adjust[2] = atoi(tokens[2].c_str());
@@ -537,7 +543,7 @@ bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& mes
     //Normal options
     if (!m_enigmalight->SetOption(-1, message))
     {
-        LogError("%s:%i Message (%s) ignored",client->m_socket.GetAddress().c_str(), client->m_socket.GetPort(), messageString); 
+        LogError("%s:%i Message (%s) ignored",client->m_socket.GetAddress().c_str(), client->m_socket.GetPort(), message); 
     } 
   } 
   

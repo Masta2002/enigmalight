@@ -321,7 +321,7 @@ void CMainLoop::Process()
 	        m_guiserver.RemoveClientHandler();	    
 
 	        // Reset fps and other info
-	        m_guiserver.SetInfo(0.0,0,0,0,0);
+	        m_guiserver.SetInfo(0.0,0,0);
 
 	        //Set priority on server
 	        if(m_flagmanager.m_network)
@@ -358,7 +358,7 @@ void CMainLoop::Process()
 			USleep(SLEEPTIME, &g_stop);
 
 			// Reset fps and other info
-	        m_guiserver.SetInfo(0.0,0,0,0,0);
+	        m_guiserver.SetInfo(0.0,0,0);
 
 			lock.Leave();
 		}

@@ -1,6 +1,7 @@
 #ifndef CENIGMALIGHT
 #define CENIGMALIGHT
 
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -64,8 +65,7 @@ class CEnigmaLight
     public:
         CEnigmaLight();            
         
-        int                         rgbBuffer[3][500][256]; // [RGB][LEDS][POINTER]
-        unsigned char               pointer;
+        std::deque<std::vector<unsigned char> > m_delayed; //last pictures for the delay
 
         void                        SetLocal        (bool local)    { m_local = local; }
         int                         Connect(const char* address, int port, int usectimeout);
@@ -84,7 +84,6 @@ class CEnigmaLight
         int                         AddPixel(int lightnr, int* rgb);
         void                        AddPixel(int* rgb, int x, int y);
         
-        void                        FillBuffer();
         void                        ProcessImage(unsigned char* image, int xsize, int ysize, unsigned char delay);
         void                        SetColorSequence(int color_sequence);
 

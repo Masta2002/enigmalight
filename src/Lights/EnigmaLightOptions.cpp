@@ -74,7 +74,7 @@ string CLightOption::SetOption(const char* option, bool& send)
   if (strname == #name) \
   { \
     type value; \
-    if (#type == "bool")\
+    if (string(#type) == "bool")\
     {\
       if (!StrToBool(stroption, *(bool*)(&value)))\
         return "invalid value " + stroption + " for option " + strname + " with type " + #type; \
@@ -681,58 +681,39 @@ int CEnigmaLight::AddPixel(int lightnr, int* rgb)
   return 1;
 }
 
-void CEnigmaLight::FillBuffer()
-{
-    for (int i = 0; i < 500; i++)
-    {
-       for (int rgb = 0; rgb < 3; rgb++)
-       {
-           for (int p = 0; p < 256; p++)
-           {
-                rgbBuffer[rgb][i][p] = 0;
-           }
-       }
-    }                    
-}
-
 void CEnigmaLight::ProcessImage(unsigned char* image, int xsize, int ysize, unsigned char delay)
 {
+  if (delay > 0)
+  {
+    //keep the last pictures and use the oldest one
+    size_t size = (size_t)xsize * ysize * 3;
+    if (!m_delayed.empty() && m_delayed.back().size() != size)
+      m_delayed.clear();
+    m_delayed.push_back(std::vector<unsigned char>(image, image + size));
+    while (m_delayed.size() > (size_t)delay + 1)
+      m_delayed.pop_front();
+    image = &m_delayed.front()[0];
+  }
+  else
+  {
+    m_delayed.clear();
+  }
+
   int rgb[3];
-  int offset = 0;
-  unsigned char shift;
-
-  
-  for (int i = 0; i < m_lights.size(); ++i)
-  { 
-
-    for (int x = m_lights[i].m_hscanscaled[0]; x <= m_lights[i].m_hscanscaled[1]; ++x) 
+  for (size_t i = 0; i < m_lights.size(); ++i)
+  {
+    for (int y = m_lights[i].m_vscanscaled[0]; y <= m_lights[i].m_vscanscaled[1]; ++y)
     {
-      for (int y = m_lights[i].m_vscanscaled[0]; y <= m_lights[i].m_vscanscaled[1]; ++y) 
+      for (int x = m_lights[i].m_hscanscaled[0]; x <= m_lights[i].m_hscanscaled[1]; ++x)
       {
-        offset = (y*xsize+x)*3;
-        
-        if(delay > 0){
-            //Fill buffer
-            rgbBuffer[0][i][pointer] = image[offset+0];
-            rgbBuffer[1][i][pointer] = image[offset+1];
-            rgbBuffer[2][i][pointer] = image[offset+2];
-
-            //Get from buffer
-            shift = pointer-delay;
-            rgb[0] = rgbBuffer[0][i][shift]; 
-            rgb[1] = rgbBuffer[1][i][shift]; 
-            rgb[2] = rgbBuffer[2][i][shift];
-        }else{ // Delay = 0
-            rgb[0] = image[offset+0]; 
-            rgb[1] = image[offset+1]; 
-            rgb[2] = image[offset+2];
-        }
-        
+        int offset = (y * xsize + x) * 3;
+        rgb[0] = image[offset];
+        rgb[1] = image[offset + 1];
+        rgb[2] = image[offset + 2];
         m_lights[i].AddPixel(rgb);
       }
     }
   }
-  pointer++; //this pointer will cycle between 0 and 255
 }
 
 void CEnigmaLight::AddPixel(int* rgb, int x, int y)
@@ -872,13 +853,17 @@ int CEnigmaLight::SetAdjust(bool use, int *adjust)
 
   cout << data << " " << use;
 
-  if(!m_local)
-  	if (!WriteDataToSocket(data))
-    	return 0;
+  if (!m_local)
+  {
+    if (!WriteDataToSocket(data))
+      return 0;
+  }
   else
-    if(use)
+  {
+    if (use)
       m_mainloop->useLiveAdjust(use);
     m_mainloop->SetAdjust(adjust);
+  }
   
   return 1;
 }
