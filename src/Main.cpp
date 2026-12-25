@@ -111,6 +111,7 @@ int main (int argc, char *argv[])
   SetLogFile("enigmalight.log");                                //Set Logfile
 
   //set up signal handlers
+  signal(SIGPIPE, SIG_IGN); //a script of a device that ends must not end the other devices
   signal(SIGTERM, SignalHandler);
   signal(SIGINT, SignalHandler);
   
