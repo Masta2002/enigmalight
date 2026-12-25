@@ -636,7 +636,7 @@ def findNanoleafs(address, known):
 			else:
 				lamp.settings.pop("token", None)
 				if address:
-					socket.create_connection((address, Nanoleaf.PORT), timeout=2).close()
+					socket.create_connection((address, Nanoleaf.PORT), timeout=2).close()  # NOSONAR the address of the own lamp, entered by the user
 				unpaired.append(lamp)
 		except (LampError, OSError) as err:
 			if not address:
