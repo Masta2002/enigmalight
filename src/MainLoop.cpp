@@ -909,6 +909,7 @@ void CMainLoop::FillChannels(std::vector<CChannel>& channels,
 			//printf("Clients: %d\n",m_clients.size());
 			if (m_clients[j]->m_priority == 255
 					|| m_clients[j]->m_connecttime == -1
+					|| light >= (int)m_clients[j]->m_lights.size()
 					|| !m_clients[j]->m_lights[light].GetUse())
 				continue; //this client we don't use
 

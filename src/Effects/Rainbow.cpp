@@ -29,7 +29,7 @@ bool CRainbow::Run()
 
         for(i = 0; i < numPix; i++)
         {
-		        m_enigmalight->AddPixel( i, finalRGB[numPix - i]);
+		        m_enigmalight->AddPixel( i, finalRGB[numPix - 1 - i]);
         }
         
         if (!m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1))

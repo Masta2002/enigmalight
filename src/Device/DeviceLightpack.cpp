@@ -122,7 +122,9 @@ bool CDeviceLightpack::SetupDevice()
       return false;
     }
 
-    if ((error=libusb_detach_kernel_driver(devhandle, LIGHTPACK_INTERFACE)) != LIBUSB_SUCCESS) {
+    //not found means that no kernel driver uses the interface
+    error = libusb_detach_kernel_driver(devhandle, LIGHTPACK_INTERFACE);
+    if (error != LIBUSB_SUCCESS && error != LIBUSB_ERROR_NOT_FOUND) {
       LogError("%s: error detaching interface %i, error:%i %s", m_name.c_str(), LIGHTPACK_INTERFACE, error, UsbErrorName(error));
       return false;
     }
