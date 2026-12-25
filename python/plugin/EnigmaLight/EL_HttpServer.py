@@ -1,110 +1,106 @@
 # -*- coding: utf-8 -*-
+"""
+EnigmaLight Plugin by Speedy1985, 2014
 
-##############################################################################
-#                        2011 E2OpenPlugins                                  #
-#                                                                            #
-#  This file is open source software; you can redistribute it and/or modify  #
-#     it under the terms of the GNU General Public License version 2 as      #
-#               published by the Free Software Foundation.                   #
-#                                                                            #
-##############################################################################
+https://github.com/speedy1985
 
-from enigma import eEnv
-from Components.config import config
-from Tools.Directories import fileExists
+Parts of the code is from DonDavici (c) 2012 and other plugins:
+all credits to the coders :-)
 
-from twisted import version
-from twisted.internet import reactor, ssl
+EnigmaLight is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 2 of the License, or
+(at your option) any later version.
+
+EnigmaLight is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+
+The web remote: one page and a small JSON interface
+
+GET  /            the page
+GET  /api/status  the state of the lights and all options
+POST /api/set     {"lights": "on", "off", "dynamic" or "moodlamp"} or {"option": name, "value": value}
+"""
+import json
+
+from twisted.internet import reactor
 from twisted.internet.error import CannotListenError
-from twisted.web import server, http, static, resource, error
+from twisted.web import resource, server, static
 
-from .remote.root import RootController
-from socket import gethostname, has_ipv6
+from . import PLUGIN_PATH
+from .__common__ import EnigmaLight_log as log
 
-from twisted.internet.protocol import Factory, Protocol
-from .__common__ import EnigmaLight_log as log, rgbToHex, showMessage, showError
 
-import os
-import importlib.util
-import re
+class ApiResource(resource.Resource):
+	isLeaf = True
 
-global listener, server_to_stop
-listener = []
+	def __init__(self, controller):
+		resource.Resource.__init__(self)
+		self.controller = controller
 
-def buildRootTree(session):
-	log("",None,"EL_HttpServer::buildRootTree()")
-	root = RootController(session)
-	return root
+	def answer(self, request, data, code=200):
+		request.setResponseCode(code)
+		request.setHeader(b"content-type", b"application/json; charset=utf-8")
+		request.setHeader(b"cache-control", b"no-store")
+		return json.dumps(data).encode("utf-8")
 
-def HttpdStart(session, instance):
-	log("",None,"EL_HttpServer::HttpdStart()")
-	if config.plugins.enigmalight.remote_server.value:
-		global listener
-		port = config.plugins.enigmalight.remote_port.value
 
-		root = buildRootTree(session)
-		site = server.Site(root)
+class StatusResource(ApiResource):
 
-		#set controller instance
-		root.setCInstance(instance)
+	def render_GET(self, request):
+		return self.answer(request, self.controller.getRemoteState())
 
-		# start http webserver on configured port
+
+class SetResource(ApiResource):
+
+	def render_POST(self, request):
+		# Another web site can't send this content type without asking first, so it can't switch the lights
+		if not (request.getHeader(b"content-type") or b"").startswith(b"application/json"):
+			return self.answer(request, {"result": False, "message": "JSON expected"}, 415)
 		try:
-			listener.append( reactor.listenTCP(port, site) )
-			log("",None," EL_HttpServer::HttpdStart() -> Enigmalight Webremote started on port: " + str(port))
-			BJregisterService('http',port)
-		except CannotListenError:
-			log("",None," EL_HttpServer::HttpdStart() -> Enigmalight Webremote failed to listen on port: " + str(port))
+			data = json.loads(request.content.read(1024))
+			if "lights" in data:
+				result = self.controller.setRemoteLights(data["lights"])
+			else:
+				result = self.controller.handleWebRemote(data["option"], str(data["value"]))
+		except (KeyError, TypeError, ValueError):
+			result = False
+		return self.answer(request, {"result": result}, 200 if result else 400)
 
-def HttpdStop(session):
-	log("",None,"EL_HttpServer::HttpdStop()")
-	StopServer(session).doStop()
-#
-# Helper class to stop running web servers; we use a class here to reduce use
-# of global variables. Resembles code prior found in HttpdStop et. al.
-#
-class StopServer:
-	server_to_stop = 0
 
-	def __init__(self, session, callback=None):
-		self.session = session
-		self.callback = callback
+class HttpServer:
 
-	def doStop(self):
-		log("",self)
-		global listener
-		self.server_to_stop = 0
-		for interface in listener:
-			log("",self,"Stopping server on port " + str(interface.port))
-			deferred = interface.stopListening()
-			try:
-				self.server_to_stop += 1
-				deferred.addCallback(self.callbackStopped)
-			except AttributeError:
-				pass
-		listener = []
-		if self.server_to_stop < 1:
-			self.doCallback()
+	def __init__(self, controller):
+		root = resource.Resource()
+		page = static.File(PLUGIN_PATH + "/remote/index.html")
+		root.putChild(b"", page)
+		root.putChild(b"logo.png", static.File(PLUGIN_PATH + "/remote/logo.png"))
+		api = resource.Resource()
+		api.putChild(b"status", StatusResource(controller))
+		api.putChild(b"set", SetResource(controller))
+		root.putChild(b"api", api)
+		self.site = server.Site(root)
+		self.listener = None
 
-	def callbackStopped(self, reason):
-		log("",self)
-		self.server_to_stop -= 1
-		if self.server_to_stop < 1:
-			self.doCallback()
+	@property
+	def port(self):
+		return self.listener.getHost().port if self.listener else None
 
-	def doCallback(self):
-		log("",self)
-		if self.callback is not None:
-			self.callback(self.session)
-
-# BJ
-def BJregisterService(protocol, port):
-	log("",None,"EL_HttpServer::BJregisterService()")
-	try:
-		from Plugins.Extensions.Bonjour.Bonjour import bonjour
-		service = bonjour.buildService(protocol, port, 'EnigmalightRemote')
-		bonjour.registerService(service, True)
+	def start(self, port):
+		"""Returns False if the port is used by another program"""
+		try:
+			self.listener = reactor.listenTCP(port, self.site)
+		except CannotListenError as err:
+			log("", self, str(err))
+			return False
+		log("", self, "web remote on port %d" % port)
 		return True
 
-	except ImportError as e:
-		return False
+	def stop(self):
+		if self.listener:
+			self.listener.stopListening()
+			self.listener = None

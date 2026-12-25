@@ -19,22 +19,12 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-#=================================
-#IMPORT
-#=================================
-
-#noinspection PyUnresolvedReferences
-from enigma import eTimer
 from Components.Label import MultiColorLabel
 from skin import parseColor
-from .__common__ import EnigmaLight_log as log
-from .EL_Helper_Singleton import Singleton
 
-class EL_Helper_HorizontalMenu(object):
 
-	#===============================================================================
-	#
-	#===============================================================================
+class EL_Helper_HorizontalMenu:
+
 	def setHorMenuElements(self, depth):
 		self.depth = depth
 
@@ -48,12 +38,9 @@ class EL_Helper_HorizontalMenu(object):
 			self[str(i)].foreColors = [highlighted, normal]
 			self[str(i)].show()
 
-	#===============================================================================
-	#
-	#===============================================================================
 	def setRangeList(self):
 		rangeList = []
-		for i in range(1,(self.depth+1)):
+		for i in range(1, (self.depth+1)):
 			rangeList.append("-" + str(i))
 			rangeList.append("+" + str(i))
 
@@ -61,16 +48,10 @@ class EL_Helper_HorizontalMenu(object):
 
 		self.rangeList = rangeList
 
-	#===============================================================================
-	#
-	#===============================================================================
 	def translateNames(self):
 		for i in self.rangeList:
 			self.translatePositionToName(int(i), str(i))
 
-	#===============================================================================
-	#
-	#===============================================================================
 	def refreshOrientationHorMenu(self, value=None):
 		if value == 1:
 			self["menu"].selectNext()
@@ -84,7 +65,7 @@ class EL_Helper_HorizontalMenu(object):
 
 		self[self.translatePositionToName(0)].setText(content[currentIndex][0])
 		self[self.translatePositionToName(0)].setForegroundColorNum(0)
-		for i in range(1,(self.depth+1)):
+		for i in range(1, (self.depth+1)):
 			targetIndex = currentIndex + i
 			if targetIndex < count:
 				self[self.translatePositionToName(+i)].setText(content[targetIndex][0])
@@ -107,9 +88,6 @@ class EL_Helper_HorizontalMenu(object):
 		return True
 
 	_translatePositionToName = {}
-	#===============================================================================
-	#
-	#===============================================================================
 	def translatePositionToName(self, name, value=None):
 		if value is None:
 

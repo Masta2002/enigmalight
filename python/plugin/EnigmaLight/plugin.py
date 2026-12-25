@@ -4,7 +4,7 @@ EnigmaLight Plugin by Speedy1985, 2014
 
 https://github.com/speedy1985
 
-Parts of the code are from DonDavici (c) 2012 and other plugins:
+Parts of the code is from DonDavici (c) 2012 and other plugins:
 all credits to the coders :-)
 
 EnigmaLight is free software: you can redistribute it and/or modify
@@ -19,126 +19,64 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
-#===============================================================================
-# IMPORT
-#===============================================================================
+from Components.config import config
 from Plugins.Plugin import PluginDescriptor
 
-from Components.config import config, configfile
 from . import _
-from .__init__ import getCrashFilePath, Prepare, _ # _ is translation
-from .__common__ import checkSymbolic, showError, rmFile, EnigmaLight_log as log
 
-from .EL_Control import Controller
-from .EL_Timer import ELightTimer
-from .EL_About import EL_Screen_About
+controller = None
 
-m_session = None
 
-## Start timer thread
-timer = ELightTimer()
-timer.start()
+def getController(session=None):
+	"""The controller and its thread are only started if they are needed"""
+	global controller
+	if controller is None:
+		from .EL_Control import Controller
+		controller = Controller()
+		controller.start()
+	if session is not None:
+		controller.setGlobalSession(session)
+	return controller
 
-## Start controller thread
-controller = Controller()
-controller.start()
 
-#remove old files
-rmFile(getCrashFilePath())
-rmFile("/tmp/enigmalight/enigmalight_gui.log")
+def isDaemonRunning():
+	"""The lights stay on when Enigma2 restarts"""
+	import socket
+	try:
+		socket.create_connection(("127.0.0.1", 6767), timeout=0.5).close()
+		return True
+	except OSError:
+		return False
 
-#check if enigmalight is pointed to good OE Version, if not then make the link
-checkSymbolic()
 
-#===============================================================================
-# main
-# Actions to take place when starting the plugin over extensions
-#===============================================================================
-#noinspection PyUnusedLocal
+def sessionstart(reason, session=None, **kwargs):
+	if reason != 0 or session is None:
+		return
+	settings = config.plugins.enigmalight
+	autostart = {"1": "server", "2": "dynamic", "3": "moodlamp"}.get(settings.autostart.value)
+	if autostart or settings.timer_onoff.value or settings.remote_server.value or isDaemonRunning():
+		instance = getController(session)
+		if autostart:
+			instance.Control("start", autostart)
+		if settings.remote_server.value:
+			instance.updateServer()
+
+
 def main(session, **kwargs):
-	log("",None,"plugin::sessionstart()")
-	session.open(EnigmaLight_MainMenu)
-
-def sessionstart(reason, **kwargs):
-	try:
-		if reason == 0:
-			timer.setSession(kwargs["session"])
-			controller.setGlobalSession(kwargs["session"])
-	except:
-		from traceback import format_exc
-		log("",None,"plugin::sessionstart() > Error: " +format_exc())
-		try:
-			open(getCrashFilePath(),"w").write(format_exc())
-		except:
-			pass
-
-def EnigmaLight_MainMenu(*args, **kwargs):
-	try:
-		log("",None,"plugin::EnigmaLight_MainMenu() > MainMenu..")
-		from . import EL_MainMenu
-
-		log("",None,"plugin::EnigmaLight_MainMenu() > Set Instances..")
-		EL_MainMenu.TIMER_INSTANCE = timer
-		EL_MainMenu.CONTROLLER_INSTANCE = controller
-
-		return EL_MainMenu.EL_Screen_MainMenu(*args, **kwargs)
-	except:
-		from traceback import format_exc
-		log("",None,"plugin::EnigmaLight_MainMenu() > Error: " +format_exc())
-		try:
-			open(getCrashFilePath(),"w").write(format_exc())
-		except:
-			pass
+	from .__common__ import loadEnigmalightSkin
+	from .EL_MainMenu import EL_Screen_MainMenu
+	loadEnigmalightSkin()
+	session.open(EL_Screen_MainMenu, getController(session))
 
 
-#noinspection PyUnusedLocal
-def Autostart(reason, session=None, **kwargs):
-
-	try:
-		if reason == 0:
-			Prepare()
-
-			if config.plugins.enigmalight.autostart.getValue() != str(0):
-				log("",None,"plugin::Autostart(reason, session=None, **kwargs)) > Autostart enigmalight..")
-
-				if config.plugins.enigmalight.autostart.getValue() == str(1):
-					controller.Control("start", "server")
-				elif config.plugins.enigmalight.autostart.getValue() == str(2):
-					controller.Control("start", "dynamic")
-				elif config.plugins.enigmalight.autostart.getValue() == str(3):
-					controller.Control("start", "moodlamp")
-			if config.plugins.enigmalight.remote_server.getValue():
-				controller.StartServer()
-			else:
-				controller.StopServer()
-	except:
-		from traceback import format_exc
-		log("",None,"plugin::Autostart()) > Error: " +format_exc())
-		try:
-			open(getCrashFilePath(),"w").write(format_exc())
-		except:
-			pass
+def toggle(session, **kwargs):
+	getController(session).Toggle()
 
 
-#===============================================================================
-# plugins
-# Actions to take place in Plugins
-#===============================================================================
-#noinspection PyUnusedLocal
 def Plugins(**kwargs):
-	try:
-		myList = [PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, fnc=sessionstart),
-		PluginDescriptor(name=_('EnigmaLight'), description=_('TV backlight'), where=PluginDescriptor.WHERE_PLUGINMENU, icon='button.png', needsRestart = False, fnc=main),
-		PluginDescriptor(name=_('EnigmaLight | on/off'), description=_('TV backlight'), where=PluginDescriptor.WHERE_EXTENSIONSMENU, icon='button.png', needsRestart = False, fnc=controller.Toggle),
-		PluginDescriptor(name=_('EnigmaLight | Settings'), description=_('Enigmalight GUI'), where=PluginDescriptor.WHERE_EXTENSIONSMENU, icon='button.png', needsRestart = False, fnc=main),
-		PluginDescriptor(where = PluginDescriptor.WHERE_AUTOSTART, fnc = Autostart)]
-		#PluginDescriptor(name=_('EnigmaLight | Switch Mode'), description=_('TV backlight'), where=PluginDescriptor.WHERE_EXTENSIONSMENU, icon='button.png', needsRestart = False, fnc=LightToggle)]
-	except:
-		from traceback import format_exc
-		log("",None,"plugin::Plugins(**kwargs) > Error: " +format_exc())
-		try:
-			open(getCrashFilePath(),"w").write(format_exc())
-		except:
-			pass
-
-	return myList
+	return [
+		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, needsRestart=False, fnc=sessionstart),
+		PluginDescriptor(name=_("EnigmaLight"), description=_("TV backlight"), where=PluginDescriptor.WHERE_PLUGINMENU, icon="button.png", needsRestart=False, fnc=main),
+		PluginDescriptor(name=_("EnigmaLight | on/off"), description=_("TV backlight"), where=PluginDescriptor.WHERE_EXTENSIONSMENU, needsRestart=False, fnc=toggle),
+		PluginDescriptor(name=_("EnigmaLight | Settings"), description=_("Enigmalight GUI"), where=PluginDescriptor.WHERE_EXTENSIONSMENU, needsRestart=False, fnc=main)
+	]
