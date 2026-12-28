@@ -179,15 +179,6 @@ void CLight::AddUser(CDevice* device)
   m_users.push_back(make_pair(device, 0.0));
 }
 
-void CLight::SetAdjust(float *adjust)
-{
-
-  for (int colornr = 0; colornr < m_colors.size(); colornr++)
-  {
-    m_colors[colornr].SetAdjust(0.96);
-  }
-
-}
     
 void CLight::ClearUser(CDevice* device)
 {

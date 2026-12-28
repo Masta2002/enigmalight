@@ -21,7 +21,7 @@ bool CStatic::Run()
         //set all lights to the color we want and send it
         m_enigmalight->AddPixel(-1, rgb);
         
-        m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1);
+        m_effect->SendRGB();
         
         //sleep some ms
         usleep(50000);

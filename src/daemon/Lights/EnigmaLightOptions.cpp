@@ -31,7 +31,7 @@
 #include "Util/Log.h"
 #include "Util/Misc.h"
 #include "Util/TimeUtils.h"
-#include "Util/Modp_Numtoa.h"
+#include "Util/Lock.h"
 #include "Util/Mutex.h"
 #include "Util/ColorTransform.h"
 
@@ -46,6 +46,7 @@ CLightOption::CLightOption()
   #undef  ENIGMALIGHT_OPTION
 
   m_singlechange = 0.0;
+  m_color_sequence = 0;
 
   m_width = -1;
   m_height = -1;
@@ -74,7 +75,7 @@ string CLightOption::SetOption(const char* option, bool& send)
   if (strname == #name) \
   { \
     type value; \
-    if (#type == "bool")\
+    if (string(#type) == "bool")\
     {\
       if (!StrToBool(stroption, *(bool*)(&value)))\
         return "invalid value " + stroption + " for option " + strname + " with type " + #type; \
@@ -138,6 +139,13 @@ void CLightOption::AddPixel(int* rgb)
   }
 		
   m_rgbcount++;
+}
+
+//forget the pixels
+void CLightOption::Reset()
+{
+  memset(m_rgb, 0, sizeof(m_rgb));
+  m_rgbcount = 0;
 }
 
 void CLightOption::GetRGB(float* rgb)
@@ -275,16 +283,34 @@ void CLightOption::SetScanRange(int width, int height)
     m_vscanscaled[1] = Round32(m_vscan[1] / 100 * ((float)height - 1));
 }
 
+//moves a range between the bars, both bars have the size of depth
+static void MoveScanRange(const float* percent, int size, int depth, int* scaled)
+{
+  int bar = Abs(depth);
+  for (int i = 0; i < 2; ++i)
+    scaled[i] = Clamp(Round32(percent[i] / 100 * ((float)size - 1)) + depth, bar, Max(size - 1 - bar, bar));
+}
+
+void CLightOption::SetVscanDepth(int depth)
+{
+  MoveScanRange(m_vscan, m_height, depth, m_vscanscaled);
+}
+
+void CLightOption::SetHscanDepth(int depth)
+{
+  MoveScanRange(m_hscan, m_width, depth, m_hscanscaled);
+}
+
 int CEnigmaLight::Connect(const char* address, int port, int usectimeout)
 {
   CMessage message;
-  CTcpData data;
-  int64_t  now;
-  int64_t  target;
   string   word;
   
   //Not needed becouse we connect to external daemon and need the parse functions
   m_local = false;
+
+  //nothing from the last connection
+  m_messagequeue.Clear();
 
   //set address
   m_usectimeout = usectimeout;
@@ -379,6 +405,7 @@ void CEnigmaLight::SetColorSequence(int color_sequence)
       break;
   }
   
+  CLock lock(m_mutex);
   for (int i = 0; i < m_lights.size(); ++i)
   { 
     m_lights[i].SetColorSequence(color_sequence);
@@ -433,6 +460,9 @@ CEnigmaLight::CEnigmaLight()
 {
   //Default set colorsequence to RGB
   m_color_sequence = 0;
+  m_local = false;
+  m_mainloop = NULL;
+  m_fader = NULL;
 
   int padsize = 1;
   //get option name pad size so it looks pretty
@@ -511,6 +541,7 @@ bool CEnigmaLight::ReadDataToQueue()
 
 bool CEnigmaLight::WriteDataToSocket(std::string strdata)
 {
+  CLock lock(m_mutex); //the options come from the thread of the gui server
   CTcpData data;
   data.SetData(strdata);
 
@@ -523,40 +554,22 @@ bool CEnigmaLight::WriteDataToSocket(std::string strdata)
   return true;
 }
 
-void CEnigmaLight::SetVscanDepth(int depth, int xres, int yres)
+//the lights at the top and bottom look at the picture and not at the black bars
+void CEnigmaLight::SetVscanDepth(int depth)
 {
   for (int i = 0; i < m_lights.size(); ++i)
   {
-
-    if(m_lights[i].m_pos == "top")
-    {
-      m_lights[i].m_vscanscaled[0] = Round32(((m_lights[i].m_vscan[0]) / 100 * ((float)yres - 1)) + (float)depth);
-      m_lights[i].m_vscanscaled[1] = Round32(((m_lights[i].m_vscan[1]) / 100 * ((float)yres - 1)) + (float)depth);
-    }
-    else if(m_lights[i].m_pos == "bottom")
-    {
-      m_lights[i].m_vscanscaled[0] = Round32(((m_lights[i].m_vscan[0]) / 100 * ((float)yres - 1)) - (float)depth);
-      m_lights[i].m_vscanscaled[1] = Round32(((m_lights[i].m_vscan[1]) / 100 * ((float)yres - 1)) - (float)depth);
-    }
+    CLightOption& light = m_lights[i];
+    light.SetVscanDepth(light.m_pos == "top" ? depth : light.m_pos == "bottom" ? -depth : 0);
   }
 }
 
-void CEnigmaLight::SetHscanDepth(int depth, int xres, int yres)
+void CEnigmaLight::SetHscanDepth(int depth)
 {
-
   for (int i = 0; i < m_lights.size(); ++i)
   {
-    if(m_lights[i].m_pos == "right")
-    {
-      m_lights[i].m_hscanscaled[0] = Round32(((m_lights[i].m_hscan[0]) / 100 * ((float)xres - 1)) - (float)depth);
-      m_lights[i].m_hscanscaled[1] = Round32(((m_lights[i].m_hscan[1]) / 100 * ((float)xres - 1)) - (float)depth);
-    }
-    else if(m_lights[i].m_pos == "left")
-    {
-      m_lights[i].m_hscanscaled[0] = Round32(((m_lights[i].m_hscan[0]) / 100 * ((float)xres - 1)) + (float)depth);
-      m_lights[i].m_hscanscaled[1] = Round32(((m_lights[i].m_hscan[1]) / 100 * ((float)xres - 1)) + (float)depth);
-    }
-
+    CLightOption& light = m_lights[i];
+    light.SetHscanDepth(light.m_pos == "left" ? depth : light.m_pos == "right" ? -depth : 0);
   }
 }
 
@@ -574,6 +587,7 @@ bool CEnigmaLight::ParseLights(CMessage& message)
 {
   string word;
   int nrlights;
+  vector<CLightOption> lights;
 
   //first word in the message is "lights", second word is the number of lights
   if (!ParseWord(message, "lights") || !GetWord(message.message, word) || !StrToInt(word, nrlights) || nrlights < 1)
@@ -619,8 +633,11 @@ bool CEnigmaLight::ParseLights(CMessage& message)
     if (sscanf(scanarea.c_str(), "%f %f %f %f", light.m_vscan, light.m_vscan + 1, light.m_hscan, light.m_hscan + 1) != 4)
       return false;    
 
-    m_lights.push_back(light);
+    lights.push_back(light);
   }    
+
+  CLock lock(m_mutex);
+  m_lights.swap(lights);
   return true;
 }
 
@@ -681,80 +698,64 @@ int CEnigmaLight::AddPixel(int lightnr, int* rgb)
   return 1;
 }
 
-void CEnigmaLight::FillBuffer()
-{
-    for (int i = 0; i < 500; i++)
-    {
-       for (int rgb = 0; rgb < 3; rgb++)
-       {
-           for (int p = 0; p < 256; p++)
-           {
-                rgbBuffer[rgb][i][p] = 0;
-           }
-       }
-    }                    
-}
-
 void CEnigmaLight::ProcessImage(unsigned char* image, int xsize, int ysize, unsigned char delay)
 {
+  if (delay > 0)
+  {
+    //keep the last pictures and use the oldest one
+    size_t size = (size_t)xsize * ysize * 3;
+    if (!m_delayed.empty() && m_delayed.back().size() != size)
+      m_delayed.clear();
+    m_delayed.push_back(std::vector<unsigned char>(image, image + size));
+    while (m_delayed.size() > (size_t)delay + 1)
+      m_delayed.pop_front();
+    image = &m_delayed.front()[0];
+  }
+  else
+  {
+    m_delayed.clear();
+  }
+
   int rgb[3];
-  int offset = 0;
-  unsigned char shift;
-
-  
-  for (int i = 0; i < m_lights.size(); ++i)
-  { 
-
-    for (int x = m_lights[i].m_hscanscaled[0]; x <= m_lights[i].m_hscanscaled[1]; ++x) 
+  for (size_t i = 0; i < m_lights.size(); ++i)
+  {
+    //never read outside of the picture
+    int left   = Max(m_lights[i].m_hscanscaled[0], 0);
+    int right  = Min(m_lights[i].m_hscanscaled[1], xsize - 1);
+    int bottom = Min(m_lights[i].m_vscanscaled[1], ysize - 1);
+    for (int y = Max(m_lights[i].m_vscanscaled[0], 0); y <= bottom; ++y)
     {
-      for (int y = m_lights[i].m_vscanscaled[0]; y <= m_lights[i].m_vscanscaled[1]; ++y) 
+      for (int x = left; x <= right; ++x)
       {
-        offset = (y*xsize+x)*3;
-        
-        if(delay > 0){
-            //Fill buffer
-            rgbBuffer[0][i][pointer] = image[offset+0];
-            rgbBuffer[1][i][pointer] = image[offset+1];
-            rgbBuffer[2][i][pointer] = image[offset+2];
-
-            //Get from buffer
-            shift = pointer-delay;
-            rgb[0] = rgbBuffer[0][i][shift]; 
-            rgb[1] = rgbBuffer[1][i][shift]; 
-            rgb[2] = rgbBuffer[2][i][shift];
-        }else{ // Delay = 0
-            rgb[0] = image[offset+0]; 
-            rgb[1] = image[offset+1]; 
-            rgb[2] = image[offset+2];
-        }
-        
+        int offset = (y * xsize + x) * 3;
+        rgb[0] = image[offset];
+        rgb[1] = image[offset + 1];
+        rgb[2] = image[offset + 2];
         m_lights[i].AddPixel(rgb);
       }
-    }
-  }
-  pointer++; //this pointer will cycle between 0 and 255
-}
-
-void CEnigmaLight::AddPixel(int* rgb, int x, int y)
-{
-  for (int i = 0; i < m_lights.size(); ++i)
-  {
-    if (x >= m_lights[i].m_hscanscaled[0] && x <= m_lights[i].m_hscanscaled[1] && y >= m_lights[i].m_vscanscaled[0] && y <= m_lights[i].m_vscanscaled[1])
-    {
-        m_lights[i].AddPixel(rgb);
     }
   }
 }
 
 int CEnigmaLight::SendRGB(int sync, int* outputused, CClient* client, int cluster_leds = 1)
 {
+  //the devices of this receiver do that later, after the gamma correction
+  float master = m_local || m_fader == NULL ? 1.0f : m_fader->GetValue();
   string data;
   
   char buf[4][100];
   float rgb[3];  
   int   cluster_counter = 0;
   
+  if (m_lights.empty())
+    return 1;
+
   m_lights[0].GetRGB(rgb); //get first color
+
+  //the devices use the lights of the client in their threads
+  CMutex nomutex;
+  CLock  lock(m_local ? m_mainloop->GetMutex() : nomutex);
+  int64_t now = GetTimeUs();
 
   for (int i = 0; i < m_lights.size(); ++i)
   {    
@@ -768,29 +769,36 @@ int CEnigmaLight::SendRGB(int sync, int* outputused, CClient* client, int cluste
         m_lights[i].GetRGB(rgb); // Set color from getrgb         
         cluster_counter = 0; //reset           
     }
-       
+    else if (i > 0)
+    {
+        m_lights[i].Reset(); //its pixels are not used
+    }
+
     cluster_counter++;
     if(!m_local)
     {
-      modp_dtoa(rgb[0], buf[0], 6);modp_dtoa(rgb[1], buf[1], 6);modp_dtoa(rgb[2], buf[2], 6);
+      for (int c = 0; c < 3; ++c)
+        snprintf(buf[c], sizeof(buf[c]), "%.6f", rgb[c] * master);
       
       data += "set light " + m_lights[i].m_name + " rgb " + buf[0] + " " + buf[1] + " " + buf[2] + "\n";
       
       if (m_lights[i].m_autospeed > 0.0 && m_lights[i].m_singlechange > 0.0){
-          modp_dtoa(m_lights[i].m_singlechange, buf[3], 6);
+          snprintf(buf[3], sizeof(buf[3]), "%.6f", m_lights[i].m_singlechange);
           data += "set light " + m_lights[i].m_name + " singlechange " + buf[3]  + "\n";
       }
     }
     else
     {
       //Local
-      client->m_lights[i].SetRgb(rgb, GetTimeUs());
+      client->m_lights[i].SetRgb(rgb, now);
 
       if (m_lights[i].m_autospeed > 0.0 && m_lights[i].m_singlechange > 0.0)
         client->m_lights[i].SetSingleChange(m_lights[i].m_singlechange);
     }
   }
   
+  lock.Leave();
+
   //Only use this when grabber is not used as local
   if(!m_local)
   {
@@ -862,23 +870,19 @@ const char* CEnigmaLight::GetOptionDescription(int option)
   return m_options[option].c_str();
 }
 
-int CEnigmaLight::SetAdjust(bool use, int *adjust)
+int CEnigmaLight::SetAdjust(int *adjust)
 {
-  string error;
-  string data;
-  bool   send;
-    
-  data = "set adjust " + ToString(adjust[0]) + " " + ToString(adjust[1]) + " " + ToString(adjust[2]) + "\n";
+  string data = "set adjust " + ToString(adjust[0]) + " " + ToString(adjust[1]) + " " + ToString(adjust[2]) + "\n";
 
-  cout << data << " " << use;
-
-  if(!m_local)
-  	if (!WriteDataToSocket(data))
-    	return 0;
+  if (!m_local)
+  {
+    if (!WriteDataToSocket(data))
+      return 0;
+  }
   else
-    if(use)
-      m_mainloop->useLiveAdjust(use);
+  {
     m_mainloop->SetAdjust(adjust);
+  }
   
   return 1;
 }
@@ -889,6 +893,8 @@ int CEnigmaLight::SetOption(int lightnr, const char* option)
   string data;
   bool   send;
   
+  CLock lock(m_mutex);
+
   if (!CheckLightExists(lightnr))
     return 0;
 
@@ -925,7 +931,7 @@ int CEnigmaLight::SetOption(int lightnr, const char* option)
     }
   }
 
-  if(!m_local)
+  if(!m_local && !data.empty())
     if (!WriteDataToSocket(data))
       return 0;
 

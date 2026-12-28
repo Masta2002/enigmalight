@@ -67,8 +67,6 @@ class CClient
     void                    InitLights(std::vector<CLight>& lights);
     
     int                     LightNameToInt(std::string& lightname);
-    void                    SetSocket(bool socket) { usocket = socket; }
-    bool                    usocket;
 };
 
 class CMainLoop
@@ -81,13 +79,10 @@ class CMainLoop
     void                    Process();
 
     void                    Cleanup();
-    void                    SetSocket(bool socket) { usocket = socket; }
     bool                    ParseSync(CClient* client);
     void                    SetAdjust(int *adjust);
-    void                    useLiveAdjust(bool useLiveAdjust) { m_useLiveAdjust = useLiveAdjust; }
-    
-    bool                    m_useLiveAdjust;
-    
+    CMutex&                 GetMutex() { return m_mutex; }
+
     std::vector<CClient*>   m_clients;
     CEnigmaLight*           m_enigmalight;
 
@@ -101,7 +96,7 @@ class CMainLoop
 
     std::string      m_address;
     int              m_port;
-    bool             usocket;
+    int64_t          m_nextopen;     //when to try the listening socket again
 
     //clients we have, note that it's a vector of pointers so we can use a client outside a lock
     //and the pointer stays valid even if the vector changes
@@ -114,6 +109,8 @@ class CMainLoop
 
     CMutex   m_mutex; //lock for the clients
     void     AddClient(CClient* client);
+    bool     SetOptions();
+    bool     ConnectDaemon();                //connects to the daemon in the network
     void     GetReadableFd(std::vector<int>& sockets); //does select on all the sockets
     CClient* GetClientFromSock(int sock);     //gets a client from a socket fd
     void     RemoveClient(int sock);          //removes a client based on socket

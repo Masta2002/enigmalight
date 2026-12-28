@@ -21,18 +21,18 @@ bool CRgbTest::Run()
             
             Log("RGB Test: red");
             m_enigmalight->AddPixel( -1, red);
-            m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1);
-            sleep(1);
+            m_effect->SendRGB();
+            m_effect->Wait(1000, 3);
             
             Log("RGB Test: green");
             m_enigmalight->AddPixel( -1, green);
-            m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1);
-            sleep(1);
+            m_effect->SendRGB();
+            m_effect->Wait(1000, 3);
             
             Log("RGB Test: blue");
             m_enigmalight->AddPixel( -1, blue);
-            m_enigmalight->SendRGB(1, NULL, m_effect->m_client, 1);
-            sleep(1);
+            m_effect->SendRGB();
+            m_effect->Wait(1000, 3);
             
       }
       return true;

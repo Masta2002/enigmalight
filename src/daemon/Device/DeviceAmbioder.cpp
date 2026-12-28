@@ -148,5 +148,5 @@ void CDeviceAmbioder::CloseDevice()
 
 CDeviceAmbioder::~CDeviceAmbioder()
 {
-    delete m_buff;
+    delete[] m_buff;
 }

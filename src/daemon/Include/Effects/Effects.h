@@ -13,6 +13,8 @@ class CEffect
         CEffect(CMainLoop* mainloop, CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient* g_client, volatile bool& stop);
         int GetMode();
         bool Run();
+        void SendRGB();
+        void Wait(int msecs, int mode);
 
         CMainLoop*		m_mainloop;
 
@@ -21,6 +23,8 @@ class CEffect
     	CEnigmaLight*	m_enigmalight; 	//Pointer
     	CClient*		m_client;
     	CGuiServer&     m_guiserver;
+
+        bool            m_failed;
 };
 
 #endif //CEFFECT

@@ -93,6 +93,7 @@ class CConfig
     bool BuildLightConfig(std::vector<CLight>& lights, std::vector<CDevice*>& devices, std::vector<CColor>& colors);
 
     bool BuildPopen(CDevice*& device, int devicenr, CMainLoop& mainloop);
+    bool BuildUdp(CDevice*& device, int devicenr, CMainLoop& mainloop, const std::string& type);
     
     bool BuildRS232(CDevice*& device, int devicenr, CMainLoop& mainloop, const std::string& type);
     bool BuildLtbl(CDevice*& device,  int devicenr, CMainLoop& mainloop);

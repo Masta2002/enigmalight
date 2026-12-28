@@ -119,7 +119,7 @@ void CDeviceDioder::CloseDevice()
 {
   if (m_buff)
   {
-    delete m_buff;
+    delete[] m_buff;
     m_buff = NULL;
   }
 

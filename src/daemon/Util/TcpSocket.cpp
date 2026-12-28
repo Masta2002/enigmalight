@@ -448,7 +448,7 @@ int CTcpServerSocket::Open(std::string address, int port, int usectimeout)
     bindaddr.sin_addr.s_addr = *reinterpret_cast<in_addr_t*>(host->h_addr);
   }
 
-  if (bind(m_sock, reinterpret_cast<struct sockaddr*>(&bindaddr), sizeof(bindaddr)) < 0)
+  if (::bind(m_sock, reinterpret_cast<struct sockaddr*>(&bindaddr), sizeof(bindaddr)) < 0)
   {
     m_error = "bind() " + m_address + ":" + ToString(m_port) + " " + GetErrno();
     return FAIL;

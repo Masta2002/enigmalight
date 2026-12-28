@@ -75,7 +75,6 @@ bool CDeviceLightpack::SetupDevice()
 
     char serial[USBDEVICE_SERIAL_SIZE];
 
-    libusb_device_handle *devhandle;
     error = libusb_get_device_descriptor(devicelist[i], &descriptor);
     if (error != LIBUSB_SUCCESS)
     {
@@ -115,24 +114,30 @@ bool CDeviceLightpack::SetupDevice()
         (strncmp(m_serial, serial, USBDEVICE_SERIAL_SIZE) != 0))
       continue;
 
-    error = libusb_open(devicelist[i], &devhandle);
+    //CloseDevice() closes it after an error
+    error = libusb_open(devicelist[i], &m_devicehandle);
     if (error != LIBUSB_SUCCESS)
     {
+      m_devicehandle = NULL;
+      libusb_free_device_list(devicelist, 1);
       LogError("%s: error opening device, error %i %s", m_name.c_str(), error, UsbErrorName(error));
       return false;
     }
 
-    if ((error=libusb_detach_kernel_driver(devhandle, LIGHTPACK_INTERFACE)) != LIBUSB_SUCCESS) {
+    //not found means that no kernel driver uses the interface
+    error = libusb_detach_kernel_driver(m_devicehandle, LIGHTPACK_INTERFACE);
+    if (error != LIBUSB_SUCCESS && error != LIBUSB_ERROR_NOT_FOUND) {
+      libusb_free_device_list(devicelist, 1);
       LogError("%s: error detaching interface %i, error:%i %s", m_name.c_str(), LIGHTPACK_INTERFACE, error, UsbErrorName(error));
       return false;
     }
 
-    if ((error = libusb_claim_interface(devhandle, LIGHTPACK_INTERFACE)) != LIBUSB_SUCCESS)
+    if ((error = libusb_claim_interface(m_devicehandle, LIGHTPACK_INTERFACE)) != LIBUSB_SUCCESS)
     {
+    libusb_free_device_list(devicelist, 1);
     LogError("%s: error claiming interface %i, error:%i %s", m_name.c_str(), LIGHTPACK_INTERFACE, error, UsbErrorName(error));
     return false;    
     }
-    m_devicehandle = devhandle;
 
     //Disable internal smoothness implementation
     DisableSmoothness();
@@ -184,7 +189,7 @@ bool CDeviceLightpack::WriteOutput()
   unsigned char idx = 1;
 
   //put the values in the buffer
-  for (int i = 0; i < m_channels.size(); i+=3)
+  for (size_t i = 0; i + 2 < m_channels.size() && idx + 6 <= LIGHTPACK_REPORT_SIZE; i+=3)
   {
     unsigned int r = Get12bitColor(&m_channels[i]  , now); 
     unsigned int g = Get12bitColor(&m_channels[i+1], now); 

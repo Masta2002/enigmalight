@@ -151,7 +151,7 @@ void CDeviceRS232::CloseDevice()
     memset(m_buff + m_prefix.size(), 0, m_channels.size() * m_bytes);
     m_serialport.Write(m_buff, m_buffsize);
 
-    delete m_buff;
+    delete[] m_buff;
     m_buff = NULL;
     m_buffsize = 0;
   }

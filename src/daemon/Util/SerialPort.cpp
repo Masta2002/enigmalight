@@ -243,7 +243,7 @@ bool CSerialPort::SetBaudRate(int baudrate)
   if (rate == -1)
   {
     char buff[255];
-    sprintf(buff, "%i is not a valid baudrate", baudrate);
+    snprintf(buff, sizeof(buff), "%i is not a valid baudrate", baudrate);
     m_error = buff;
     return false;
   }

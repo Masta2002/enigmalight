@@ -82,8 +82,6 @@ class CBlackbarDetection
 
         bool m_debug;
 
-        unsigned char* imageFrame;
-
         int histR[256];
         int histG[256];
         int histB[256];        

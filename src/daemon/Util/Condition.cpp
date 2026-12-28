@@ -27,7 +27,12 @@
 
 CCondition::CCondition()
 {
-  pthread_cond_init(&m_cond, NULL);
+  //a changed clock must not stop the lights
+  pthread_condattr_t attr;
+  pthread_condattr_init(&attr);
+  pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+  pthread_cond_init(&m_cond, &attr);
+  pthread_condattr_destroy(&attr);
 }
 
 CCondition::~CCondition()
@@ -69,7 +74,7 @@ bool CCondition::Wait(int64_t usecs /*= -1*/)
   {
     //get the current time
     struct timespec currtime;
-    clock_gettime(CLOCK_REALTIME, &currtime);
+    clock_gettime(CLOCK_MONOTONIC, &currtime);
 
     //add the number of microseconds
 

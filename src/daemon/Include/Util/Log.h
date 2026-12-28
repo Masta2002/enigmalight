@@ -28,7 +28,7 @@
 #define Log(fmt, ...) PrintLog(fmt, __PRETTY_FUNCTION__, false, ##__VA_ARGS__)
 #define LogError(fmt, ...) PrintLog(fmt, __PRETTY_FUNCTION__, true, ##__VA_ARGS__)
 
-void PrintLog (const char* fmt, const char* function, bool error, ...) __attribute__ ((format (printf, 1, 4)));
+void PrintLog (const char* fmt, const char* function, int error, ...) __attribute__ ((format (printf, 1, 4)));
 void SetLogFile(std::string logfile);
 
 extern bool logtostderr;

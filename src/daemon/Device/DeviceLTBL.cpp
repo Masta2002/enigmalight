@@ -105,7 +105,7 @@ void CDeviceLtbl::CloseDevice()
 
   if (m_buff)
   {
-    delete m_buff;
+    delete[] m_buff;
     m_buff = NULL;
   }
 
