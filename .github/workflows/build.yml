@@ -1,0 +1,52 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y autoconf automake libtool pkg-config g++ libusb-1.0-0-dev
+
+      - name: Build
+        working-directory: src
+        run: |
+          autoreconf -i
+          ./configure
+          make -j4
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install the plugin into a folder, as the recipe does it
+        working-directory: src
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gettext
+          pip install setuptools
+          python setup.py -q build
+          python setup.py -q install --root=/tmp/image --install-lib=/usr/lib/enigma2/python/Plugins --install-data=/usr/share
+          cd /tmp/image
+          find . -type f | sort
+          P=usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight
+          for NAME in plugin.py locale/de/LC_MESSAGES/EnigmaLight.mo skins/default/skin.xml skins/default/hd/images/editor/tv.png mvi/blue.mvi profiles/custom_0.profile remote/index.html; do
+            test -f "$P/$NAME"
+          done
+          test -f home/elight-addons/wifilight/philips_hue/hue.py
+          test -f home/elight-addons/wifilight/config_samples/wled.conf
+          test -f home/elight-addons/profiles_empty/custom_0.profile

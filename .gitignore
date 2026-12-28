@@ -1,94 +1,50 @@
-# http://www.gnu.org/software/automake
+*.pyc
+__pycache__/
+.DS_Store
+.ruff_cache/
+.vscode/
 
-Makefile.in
-/ar-lib
-/mdate-sh
-/py-compile
-/test-driver
-/ylwrap
-.deps/
+# output of setup.py, the mo files are compiled from the po files
+build/
+dist/
+*.egg-info/
+*.mo
 
-# http://www.gnu.org/software/autoconf
+# transient files from locale/updatepot.sh
+*.pot.bak
+*.pot.tmp1
+*.pot.tmp2
+*-py.pot
+*-xml.pot
+*-py.files
 
-autom4te.cache
-/autoscan.log
-/autoscan-*.log
-/aclocal.m4
-/compile
-/config.guess
-/config.h.in
-/config.log
-/config.status
-/config.sub
-/configure
-/configure.scan
-/depcomp
-/install-sh
-/missing
-*stamp-h1
-*.dirstamp
-
-# https://www.gnu.org/software/libtool/
-
-/ltmain.sh
-
-# http://www.gnu.org/software/texinfo
-
-/texinfo.tex
-
-# http://www.gnu.org/software/m4/
-
-libtool
-m4/libtool.m4
-m4/ltoptions.m4
-m4/ltsugar.m4
-m4/ltversion.m4
-m4/lt~obsolete.m4
-
-# Generated Makefile 
-# (meta build system like autotools, 
-# can automatically generate from config.status script
-# (which is called by configure script))
+# output of autoreconf, configure and make for src/daemon
 Makefile
-
-# C++
-# Prerequisites
-*.d
-
-# Compiled python files
-*.pyo
-
-# Compiled Object files
-*.slo
+Makefile.in
+.deps/
+.dirstamp
+.libs/
+*.a
+*.la
 *.lo
 *.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-src/elighttalk
-src/enigmalight
-src/elightprefix
-src/Include/Config.h*
+stamp-h1
+/src/aclocal.m4
+/src/ar-lib
+/src/autom4te.cache/
+/src/autoscan.log
+/src/compile
+/src/config.*
+/src/configure
+/src/configure~
+/src/depcomp
+/src/install-sh
+/src/libtool
+/src/ltmain.sh
+/src/missing
+/src/m4/libtool.m4
+/src/m4/lt*.m4
+/src/daemon/Include/Config.h*
+/src/daemon/elightprefix
+/src/daemon/elighttalk
+/src/daemon/enigmalight

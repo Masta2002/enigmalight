@@ -2,7 +2,7 @@
 # Process this file with autoconf to produce a configure script
 
 AC_INIT([EnigmaLight],[rc4])
-AC_CONFIG_HEADERS([src/Include/Config.h])
+AC_CONFIG_HEADERS([daemon/Include/Config.h])
 AC_CONFIG_MACRO_DIR([m4])
 
 m4_ifdef([AM_SILENT_RULES], [AM_SILENT_RULES([yes])])
@@ -111,7 +111,7 @@ AC_SEARCH_LIBS([dlopen], [dl dld], [], [
 
 AC_CONFIG_FILES([
 Makefile
-src/Makefile
+daemon/Makefile
 ])
 
 AC_OUTPUT
