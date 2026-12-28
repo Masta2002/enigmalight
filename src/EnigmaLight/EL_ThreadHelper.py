@@ -1,79 +1,39 @@
-from threading import currentThread
-from twisted.internet import reactor, defer
-from twisted.python import failure
-import queue
+# -*- coding: utf-8 -*-
+from threading import current_thread, main_thread
 
-def blockingCallOnMainThread(func, *args, **kwargs):
-	"""
-	  Modified version of twisted.internet.threads.blockingCallFromThread
-	  which waits 30s for results and otherwise assumes the system to be shut down.
-	  This is an ugly workaround for a twisted-internal deadlock.
-	  Please keep the look intact in case someone comes up with a way
-	  to reliably detect from the outside if twisted is currently shutting
-	  down.
-	"""
-	def blockingCallFromThread(f, *a, **kw):
-		queue = queue.Queue()
-		def _callFromThread():
-			result = defer.maybeDeferred(f, *a, **kw)
-			result.addBoth(queue.put)
-		reactor.callFromThread(_callFromThread)
+from twisted.internet import reactor
 
-		result = None
-		while True:
-			try:
-				result = queue.get(True, 30)
-			except queue.Empty as qe:
-				if True: #not reactor.running: # reactor.running is only False AFTER shutdown, we are during.
-					raise ValueError("Reactor no longer active, aborting.")
-			else:
-				break
+from enigma import eTimer
 
-		if isinstance(result, failure.Failure):
-			result.raiseException()
-		return result
+timers = set()  # a timer without a reference is stopped
 
-	if currentThread().getName() == 'MainThread':
-		return func(*args, **kwargs)
-	else:
-		return blockingCallFromThread(func, *args, **kwargs)
 
 def callOnMainThread(func, *args, **kwargs):
-	"""
-	  Ensures that a method is being called on the main-thread.
-	  No return value here!
-	"""
-	if currentThread().getName() == 'MainThread':
-		#call on next mainloop interation
-		reactor.callLater(0, func, *args, **kwargs)
+	"""Calls a function in the main loop of Enigma2. There is no return value."""
+	if current_thread() is main_thread():
+		callLater(0, func, *args, **kwargs)
 	else:
-		#call on mainthread
-		reactor.callFromThread(func, *args, **kwargs)
+		try:
+			reactor.callFromThread(func, *args, **kwargs)
+		except AttributeError:
+			pass  # Enigma2 is closing, the main loop is already gone
 
 
-def test():
-	def mainThreadFunc():
-		printWithThread("mainThreadFunc()")
+def callLater(seconds, func, *args, **kwargs):
+	"""
+	Calls a function after some time without blocking the receiver. Only for the main thread.
 
-	def getString():
-		printWithThread("getString()")
-		return "getString() retval"
+	reactor.callLater is some seconds late if nothing else happens in Enigma2.
+	"""
+	def timeout():
+		timers.discard(timer)
+		try:
+			func(*args, **kwargs)
+		except Exception:  # it would be a crash of Enigma2
+			from .__common__ import logException
+			logException()
 
-	def threadedFunc():
-		printWithThread("threadedFunc()")
-		callOnMainThread(mainThreadFunc)
-		printWithThread( blockingCallOnMainThread(getString) )
-		return "threadedFunc() retVal"
-
-	def printWithThread(res):
-		print("%s :: {%s}" %(res, currentThread().getName()))
-
-	from twisted.internet import threads
-	for i in range(0,3):
-		d = threads.deferToThread(threadedFunc)
-		d.addCallback(printWithThread)
-
-if __name__ == "__main__":
-	test()
-	reactor.callLater(5, reactor.stop)
-	reactor.run()
+	timer = eTimer()
+	timer.callback.append(timeout)
+	timers.add(timer)
+	timer.start(int(seconds * 1000), True)
