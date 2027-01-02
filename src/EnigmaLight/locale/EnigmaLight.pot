@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EnigmaLight\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:33+0100\n"
+"POT-Creation-Date: 2027-01-01 17:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,6 +38,10 @@ msgstr ""
 msgid ""
 "%s has %d LEDs, %d are set here.\n"
 "Distribute the LEDs of WLED around the TV?"
+msgstr ""
+
+#, python-format
+msgid "%s pixels"
 msgstr ""
 
 #, python-format
@@ -92,7 +96,7 @@ msgstr ""
 msgid "- Bus:"
 msgstr ""
 
-msgid "- Clockwise or Backwards:"
+msgid "- Clockwise or anti-clockwise:"
 msgstr ""
 
 msgid "- Cluster Leds:"
@@ -180,6 +184,9 @@ msgstr ""
 msgid "- Fader brightness : %s\t"
 msgstr ""
 
+msgid "- Folder for logs:"
+msgstr ""
+
 msgid "- Gamma correction 1-10:"
 msgstr ""
 
@@ -249,6 +256,9 @@ msgstr ""
 msgid "- Other brightness at night:"
 msgstr ""
 
+msgid "- Picture from:"
+msgstr ""
+
 msgid "- Port:"
 msgstr ""
 
@@ -312,7 +322,7 @@ msgstr ""
 msgid "- Serial:"
 msgstr ""
 
-msgid "- Show errormessages:"
+msgid "- Show error messages:"
 msgstr ""
 
 msgid "- Show message when turn on/off lights:"
@@ -360,6 +370,9 @@ msgstr ""
 msgid "- Where is the first LED:"
 msgstr ""
 
+msgid "- Width of the picture:"
+msgstr ""
+
 msgid "- WifiLight IP:"
 msgstr ""
 
@@ -381,7 +394,13 @@ msgstr ""
 msgid "255 = full, less takes this color back. Example: white looks blue, then lower blue."
 msgstr ""
 
+msgid "< > steps of 10"
+msgstr ""
+
 msgid "About EnigmaLight / Box information"
+msgstr ""
+
+msgid "Anti-clockwise"
 msgstr ""
 
 msgid "Architecture:"
@@ -403,6 +422,11 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
+msgid ""
+"Automatic: directly from the video device if the receiver has one, that is faster than the grab program.\n"
+"If the video stops for short moments, try the other one or a longer interval."
+msgstr ""
+
 msgid "Automatically turn on the lights on boot"
 msgstr ""
 
@@ -413,9 +437,6 @@ msgid "BOTTOM [middle]"
 msgstr ""
 
 msgid "BOTTOM [right]"
-msgstr ""
-
-msgid "Backwards"
 msgstr ""
 
 msgid "Bars Test"
@@ -443,6 +464,9 @@ msgid "Box Info & About"
 msgstr ""
 
 msgid "Busy...."
+msgstr ""
+
+msgid "Can I use HyperHDR or Hyperion?"
 msgstr ""
 
 msgid "Can I use my boblight.conf?"
@@ -481,6 +505,9 @@ msgstr ""
 msgid "Clockwise"
 msgstr ""
 
+msgid "Close"
+msgstr ""
+
 msgid "Close EnigmaLight, the lights stay as they are"
 msgstr ""
 
@@ -505,6 +532,12 @@ msgid "Config Editor"
 msgstr ""
 
 msgid "Configfile not found!"
+msgstr ""
+
+#, python-format
+msgid ""
+"Configfile saved:\n"
+"%s"
 msgstr ""
 
 msgid "Configuration File:"
@@ -546,12 +579,6 @@ msgid ""
 "Count from 0 to the given number,\n"
 "if the black bars are still there then remove them.\n"
 "If EnigmaLight runs with 10 fps and you want to wait 10 seconds, set it to 100"
-msgstr ""
-
-msgid "Create and test"
-msgstr ""
-
-msgid "Create configfile"
 msgstr ""
 
 msgid "Custom Profile 0"
@@ -662,8 +689,16 @@ msgstr ""
 msgid "Faster"
 msgstr ""
 
+msgid "File"
+msgstr ""
+
 #, python-format
 msgid "File %s not found."
+msgstr ""
+
+msgid ""
+"File: all logs are written into the folder below.\n"
+"The lights have to be started again after a change."
 msgstr ""
 
 msgid "Fire"
@@ -678,6 +713,9 @@ msgid "Glitter bright"
 msgstr ""
 
 msgid "Glitter dark"
+msgstr ""
+
+msgid "Grab program"
 msgstr ""
 
 msgid "Help"
@@ -813,6 +851,14 @@ msgstr ""
 msgid "OK or the yellow key opens the color wheel."
 msgstr ""
 
+msgid "OK selects another file. The samples of the package are also there."
+msgstr ""
+
+msgid ""
+"OK selects the folder for the debug logs and the file for support.\n"
+"The logs in /tmp are lost after a restart of the receiver."
+msgstr ""
+
 msgid "OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"
 msgstr ""
 
@@ -895,10 +941,10 @@ msgstr ""
 msgid "Run EnigmaLight as Server for Boblight or other clients "
 msgstr ""
 
-msgid "Save"
+msgid "Samples"
 msgstr ""
 
-msgid "Save this configfile to /etc/ ?"
+msgid "Save"
 msgstr ""
 
 msgid "Searching WLED..."
@@ -913,11 +959,14 @@ msgstr ""
 msgid "Select devicepath"
 msgstr ""
 
-msgid "Select your configfile, default /etc/enigmalight.conf will be used "
+msgid "Select the folder for the logs"
 msgstr ""
 
 #, python-format
 msgid "Selected file: %s"
+msgstr ""
+
+msgid "Selected folder: %s"
 msgstr ""
 
 #, python-format
@@ -929,6 +978,9 @@ msgid "Sent to the controller: %s"
 msgstr ""
 
 msgid "Set all values.."
+msgstr ""
+
+msgid "Set the debug logs to \"File\" in the settings, group Logs, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report."
 msgstr ""
 
 msgid "Settings"
@@ -985,6 +1037,9 @@ msgstr ""
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr ""
 
+msgid "Some receivers with HiSilicon chipset need more than a second to read one picture and stop the video meanwhile. There only Moodlamp is useful, or a long interval in the general settings."
+msgstr ""
+
 msgid "Something does not work, how do I report it?"
 msgstr ""
 
@@ -1038,9 +1093,6 @@ msgstr ""
 msgid "Switch WLED off"
 msgstr ""
 
-msgid "Switch on the debug logs in the settings, group Misc, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report."
-msgstr ""
-
 msgid "Switch the lamps off"
 msgstr ""
 
@@ -1057,6 +1109,9 @@ msgid "TOP [right]"
 msgstr ""
 
 msgid "TV backlight"
+msgstr ""
+
+msgid "Test"
 msgstr ""
 
 msgid "Test lamp"
@@ -1104,11 +1159,6 @@ msgid ""
 "%s"
 msgstr ""
 
-msgid ""
-"The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\n"
-"The lights have to be started again after a change."
-msgstr ""
-
 msgid "The format of streams from the internet can't be detected. This is used for them, but only if the video is HEVC."
 msgstr ""
 
@@ -1142,6 +1192,9 @@ msgstr ""
 msgid "The number is in the list of presets of WLED"
 msgstr ""
 
+msgid "The picture is made smaller to this width. More pixels are only useful with many LEDs and need more CPU time."
+msgstr ""
+
 msgid "The program does not answer."
 msgstr ""
 
@@ -1156,7 +1209,19 @@ msgid ""
 "Are the lights on and is the color order OK?"
 msgstr ""
 
+#, python-format
+msgid ""
+"The sample replaces your configfile, the old one is kept as %s.\n"
+"Continue?"
+msgstr ""
+
 msgid "The settings and the Config Editor are divided into groups. OK opens a group, EXIT goes back to the list, < and > lead to the next group."
+msgstr ""
+
+#, python-format
+msgid ""
+"The test is finished. Save this configfile?\n"
+"%s"
 msgstr ""
 
 msgid "The test picture that is shown."
@@ -1225,9 +1290,6 @@ msgstr ""
 msgid "Unknown device type: %s"
 msgstr ""
 
-msgid "Use < > to jump with 10 in slider"
-msgstr ""
-
 msgid "Use enigmalight as client and connect with other daemon over network (not for local use)"
 msgstr ""
 
@@ -1241,6 +1303,9 @@ msgstr ""
 msgid "Very slow"
 msgstr ""
 
+msgid "Video device"
+msgstr ""
+
 msgid "WLED was not found"
 msgstr ""
 
@@ -1248,6 +1313,9 @@ msgid "What the lights do on a radio channel. With the next TV channel they are 
 msgstr ""
 
 msgid "Which WLED do you want to use?"
+msgstr ""
+
+msgid "Why does the video stop for short moments?"
 msgstr ""
 
 msgid "Without this the colors of UHD channels with HDR are pale. The format is detected automatically."
@@ -1259,10 +1327,14 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+msgid "Yes, EnigmaLight can send its colors to them: device type UDP, the address of HyperHDR and port 19446. Switch on the UDP raw receiver there and use the same number and order of LEDs."
+msgstr ""
+
 msgid "Yes, both are in the settings: the group Night, and Radio channels in the general settings."
 msgstr ""
 
-msgid "Yes, copy it to /etc/enigmalight.conf."
+#, python-format
+msgid "Yes, copy it to %s."
 msgstr ""
 
 msgid "Yes, put an entry of EnigmaLight on a key in the hotkey settings: on/off, next profile or dynamic/moodlamp."
@@ -1301,6 +1373,9 @@ msgstr ""
 msgid "[ Lights ]"
 msgstr ""
 
+msgid "[ Logs ]"
+msgstr ""
+
 msgid "[ Misc ]"
 msgstr ""
 
@@ -1311,6 +1386,9 @@ msgid "[ Night ]"
 msgstr ""
 
 msgid "[ Philips Hue ]"
+msgstr ""
+
+msgid "[ Picture ]"
 msgstr ""
 
 msgid "[ Remote ]"
@@ -1340,9 +1418,6 @@ msgid "bottom left"
 msgstr ""
 
 msgid "bottom right"
-msgstr ""
-
-msgid "enigmalight.conf successfully saved in /etc/"
 msgstr ""
 
 msgid "killEnigmalight.."

@@ -21,6 +21,7 @@ You should have received a copy of the GNU General Public License
 """
 import os
 import shlex
+import shutil
 import threading
 import time
 
@@ -28,7 +29,7 @@ from Components.config import config, configfile
 from Components.Console import Console
 from Screens import Standby
 
-from . import _, PROFILES, TMP_PATH
+from . import __version__, _, CONFIG_FILE, CONFIG_PATH, OLD_CONFIG_FILE, PROFILES, TMP_PATH
 from .__common__ import EnigmaLight_log as log, getLogPath, getStaticColor, logException, rgbToHex, setClosest, showMessage
 from .EL_Profiles import readProfile
 from .EL_Service import ServiceWatch
@@ -65,6 +66,8 @@ OPTIONS = {
 	"m_3dmode": "3dmode",
 	"cluster": "cluster",
 	"delay": "delay",
+	"picture_width": "size",
+	"picture_source": "source",
 }
 
 # Names in the web remote -> name in the plugin
@@ -87,6 +90,31 @@ REMOTE_MOODLAMPS = {"static": "1", "test": "3", "fader": "4", "rainbow": "5"}
 OFF = ("stop", "sleep", "radio")
 
 
+def moveConfigFile():
+	"""Until version 1.42 the file was in /etc, where no settings backup has it"""
+	settings = config.plugins.enigmalight
+	if settings.configfilepath.value not in (CONFIG_FILE, OLD_CONFIG_FILE) or not os.path.isfile(OLD_CONFIG_FILE):
+		return
+	if not os.path.isfile(CONFIG_FILE):
+		try:
+			os.makedirs(CONFIG_PATH, exist_ok=True)
+			shutil.copyfile(OLD_CONFIG_FILE, CONFIG_FILE + ".new")
+			os.replace(CONFIG_FILE + ".new", CONFIG_FILE)
+			os.replace(OLD_CONFIG_FILE, OLD_CONFIG_FILE + ".moved")
+		except OSError:
+			logException()
+			settings.configfilepath.value = CONFIG_FILE if os.path.isfile(CONFIG_FILE) else OLD_CONFIG_FILE
+			return
+		# the defaults were other ones, Enigma2 does not save a default
+		for element, value in ((settings.type, "Atmolight"), (settings.rate, 38400)):
+			if element.saved_value is None:
+				element.value = value
+				element.save()
+	settings.configfilepath.value = CONFIG_FILE
+	settings.configfilepath.save()
+	configfile.save()
+
+
 class Controller(threading.Thread):
 	"""
 	Starts, stops and controls the enigmalight daemon.
@@ -97,6 +125,7 @@ class Controller(threading.Thread):
 
 	def __init__(self):
 		threading.Thread.__init__(self, name="EnigmaLight", daemon=True)
+		moveConfigFile()
 		self.sockClass = EL_Socket()
 		self.timer = ELightTimer()
 		self.service = ServiceWatch(self)
@@ -131,6 +160,7 @@ class Controller(threading.Thread):
 		self.connectedAddres = None
 		self.serverstate = False
 		self.error = ""
+		self.lastState = None  # in the log
 		self.askError = True  # after an update the old daemon may still run, it has no answer
 
 		config.misc.standbyCounter.addNotifier(self.enterStandby, initial_call=False)
@@ -182,6 +212,10 @@ class Controller(threading.Thread):
 			self.connectedAddres = self.sockClass.getConnectedAddress() if mode == "0" and self.serverstate else None
 			self.current_mode = mode
 		self.lightsEnabled = self.current_mode in ("1", "2", "3", "4", "5")
+		state = "mode %s, picture %s%s" % (self.current_mode, self.current_resolution, ", error: " + self.error if self.error else "")
+		if state != self.lastState:
+			self.lastState = state
+			log("", self, state)
 
 	def getStatusText(self):
 		settings = config.plugins.enigmalight
@@ -324,7 +358,8 @@ class Controller(threading.Thread):
 			self.configfile = configfile
 			startcommand = "%s -c %s" % (START_COMMAND, shlex.quote(configfile))
 		# the program and its scripts write their logs into the same folder
-		startcommand = "ELIGHT_LOGPATH=%s %s" % (shlex.quote(getLogPath()), startcommand)
+		startcommand = "ELIGHT_LOGPATH=%s ELIGHT_VERSION=%s %s" % (shlex.quote(getLogPath()), __version__, startcommand)
+		log("", self, startcommand)
 		self.startValue = value
 		self.startEnd = time.monotonic() + START_TIME
 		self.startNumber += 1
@@ -346,6 +381,7 @@ class Controller(threading.Thread):
 		if "already running" in result and time.monotonic() < self.startEnd:
 			callLater(0.5, self.runDaemon, number, startcommand)
 		elif "ERROR:" in result:
+			log("", self, result)
 			self.startValue = None
 			showMessage(self.session, _("Error while starting EnigmaLight:\n\n%s") % result, "E", 15)
 		else:
@@ -362,6 +398,7 @@ class Controller(threading.Thread):
 		elif time.monotonic() < self.startEnd:
 			callLater(0.5, self.waitForDaemon, number)
 		else:
+			log("", self, "the program does not answer")
 			self.startValue = None
 			showMessage(self.session, _("Error while starting EnigmaLight:\n\n%s") % _("The program does not answer."), "E", 15)
 
@@ -484,6 +521,8 @@ class Controller(threading.Thread):
 				log("", self, str(err))
 
 	def setNight(self, night):
+		if night != self.night:
+			log("", self, "the night %s" % ("begins" if night else "ends"))
 		self.night = night
 		had = bool(self.nightValues)
 		self.readNightValues()
@@ -656,6 +695,7 @@ class Controller(threading.Thread):
 			logException()
 			showMessage(self.session, _("Can't get settings from profile..."), "W", 10)
 			return False
+		log("", self, "color profile %s" % name)
 		settings.presets.value = name
 		settings.presets.save()
 		for option, value in values.items():

@@ -19,6 +19,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
+import glob
 import os
 import socket
 import sys
@@ -28,28 +29,52 @@ from traceback import format_exc
 
 from Components.config import config
 
-from . import _, PLUGIN_PATH, TMP_PATH
+from . import __version__, _, PLUGIN_PATH, TMP_PATH
 
 skinLoaded = None
 logDay = None
+logFile = None  # this start of Enigma2 writes into it
 
 MAX_LOG_SIZE = 1000000
+KEEP_LOGS = 5  # of every kind
 
 
 def isDisk(path):
 	"""False if the folder would be created in the flash because no disk is mounted"""
+	path = os.path.realpath(path)
+	while not os.path.isdir(path) and path != os.path.dirname(path):
+		path = os.path.dirname(path)
 	try:
-		return os.stat(os.path.realpath(path)).st_dev != os.stat("/").st_dev
+		return os.stat(path).st_dev not in [os.stat(x).st_dev for x in ("/", "/media")]  # /media can be a tmpfs of its own
 	except OSError:
 		return False
 
 
+def getLogFolder():
+	"""The folder of the settings, empty if its disk is missing"""
+	path = config.plugins.enigmalight.log_path.value.rstrip("/")
+	return "" if (path + "/").startswith(("/hdd/", "/media/")) and not isDisk(path) else path
+
+
 def getLogPath():
-	"""The folder for the logs of the plugin, the program and the scripts"""
-	path = config.plugins.enigmalight.EnableEventLog.value
-	if not path.startswith("/") or path.startswith("/hdd/") and not isDisk("/hdd"):
-		return TMP_PATH
-	return path
+	"""The folder for the logs of the plugin, the program and the scripts. /tmp without debug logs, that spares the flash"""
+	return config.plugins.enigmalight.EnableEventLog.value == "file" and getLogFolder() or TMP_PATH
+
+
+def getNewLog(name, extension):
+	"""Name with version and time for a new log, the oldest ones are deleted. Raises OSError"""
+	path = getLogPath()
+	os.makedirs(path, exist_ok=True)
+	files = sorted(glob.glob(os.path.join(glob.escape(path), name + "_[0-9]*")), key=os.path.getmtime)
+	for filename in files[:max(0, len(files) - KEEP_LOGS + 1)]:
+		os.remove(filename)
+	return os.path.join(path, "%s_%s_%s%s" % (name, __version__, strftime("%Y%m%d_%H%M%S"), extension))
+
+
+def getLogHeader():
+	"""The first lines of a new log: what runs on which receiver"""
+	image = readLine("/etc/issue").replace("\\n", "").replace("\\l", "").replace("Welcome to ", "").strip() or "unknown"
+	return "EnigmaLight %s, box: %s, %s, %s, image: %s, Python %s\n" % ((__version__,) + getBoxInformation() + (image, sys.version.split()[0]))
 
 
 def logTime():
@@ -65,7 +90,7 @@ def logTime():
 
 def EnigmaLight_log(level="", parent=None, string=""):
 	"""Debug output, off by default. It goes to the console or also to a file in the chosen folder."""
-	global logDay
+	global logDay, logFile
 	target = config.plugins.enigmalight.EnableEventLog.value
 	if target == "0":
 		return
@@ -73,16 +98,16 @@ def EnigmaLight_log(level="", parent=None, string=""):
 	place = "%s::%s" % (parent.__class__.__name__, function) if parent is not None else function
 	line = "[%s] %s%s" % (level or "D", place, " > " + string if string else "")
 	print("[EnigmaLight] " + line)
-	if target != "1":
+	if target == "file":
 		try:
-			path = getLogPath()
-			os.makedirs(path, exist_ok=True)
-			filename = path + "/enigmalight_gui.log"
-			if os.path.isfile(filename) and os.path.getsize(filename) > MAX_LOG_SIZE:
-				os.replace(filename, filename + ".old.1")
+			if logFile is None or os.path.dirname(logFile) != getLogPath() or os.path.isfile(logFile) and os.path.getsize(logFile) > MAX_LOG_SIZE:
+				logFile = getNewLog("enigmalight_gui", ".log")
 				logDay = None
-			with open(filename, "a", encoding="utf-8") as logfile:
-				logfile.write("%s %s\n" % (logTime(), line))
+				header = getLogHeader()
+			else:
+				header = ""
+			with open(logFile, "a", encoding="utf-8") as logfile:
+				logfile.write("%s%s %s\n" % (header, logTime(), line))
 		except OSError as err:
 			print("[EnigmaLight] can't write the log: %s" % err)
 
@@ -92,9 +117,7 @@ def logException(session=None):
 	error = format_exc()
 	print("[EnigmaLight] " + error)
 	try:
-		path = getLogPath()
-		os.makedirs(path, exist_ok=True)
-		with open(path + "/enigmalight_gui_crash.txt", "w", encoding="utf-8") as crashfile:
+		with open(getNewLog("enigmalight_crash", ".txt"), "w", encoding="utf-8") as crashfile:
 			crashfile.write(strftime("%Y-%m-%d %H:%M:%S\n") + error)
 	except OSError as err:
 		print("[EnigmaLight] can't write the crash file: %s" % err)

@@ -11,12 +11,12 @@ the Free Software Foundation, either version 2 of the License, or
 """
 import os
 
-from . import PLUGIN_PATH
+from . import CONFIG_PATH, PLUGIN_PATH
 
 # Order of the values in the profile files
 PROFILE = ("saturation", "value", "speed", "valuemax", "valuemin", "saturationmin", "saturationmax", "gamma", "threshold", "autospeed")
 
-PROFILE_PATH = "/etc/enigma2/enigmalight"
+PROFILE_PATH = CONFIG_PATH
 
 
 def getProfileFile(name):

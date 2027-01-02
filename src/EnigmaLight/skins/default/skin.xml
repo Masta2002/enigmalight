@@ -61,10 +61,10 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- About Content -->
-        <widget name="content" zPosition="3" position="245,100" size="640,540" transparent="1" font="OpenSans;26" backgroundColor="#222222" foregroundColor="#ffffff"/>
+        <widget name="content" zPosition="3" position="245,100" size="700,540" transparent="1" font="OpenSans;28" backgroundColor="#222222" foregroundColor="#ffffff"/>
 
         <!-- BoxInfo Content -->
-        <widget name="content2" zPosition="3" position="905,100" size="780,540" transparent="1" font="OpenSans;26" backgroundColor="#222222" foregroundColor="#ffffff"/>
+        <widget name="content2" zPosition="3" position="975,100" size="710,540" transparent="1" font="OpenSans;28" backgroundColor="#222222" foregroundColor="#ffffff"/>
 
 
          <!-- Statusbar -->
@@ -89,7 +89,7 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- content -->
-        <widget name="content" zPosition="3" position="245,85" size="1440,540" transparent="1" font="OpenSans; 24" backgroundColor="#222222" foregroundColor="#ffffff"/>
+        <widget name="content" zPosition="3" position="245,85" size="1440,540" transparent="1" font="OpenSans; 28" backgroundColor="#222222" foregroundColor="#ffffff"/>
 
 
          <!-- Statusbar -->
@@ -111,14 +111,16 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- settings -->
-        <widget name="config" font="OpenSans; 26" valueFont="OpenSans; 26" zPosition="3" position="245,100" size="1440,468" transparent="1" itemHeight="39" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
+        <widget name="config" font="OpenSans; 30" valueFont="OpenSans; 30" zPosition="3" position="245,100" size="1440,460" transparent="1" itemHeight="46" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
 
         <!-- help -->
-        <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 24" />
+        <widget source="help" render="Label" position="270,648" size="1400,172" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 26" />
 
         <!-- buttons -->
-        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="245,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_green" position="285,840" zPosition="9" size="200,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="245,848" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="txt_red" position="280,840" zPosition="9" size="200,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="505,848" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="txt_green" position="540,840" zPosition="9" size="200,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
 
          <!-- Statusbar -->
@@ -138,17 +140,19 @@
         <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="10" halign="center" valign="center" position="715,132" size="479,50" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
-        <widget name="config" font="OpenSans; 26" valueFont="OpenSans; 26" headerFont="OpenSans; 26" headerForegroundColor="#e58476" zPosition="3" position="636,200" size="630,390" transparent="1" itemHeight="39" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
+        <widget name="config" font="OpenSans; 27" valueFont="OpenSans; 27" headerFont="OpenSans; 28" headerForegroundColor="#e58476" zPosition="3" position="636,200" size="630,387" transparent="1" itemHeight="43" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
 
         <!-- help -->
         <eLabel position="636,606" size="630,2" zPosition="3" backgroundColor="#606060"/>
-        <widget source="help" render="Label" position="646,616" size="610,136" zPosition="3" font="OpenSans; 24" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1"/>
+        <widget source="help" render="Label" position="646,616" size="610,136" zPosition="3" font="OpenSans; 26" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1"/>
 
         <!-- buttons -->
-        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="633,780" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_green" position="673,772" zPosition="9" size="200,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="633,780" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="txt_red" position="668,772" zPosition="9" size="130,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="800,780" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="txt_green" position="835,772" zPosition="9" size="170,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
-        <widget name="txt_arrows" position="850,772" zPosition="9" size="400,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_arrows" position="1016,772" zPosition="9" size="250,38" halign="right" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
 
 
          <!-- Statusbar -->
@@ -170,18 +174,18 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- settings -->
-        <widget name="config" font="OpenSans; 26" valueFont="OpenSans; 26" zPosition="3" position="245,100" size="1440,468" transparent="1" itemHeight="39" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
+        <widget name="config" font="OpenSans; 30" valueFont="OpenSans; 30" zPosition="3" position="245,100" size="1440,460" transparent="1" itemHeight="46" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
 
         <!-- help -->
         <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 24" />
 
         <!-- buttons -->
         <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="245,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_red" position="285,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_red" position="285,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
         <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="645,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_green" position="685,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_green" position="685,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
         <widget name="btn_yellow" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_yellow-fs8.png" zPosition="6" position="1045,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_yellow" position="1085,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_yellow" position="1085,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
         <!-- Canvas -->
         <widget source="canvas_text" render="Label" position="245,380" size="600,38" zPosition="10" halign="left" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1"  font="OpenSans;26" valign="center" />
@@ -212,13 +216,13 @@
         <widget name="brightness" position="960,485" size="640,18" zPosition="3" foregroundColor="#ffffff" backgroundColor="#505050"/>
 
         <!-- help -->
-        <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 24" />
+        <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 28" />
 
         <!-- buttons -->
         <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="245,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_red" position="285,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_red" position="285,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
         <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="645,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="txt_green" position="685,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="txt_green" position="685,840" zPosition="9" size="330,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
         <widget name="statusbar" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/statusbar-fs8.png" zPosition="10" position="0,980" size="1920,100" alphatest="blend" scale="1"/>
         <widget name="txt_statusbar" transparent="1" zPosition="20" valign="center" position="28,1020" size="1424,60" font="OpenSans; 24" foregroundColor="#ffffff" backgroundColor="#000000" halign="left"/>
@@ -237,17 +241,18 @@
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
         <!-- help -->
-        <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 24" />
+        <widget source="help" render="Label" position="270,648" size="1400,140" foregroundColor="#ffffff" backgroundColor="#000000" zPosition="30" transparent="1" font="OpenSans; 28" />
 
         <!-- content -->
         <widget name="filelist" itemHeight="48" zPosition="10" position="245,100" size="1440,480" scrollbarMode="showOnDemand" backgroundColor="#212121" transparent="1"/>
 
          <!-- buttons -->
         <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="245,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="btn_redText" position="285,840" zPosition="9" size="200,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
-
-        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="1530,848" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="btn_greenText" position="1570,840" zPosition="9" size="150,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="btn_redText" position="280,840" zPosition="9" size="200,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="505,848" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_greenText" position="540,840" zPosition="9" size="200,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_yellow" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_yellow-fs8.png" zPosition="6" position="765,848" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_yellowText" position="800,840" zPosition="9" size="250,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
         <!-- Statusbar -->
         <widget name="statusbar" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/statusbar-fs8.png" zPosition="10" position="0,980" size="1920,100" alphatest="blend" scale="1"/>
@@ -265,7 +270,7 @@
        <!-- title -->
         <widget source="Title" render="Label" transparent="1" zPosition="4" halign="center" valign="center" position="670,0" size="577,40" font="OpenSans; 30" foregroundColor="#ffffff" backgroundColor="#000000"/>
 
-        <widget name="config" font="OpenSans; 24" valueFont="OpenSans; 24" position="193,176" size="808,684" zPosition="6" transparent="1" itemHeight="36" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
+        <widget name="config" font="OpenSans; 29" valueFont="OpenSans; 29" position="193,176" size="808,688" zPosition="6" transparent="1" itemHeight="43" scrollbarMode="showOnDemand" foregroundColor="#ffffff" backgroundColor="#212121" foregroundColorSelected="#ffffff" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/focus-fs8.png" backgroundPixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/sel_bg-fs8.png"/>
 
         <widget name="pic_leftb" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/editor/left-bottom.png" position="1027,184" size="707,547" zPosition="5" transparent="1" alphatest="blend" scale="1"/>
         <widget name="pic_leftt" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/editor/left-top.png" position="1027,184" size="707,547" zPosition="5" transparent="1" alphatest="blend" scale="1"/>
@@ -279,16 +284,17 @@
         <widget name="pic_botml" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/editor/bottom-middle-left.png" position="1027,184" size="707,547" zPosition="5" transparent="1" alphatest="blend" scale="1"/>
         <widget name="pic_floor" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/images/editor/tv-floorstand.png" position="1230,618" size="350,40" zPosition="5" transparent="1" alphatest="blend" scale="1"/>
 
-        <widget name="infoblock" position="1033,780" size="701,158" valign="center" halign="center" zPosition="11" foregroundColor="white" transparent="1" font="OpenSans; 28"/>
+        <widget name="infoblock" position="1033,780" size="701,158" valign="center" halign="center" zPosition="11" foregroundColor="white" transparent="1" font="OpenSans; 30"/>
 
         <!-- buttons -->
-        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="200,922" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="btn_greenText" position="235,914" zPosition="9" size="265,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
-
-        <widget name="btn_yellow" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_yellow-fs8.png" zPosition="6" position="510,922" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="btn_yellowText" position="545,914" zPosition="9" size="235,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
-        <widget name="btn_blue" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_blue-fs8.png" zPosition="6" position="790,922" size="22,22" alphatest="blend" scale="1"/>
-        <widget name="btn_blueText" position="825,914" zPosition="9" size="205,37" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;24" />
+        <widget name="btn_red" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_red-fs8.png" zPosition="6" position="200,922" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_redText" position="235,914" zPosition="9" size="130,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_green" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_green-fs8.png" zPosition="6" position="375,922" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_greenText" position="410,914" zPosition="9" size="170,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_yellow" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_yellow-fs8.png" zPosition="6" position="590,922" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_yellowText" position="625,914" zPosition="9" size="120,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
+        <widget name="btn_blue" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/EnigmaLight/skins/default/fullhd/buttons/btn_blue-fs8.png" zPosition="6" position="755,922" size="22,22" alphatest="blend" scale="1"/>
+        <widget name="btn_blueText" position="790,914" zPosition="9" size="210,38" halign="left" valign="center" foregroundColor="#ffffff" backgroundColor="#000000" transparent="1" font="OpenSans;28" />
 
         </screen>
 

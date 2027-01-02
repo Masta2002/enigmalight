@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:33+0100\n"
+"POT-Creation-Date: 2027-01-01 17:45+0100\n"
 "PO-Revision-Date: 2017-03-14 19:55+0200\n"
 "Last-Translator: Dimitrij <Dima-73@inbox.lv>\n"
 "Language-Team: LANGUAGE <Dima-73@inbox.lv>\n"
@@ -35,6 +35,10 @@ msgid ""
 "%s has %d LEDs, %d are set here.\n"
 "Distribute the LEDs of WLED around the TV?"
 msgstr ""
+
+#, python-format
+msgid "%s pixels"
+msgstr "%s пикс."
 
 #, python-format
 msgid "%s seconds"
@@ -88,8 +92,8 @@ msgstr "- Яркость:"
 msgid "- Bus:"
 msgstr "- Шина:"
 
-msgid "- Clockwise or Backwards:"
-msgstr "- По часовой стрелке или против:"
+msgid "- Clockwise or anti-clockwise:"
+msgstr "- По или против часовой стрелки:"
 
 msgid "- Cluster Leds:"
 msgstr "- Кластер светодиоды:"
@@ -176,6 +180,9 @@ msgstr ""
 msgid "- Fader brightness : %s\t"
 msgstr "- Яркость регулятора: %s\t"
 
+msgid "- Folder for logs:"
+msgstr "- Папка для журналов:"
+
 msgid "- Gamma correction 1-10:"
 msgstr "- Коррекция гаммы 1-10:"
 
@@ -245,6 +252,9 @@ msgstr ""
 msgid "- Other brightness at night:"
 msgstr ""
 
+msgid "- Picture from:"
+msgstr "- Источник изображения:"
+
 msgid "- Port:"
 msgstr ""
 
@@ -308,7 +318,7 @@ msgstr ""
 msgid "- Serial:"
 msgstr "- COM-порт:"
 
-msgid "- Show errormessages:"
+msgid "- Show error messages:"
 msgstr "- Показать сообщения об ошибках:"
 
 msgid "- Show message when turn on/off lights:"
@@ -342,7 +352,7 @@ msgid "- UHD video with unknown format:"
 msgstr ""
 
 msgid "- Use ColorAdjust Settings:"
-msgstr "- Использовать настройки изменения цвета:"
+msgstr "- Настройка цвета:"
 
 msgid "- Use Timer:"
 msgstr "- Использовать таймер:"
@@ -355,6 +365,9 @@ msgstr ""
 
 msgid "- Where is the first LED:"
 msgstr "- Где стартовый светодиод 1:"
+
+msgid "- Width of the picture:"
+msgstr "- Ширина изображения:"
 
 msgid "- WifiLight IP:"
 msgstr "- WifiLight айпи:"
@@ -377,8 +390,14 @@ msgstr "-- Как много огней снизу справа:"
 msgid "255 = full, less takes this color back. Example: white looks blue, then lower blue."
 msgstr ""
 
+msgid "< > steps of 10"
+msgstr "< > шаг 10"
+
 msgid "About EnigmaLight / Box information"
 msgstr "Инфо EnigmaLight / Инфо ресивера"
+
+msgid "Anti-clockwise"
+msgstr "Против часовой стрелки"
 
 msgid "Architecture:"
 msgstr ""
@@ -399,6 +418,13 @@ msgstr ""
 msgid "Automatic"
 msgstr "Автоматически"
 
+msgid ""
+"Automatic: directly from the video device if the receiver has one, that is faster than the grab program.\n"
+"If the video stops for short moments, try the other one or a longer interval."
+msgstr ""
+"Автоматически: прямо с видеоустройства, если оно есть в ресивере, это быстрее программы grab.\n"
+"Если видео ненадолго замирает, попробуйте другой источник или больший интервал."
+
 msgid "Automatically turn on the lights on boot"
 msgstr "Автоматически вкл. огней при загрузке"
 
@@ -410,9 +436,6 @@ msgstr "НИЗ [центр]"
 
 msgid "BOTTOM [right]"
 msgstr "НИЗ [справа]"
-
-msgid "Backwards"
-msgstr "Назад"
 
 msgid "Bars Test"
 msgstr "Тест полос"
@@ -440,6 +463,9 @@ msgstr "Информация ресивера"
 
 msgid "Busy...."
 msgstr "Занято..."
+
+msgid "Can I use HyperHDR or Hyperion?"
+msgstr "Можно ли использовать HyperHDR или Hyperion?"
 
 msgid "Can I use my boblight.conf?"
 msgstr ""
@@ -477,6 +503,9 @@ msgstr "Круг"
 msgid "Clockwise"
 msgstr "По часовой стрелке"
 
+msgid "Close"
+msgstr "Закрыть"
+
 msgid "Close EnigmaLight, the lights stay as they are"
 msgstr ""
 
@@ -504,6 +533,14 @@ msgstr "Редактор конфига"
 
 msgid "Configfile not found!"
 msgstr "Файл конфига не найден!"
+
+#, python-format
+msgid ""
+"Configfile saved:\n"
+"%s"
+msgstr ""
+"Файл конфигурации сохранён:\n"
+"%s"
 
 msgid "Configuration File:"
 msgstr ""
@@ -550,12 +587,6 @@ msgstr ""
 "Количество от 0 до заданного числа\n"
 "Если черные полосы все еще там, удалите их.\n"
 "Если enigmalight работает в 10fps, Вы подождите 10 секунд, прежде чем удалить, а затем установите их в 100"
-
-msgid "Create and test"
-msgstr ""
-
-msgid "Create configfile"
-msgstr "Создать файл конфига"
 
 msgid "Custom Profile 0"
 msgstr "Настраиваемый профиль 0"
@@ -668,9 +699,19 @@ msgstr ""
 msgid "Faster"
 msgstr ""
 
+msgid "File"
+msgstr "Файл"
+
 #, python-format
 msgid "File %s not found."
 msgstr ""
+
+msgid ""
+"File: all logs are written into the folder below.\n"
+"The lights have to be started again after a change."
+msgstr ""
+"Файл: все журналы записываются в папку ниже.\n"
+"После изменения нужно снова включить подсветку."
 
 msgid "Fire"
 msgstr ""
@@ -687,6 +728,9 @@ msgstr ""
 
 msgid "Glitter dark"
 msgstr ""
+
+msgid "Grab program"
+msgstr "Программа grab"
 
 msgid "Help"
 msgstr "Помощь"
@@ -823,6 +867,16 @@ msgstr "Не работает"
 msgid "OK or the yellow key opens the color wheel."
 msgstr ""
 
+msgid "OK selects another file. The samples of the package are also there."
+msgstr "OK — выбрать другой файл. Там же есть примеры из пакета."
+
+msgid ""
+"OK selects the folder for the debug logs and the file for support.\n"
+"The logs in /tmp are lost after a restart of the receiver."
+msgstr ""
+"OK выбирает папку для журналов отладки и файла для поддержки.\n"
+"Журналы в /tmp пропадают после перезагрузки ресивера."
+
 msgid "OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"
 msgstr ""
 
@@ -907,11 +961,11 @@ msgstr ""
 msgid "Run EnigmaLight as Server for Boblight or other clients "
 msgstr "Запуск EnigmaLight как сервер для Bobligh или других клиентов"
 
+msgid "Samples"
+msgstr "Примеры"
+
 msgid "Save"
 msgstr "Сохранить"
-
-msgid "Save this configfile to /etc/ ?"
-msgstr "Сохранить этот файла конфига в /etc/ ?"
 
 msgid "Searching WLED..."
 msgstr ""
@@ -925,12 +979,15 @@ msgstr ""
 msgid "Select devicepath"
 msgstr ""
 
-msgid "Select your configfile, default /etc/enigmalight.conf will be used "
-msgstr "Выбор Вашего файла конфига, дефолт /etc/enigmalight.conf для использования"
+msgid "Select the folder for the logs"
+msgstr "Выбор папки для журналов"
 
 #, python-format
 msgid "Selected file: %s"
 msgstr "Выбранный файл: %s"
+
+msgid "Selected folder: %s"
+msgstr "Выбранная папка: %s"
 
 #, python-format
 msgid "Sent to the controller to be saved: %s"
@@ -942,6 +999,9 @@ msgstr ""
 
 msgid "Set all values.."
 msgstr "Установить все значения ..."
+
+msgid "Set the debug logs to \"File\" in the settings, group Logs, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report."
+msgstr ""
 
 msgid "Settings"
 msgstr "Настройки"
@@ -997,6 +1057,9 @@ msgstr "Массив: желтый"
 msgid "Some TVs are slower than the lights. With this option the output is 1 to 20 frames later."
 msgstr "Некоторые ТВ работают медленнее, чем огни. С помощью этой опции, Вы можете сделать выход 1 -> 20 кадров позже."
 
+msgid "Some receivers with HiSilicon chipset need more than a second to read one picture and stop the video meanwhile. There only Moodlamp is useful, or a long interval in the general settings."
+msgstr "Некоторым ресиверам с чипом HiSilicon нужно больше секунды, чтобы прочитать один кадр, и видео на это время замирает. Там полезен только Moodlamp или большой интервал в общих настройках."
+
 msgid "Something does not work, how do I report it?"
 msgstr ""
 
@@ -1050,9 +1113,6 @@ msgstr ""
 msgid "Switch WLED off"
 msgstr ""
 
-msgid "Switch on the debug logs in the settings, group Misc, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report."
-msgstr ""
-
 msgid "Switch the lamps off"
 msgstr ""
 
@@ -1070,6 +1130,9 @@ msgstr "ВЕРХ [справа]"
 
 msgid "TV backlight"
 msgstr "TV подсветка"
+
+msgid "Test"
+msgstr "Тест"
 
 msgid "Test lamp"
 msgstr ""
@@ -1116,11 +1179,6 @@ msgid ""
 "%s"
 msgstr ""
 
-msgid ""
-"The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\n"
-"The lights have to be started again after a change."
-msgstr ""
-
 msgid "The format of streams from the internet can't be detected. This is used for them, but only if the video is HEVC."
 msgstr ""
 
@@ -1154,6 +1212,9 @@ msgstr ""
 msgid "The number is in the list of presets of WLED"
 msgstr ""
 
+msgid "The picture is made smaller to this width. More pixels are only useful with many LEDs and need more CPU time."
+msgstr "Изображение уменьшается до этой ширины. Больше пикселей нужно только при большом числе светодиодов и требует больше ресурсов процессора."
+
 msgid "The program does not answer."
 msgstr ""
 
@@ -1170,8 +1231,24 @@ msgstr ""
 "Красный,зеленый,синий тест стартовал.\n"
 "Вас устраивает этот цвет огней?"
 
+#, python-format
+msgid ""
+"The sample replaces your configfile, the old one is kept as %s.\n"
+"Continue?"
+msgstr ""
+"Пример заменит ваш файл конфигурации, старый сохранится как %s.\n"
+"Продолжить?"
+
 msgid "The settings and the Config Editor are divided into groups. OK opens a group, EXIT goes back to the list, < and > lead to the next group."
 msgstr ""
+
+#, python-format
+msgid ""
+"The test is finished. Save this configfile?\n"
+"%s"
+msgstr ""
+"Тест завершён. Сохранить этот файл конфигурации?\n"
+"%s"
 
 msgid "The test picture that is shown."
 msgstr ""
@@ -1243,9 +1320,6 @@ msgstr ""
 msgid "Unknown device type: %s"
 msgstr ""
 
-msgid "Use < > to jump with 10 in slider"
-msgstr "Использовать < > переход на 10 позиций"
-
 msgid "Use enigmalight as client and connect with other daemon over network (not for local use)"
 msgstr "Использование enigmalight, как клиента и подключение к другому даймону по сети (не для локального использования)"
 
@@ -1259,6 +1333,9 @@ msgstr ""
 msgid "Very slow"
 msgstr ""
 
+msgid "Video device"
+msgstr "Видеоустройство"
+
 msgid "WLED was not found"
 msgstr ""
 
@@ -1267,6 +1344,9 @@ msgstr ""
 
 msgid "Which WLED do you want to use?"
 msgstr ""
+
+msgid "Why does the video stop for short moments?"
+msgstr "Почему видео ненадолго замирает?"
 
 msgid "Without this the colors of UHD channels with HDR are pale. The format is detected automatically."
 msgstr ""
@@ -1277,11 +1357,15 @@ msgstr ""
 msgid "Yes"
 msgstr "Да"
 
+msgid "Yes, EnigmaLight can send its colors to them: device type UDP, the address of HyperHDR and port 19446. Switch on the UDP raw receiver there and use the same number and order of LEDs."
+msgstr "Да, EnigmaLight может передавать им цвета: тип устройства UDP, адрес HyperHDR и порт 19446. Включите там приёмник UDP Raw и задайте то же число и порядок светодиодов."
+
 msgid "Yes, both are in the settings: the group Night, and Radio channels in the general settings."
 msgstr ""
 
-msgid "Yes, copy it to /etc/enigmalight.conf."
-msgstr ""
+#, python-format
+msgid "Yes, copy it to %s."
+msgstr "Да, скопируйте его в %s."
 
 msgid "Yes, put an entry of EnigmaLight on a key in the hotkey settings: on/off, next profile or dynamic/moodlamp."
 msgstr ""
@@ -1319,6 +1403,9 @@ msgstr ""
 msgid "[ Lights ]"
 msgstr "[ Огни ]"
 
+msgid "[ Logs ]"
+msgstr "[ Журналы ]"
+
 msgid "[ Misc ]"
 msgstr "[ Разное ]"
 
@@ -1330,6 +1417,9 @@ msgstr ""
 
 msgid "[ Philips Hue ]"
 msgstr ""
+
+msgid "[ Picture ]"
+msgstr "[ Изображение ]"
 
 msgid "[ Remote ]"
 msgstr "[ Удаленный ]"
@@ -1359,9 +1449,6 @@ msgstr ""
 
 msgid "bottom right"
 msgstr ""
-
-msgid "enigmalight.conf successfully saved in /etc/"
-msgstr "enigmalight.conf успешно сохранен в /etc/"
 
 msgid "killEnigmalight.."
 msgstr "завершить процесс Enigmalight..."

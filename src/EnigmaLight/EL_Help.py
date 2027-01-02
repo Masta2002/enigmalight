@@ -22,7 +22,7 @@ You should have received a copy of the GNU General Public License
 from Components.ActionMap import ActionMap
 from Components.ScrollLabel import ScrollLabel
 
-from . import _
+from . import _, CONFIG_FILE
 from .EL_ScreenBase import EL_ScreenBase
 
 
@@ -38,10 +38,12 @@ class EL_Screen_Help(EL_ScreenBase):
 			(_("How do I use LIFX, Yeelight, Govee or Nanoleaf?"), _("Choose this device type and press OK on \"Search the lamps\". Then give every lamp its place, the blue key shows which one it is. Yeelight and Govee need LAN Control in their app.")),
 			(_("Are HDR videos possible?"), _("Yes, the format is detected and the colors are corrected automatically. For streams from the internet choose it in the settings, group HDR.")),
 			(_("Can the lights be darker at night or off with radio channels?"), _("Yes, both are in the settings: the group Night, and Radio channels in the general settings.")),
-			(_("Can I use my boblight.conf?"), _("Yes, copy it to /etc/enigmalight.conf.")),
+			(_("Can I use HyperHDR or Hyperion?"), _("Yes, EnigmaLight can send its colors to them: device type UDP, the address of HyperHDR and port 19446. Switch on the UDP raw receiver there and use the same number and order of LEDs.")),
+			(_("Why does the video stop for short moments?"), _("Some receivers with HiSilicon chipset need more than a second to read one picture and stop the video meanwhile. There only Moodlamp is useful, or a long interval in the general settings.")),
+			(_("Can I use my boblight.conf?"), _("Yes, copy it to %s.") % CONFIG_FILE),
 			(_("Can I use one key of the remote control?"), _("Yes, put an entry of EnigmaLight on a key in the hotkey settings: on/off, next profile or dynamic/moodlamp.")),
 			(_("The lights hang, what can I do?"), _("Press 0 in the main menu, this stops EnigmaLight.")),
-			(_("Something does not work, how do I report it?"), _("Switch on the debug logs in the settings, group Misc, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report.")),
+			(_("Something does not work, how do I report it?"), _("Set the debug logs to \"File\" in the settings, group Logs, and start the lights again. When the error was there, press OK on \"Save logs for support\" and add this file to your report.")),
 		)
 		self["content"] = ScrollLabel("\n\n".join("%s\n%s" % x for x in questions))
 		self["setupActions"] = ActionMap(["OkCancelActions", "NavigationActions"], {

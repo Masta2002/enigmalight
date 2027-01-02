@@ -29,8 +29,8 @@ from Components.Label import Label
 from Components.Pixmap import Pixmap
 from Screens.MessageBox import MessageBox
 
-from . import _, CONFIG_FILE, TMP_PATH
-from .__common__ import logException, showMessage
+from . import _, CONFIG_FILE, CONFIG_PATH, TMP_PATH
+from .__common__ import EnigmaLight_log as log, logException, showMessage
 from .EL_ConfigBuilder import buildConfig, buildHueLights, buildLampLights, buildLights, ConfigError, distribute, LAMP_TYPES
 from .EL_Control import TEST_CONFIG
 from .EL_Hue import Hue
@@ -88,10 +88,12 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 		self.sedu = Sedu(controller, self.showText)
 		self.onClose.append(self.sedu.close)
 		self["infoblock"] = Label()
+		self["btn_red"] = Pixmap()
+		self["btn_redText"] = Label(_("Close"))
 		self["btn_green"] = Pixmap()
-		self["btn_greenText"] = Label(_("Create configfile"))
+		self["btn_greenText"] = Label(_("Save"))
 		self["btn_yellow"] = Pixmap()
-		self["btn_yellowText"] = Label(_("Create and test"))
+		self["btn_yellowText"] = Label(_("Test"))
 		self["btn_blue"] = Pixmap()
 		self["btn_blueText"] = Label(_("Test lamp"))
 		self.isLampTested = False
@@ -101,6 +103,7 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 			self[name] = Pixmap()
 		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"], {
 			"cancel": self.keyCancel,
+			"red": self.keyCancel,
 			"green": self.keyGreen,
 			"yellow": self.keyYellow,
 			"blue": self.keyBlue,
@@ -183,7 +186,7 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 				entry(_("- How many lights Left:"), settings.lights_left),
 				entry(_("- How many lights Right:"), settings.lights_right),
 				entry(_("- Where is the first LED:"), self.getBeginElement()),
-				entry(_("- Clockwise or Backwards:"), settings.clockwise),
+				entry(_("- Clockwise or anti-clockwise:"), settings.clockwise),
 				entry(_("- Scan depth Left:"), settings.scanl),
 				entry(_("- Scan depth Right:"), settings.scanr),
 				entry(_("- Scan depth Top:"), settings.scant),
@@ -363,6 +366,7 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 
 	def keyYellow(self):
 		if self.createFile():
+			log("", self, "test of the configuration: %s" % self.getSummary())
 			self.sedu.release()
 			self.controller.killEnigmalight("configtest")
 			self.session.openWithCallback(self.testConfirmed, MessageBox, _("The red, green, blue test is running.\nAre the lights on and is the color order OK?"), MessageBox.TYPE_YESNO, timeout=25, default=False)
@@ -507,16 +511,24 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 			return False
 		return True
 
+	@staticmethod
+	def getSummary():
+		"""For the log, without addresses"""
+		settings = config.plugins.enigmalight
+		return "%s, output %s, rate %s, color order %s" % (settings.type.value, settings.output.value, settings.rate.value, settings.color_order.value)
+
 	def testConfirmed(self, confirmed):
+		log("", self, "the test was %s" % ("OK" if confirmed else "not OK"))
 		# This daemon runs with the test file, the next start has to read the real one
 		self.controller.killEnigmalight()
 		if confirmed:
-			self.session.openWithCallback(self.saveFile, MessageBox, _("Save this configfile to /etc/ ?"), MessageBox.TYPE_YESNO)
+			self.session.openWithCallback(self.saveFile, MessageBox, _("The test is finished. Save this configfile?\n%s") % CONFIG_FILE, MessageBox.TYPE_YESNO)
 
 	def saveFile(self, confirmed):
 		if not confirmed:
 			return
 		try:
+			os.makedirs(CONFIG_PATH, exist_ok=True)
 			if os.path.isfile(CONFIG_FILE):
 				shutil.copyfile(CONFIG_FILE, CONFIG_FILE + ".bak")
 			shutil.move(TEST_CONFIG, CONFIG_FILE)
@@ -525,7 +537,8 @@ class EL_Screen_ConfigEditor(EL_GroupScreenBase):
 			return
 		config.plugins.enigmalight.configfilepath.value = CONFIG_FILE
 		self.saveSettings()
-		showMessage(self.session, _("enigmalight.conf successfully saved in /etc/"), timeout=4)
+		log("", self, "configuration saved: %s" % self.getSummary())
+		showMessage(self.session, _("Configfile saved:\n%s") % CONFIG_FILE, timeout=4)
 		if self.controller.sockClass.connected:
 			# read the new file, but only switch the lights on if they were on
 			self.controller.killEnigmalight("wakeup" if self.controller.lightsEnabled else None)

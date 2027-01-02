@@ -44,7 +44,7 @@ CHECK_TIME = 10  # seconds between two checks if a lamp is still there
 REPEAT_TIME = 3  # a packet may be lost, so the same color is sent again
 MULTICAST = "239.255.255.250"  # NOSONAR the address devices are searched with
 
-log = Log("enigmalight_lamps.log")
+log = Log("enigmalight_lamps")
 
 
 TEST_COLORS = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))

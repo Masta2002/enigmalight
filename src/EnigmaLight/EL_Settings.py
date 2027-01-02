@@ -19,6 +19,8 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 """
+import os
+import shutil
 from threading import Thread
 
 from Components.ActionMap import ActionMap
@@ -27,8 +29,8 @@ from Components.Label import Label
 from Components.Pixmap import Pixmap
 from Screens.MessageBox import MessageBox
 
-from . import _
-from .__common__ import showMessage, testDaemonConnectivity
+from . import _, CONFIG_FILE, CONFIG_PATH, SAMPLES_PATH
+from .__common__ import EnigmaLight_log as log, logException, showMessage, testDaemonConnectivity
 from .EL_ScreenBase import EL_GroupScreenBase, entry, section
 from .EL_ThreadHelper import callLater, callOnMainThread
 
@@ -40,6 +42,8 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 		self.networkChanged = False
 		self.testing = False
 		self.isClosed = []
+		self["txt_red"] = Label(_("Close"))
+		self["btn_red"] = Pixmap()
 		self["txt_green"] = Label(_("Save"))
 		self["btn_green"] = Pixmap()
 		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"], {
@@ -60,7 +64,7 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 		settings = config.plugins.enigmalight
 		entries = [
 			section(_("[ General Settings ]")),
-			entry(_("- Configuration File"), settings.configfilepath, _("Select your configfile, default /etc/enigmalight.conf will be used ")),
+			entry(_("- Configuration File"), settings.configfilepath, _("OK selects another file. The samples of the package are also there.")),
 			entry(_("- Run EnigmaLight as server when lights are off:"), settings.server, _("Run EnigmaLight as Server for Boblight or other clients ")),
 			entry(_("- Show message when turn on/off lights:"), settings.message_onoff, _("Show a messagebox when you turn on/off the lights ")),
 			entry(_("- Enable lights on boot:"), settings.autostart, _("Automatically turn on the lights on boot")),
@@ -83,6 +87,9 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 		if settings.hdr.value:
 			entries.append(entry(_("- UHD video with unknown format:"), settings.hdr_unknown, _("The format of streams from the internet can't be detected. This is used for them, but only if the video is HEVC.")))
 		entries += [
+			section(_("[ Picture ]")),
+			entry(_("- Picture from:"), settings.picture_source, _("Automatic: directly from the video device if the receiver has one, that is faster than the grab program.\nIf the video stops for short moments, try the other one or a longer interval.")),
+			entry(_("- Width of the picture:"), settings.picture_width, _("The picture is made smaller to this width. More pixels are only useful with many LEDs and need more CPU time.")),
 			section(_("[ Blackbars ]")),
 			entry(_("- Remove Blackbars top and bottom:"), settings.blackbar_h, _("Remove horizontal blackbars from lights.")),
 			entry(_("- Remove Blackbars left and right:"), settings.blackbar_v, _("Remove vertical blackbars from lights.")),
@@ -130,8 +137,10 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 		if settings.showstatusbar.value:
 			entries.append(entry(_("- Remove statusbar from tuningscreen:"), settings.showstatusbar_tuning, _("Remove the statusbar from colortuning screen")))
 		entries += [
-			entry(_("- Show errormessages:"), settings.message_error_onoff, _("Turn on if you want to see error information")),
-			entry(_("- Debug logs:"), settings.EnableEventLog, _("The folder for all logs of EnigmaLight. The logs in /tmp are lost after a restart of the receiver.\nThe lights have to be started again after a change.")),
+			section(_("[ Logs ]")),
+			entry(_("- Show error messages:"), settings.message_error_onoff, _("Turn on if you want to see error information")),
+			entry(_("- Debug logs:"), settings.EnableEventLog, _("File: all logs are written into the folder below.\nThe lights have to be started again after a change.")),
+			entry(_("- Folder for logs:"), settings.log_path, _("OK selects the folder for the debug logs and the file for support.\nThe logs in /tmp are lost after a restart of the receiver.")),
 			entry(_("- Save logs for support:"), settings.save_logs, _("OK writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge"))
 		]
 		return entries
@@ -160,10 +169,22 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 		if self.getSelected() is config.plugins.enigmalight.save_logs:
 			self.saveLogs()
 			return
+		if self.getSelected() is config.plugins.enigmalight.log_path:
+			self.openLogPath()
+			return
 		if self.getSelected() is not element:
 			return 0  # Enigma2 opens the list of values
 		from .EL_PathSelector import EL_Screen_PathSelector
-		self.session.openWithCallback(self.savePathConfig, EL_Screen_PathSelector, self.controller, element.value, _("Select configfile"))
+		self.session.openWithCallback(self.savePathConfig, EL_Screen_PathSelector, self.controller, element.value, _("Select configfile"), SAMPLES_PATH)
+
+	def openLogPath(self):
+		from .EL_PathSelector import EL_Screen_PathSelector
+		self.session.openWithCallback(self.setLogPath, EL_Screen_PathSelector, self.controller, config.plugins.enigmalight.log_path.value, _("Select the folder for the logs"), folders=True)
+
+	def setLogPath(self, path):
+		if path:
+			config.plugins.enigmalight.log_path.value = path
+			self["config"].invalidateCurrent()
 
 	def saveLogs(self):
 		from .EL_Support import saveSupportFile
@@ -173,7 +194,32 @@ class EL_Screen_Settings(EL_GroupScreenBase):
 			showMessage(self.session, _("The logs can't be saved:\n%s") % err, "W", 10)
 
 	def savePathConfig(self, path):
+		if path and os.path.dirname(path) == SAMPLES_PATH:
+			if os.path.isfile(CONFIG_FILE):
+				self.session.openWithCallback(lambda answer: self.copySample(answer, path), MessageBox, _("The sample replaces your configfile, the old one is kept as %s.\nContinue?") % (CONFIG_FILE + ".bak"), MessageBox.TYPE_YESNO)
+			else:
+				self.copySample(True, path)
+		else:
+			self.setConfigFile(path)
+
+	def copySample(self, answer, path):
+		"""An update of the package replaces the samples, so only a copy is used"""
+		if answer:
+			log("", self, "sample: %s" % path)
+			try:
+				os.makedirs(CONFIG_PATH, exist_ok=True)
+				if os.path.isfile(CONFIG_FILE):
+					shutil.copyfile(CONFIG_FILE, CONFIG_FILE + ".bak")
+				shutil.copyfile(path, CONFIG_FILE)
+			except OSError as err:
+				logException()
+				showMessage(self.session, _("The configfile can't be created:\n%s") % err, "W", 10)
+			else:
+				self.setConfigFile(CONFIG_FILE)
+
+	def setConfigFile(self, path):
 		if path:
+			log("", self, "configuration file: %s" % path)
 			config.plugins.enigmalight.configfilepath.value = path
 			config.plugins.enigmalight.configfilepath.save()
 			self.valuesBefore = [(x, path if x is config.plugins.enigmalight.configfilepath else value) for x, value in self.valuesBefore]

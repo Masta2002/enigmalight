@@ -27,11 +27,14 @@ from Components.config import config, ConfigClock, ConfigDirectory, ConfigFloat,
 from Components.Language import language
 from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 
-__version__ = "1.42"
+__version__ = "1.43"
 
 PluginLanguageDomain = "EnigmaLight"
 PLUGIN_PATH = resolveFilename(SCOPE_PLUGINS, "Extensions/EnigmaLight")
-CONFIG_FILE = "/etc/enigmalight.conf"
+CONFIG_PATH = "/etc/enigma2/enigmalight"  # a part of the settings backup of every image
+CONFIG_FILE = CONFIG_PATH + "/enigmalight.conf"
+SAMPLES_PATH = join(PLUGIN_PATH, "config_samples")
+OLD_CONFIG_FILE = "/etc/enigmalight.conf"  # until version 1.42
 TMP_PATH = "/tmp/enigmalight"  # NOSONAR only root writes there
 
 
@@ -102,10 +105,15 @@ config.plugins.enigmalight.remote_port = ConfigInteger(default=1414, limits=(1, 
 config.plugins.enigmalight.EnableEventLog = ConfigSelection(default="0", choices=[
 	("0", _("off")),
 	("1", _("Console")),
-	("2", TMP_PATH),
-	("/hdd/enigmalight", "/hdd/enigmalight"),
-	("/home/root/logs", "/home/root/logs")
+	("file", _("File"))
 ])
+config.plugins.enigmalight.log_path = ConfigDirectory(default="/home/root/logs", visible_width=50)
+OLD_LOG_PATHS = {"2": TMP_PATH, "/hdd/enigmalight": "/hdd/enigmalight", "/home/root/logs": "/home/root/logs"}  # until version 1.42 one setting for both
+if config.plugins.enigmalight.EnableEventLog.saved_value in OLD_LOG_PATHS:
+	config.plugins.enigmalight.log_path.value = OLD_LOG_PATHS[config.plugins.enigmalight.EnableEventLog.saved_value]
+	config.plugins.enigmalight.log_path.save()
+	config.plugins.enigmalight.EnableEventLog.value = "file"
+	config.plugins.enigmalight.EnableEventLog.save()
 config.plugins.enigmalight.save_logs = ConfigSelection(default="", choices=[("", _("press OK"))])  # a line for the OK key
 config.plugins.enigmalight.configfilepath = ConfigDirectory(default=CONFIG_FILE, visible_width=50)
 
@@ -207,7 +215,13 @@ config.plugins.enigmalight.night_end = ConfigClock(default=clockTime(6))
 config.plugins.enigmalight.night_mode = ConfigSelection(default="dark", choices=[("dark", _("Darker"))] + PROFILES)
 config.plugins.enigmalight.night_brightness = ConfigSelection(default="40", choices=[(str(x), "%d %%" % x) for x in range(5, 100, 5)])
 
-config.plugins.enigmalight.interval = ConfigSelection(default="0.10", choices=["%.2f" % (x / 100) for x in range(1, 51)])
+config.plugins.enigmalight.interval = ConfigSelection(default="0.10", choices=["%.2f" % (x / 100) for x in (*range(1, 51), 75, 100, 150, 200, 300, 500)])  # some receivers need more than a second for a picture
+config.plugins.enigmalight.picture_width = ConfigSelection(default="128", choices=[(x, _("%s pixels") % x) for x in ("64", "128", "192", "256")])
+config.plugins.enigmalight.picture_source = ConfigSelection(default="0", choices=[
+	("0", _("Automatic")),
+	("1", _("Video device")),
+	("2", _("Grab program"))
+])
 config.plugins.enigmalight.value = ConfigSelection(default="1.0", choices=TENTHS_0_20)
 config.plugins.enigmalight.saturation = ConfigSelection(default="1.0", choices=TENTHS_0_20)
 config.plugins.enigmalight.valuemin = ConfigSelection(default="0.00", choices=FINE_0_1)
@@ -222,7 +236,7 @@ config.plugins.enigmalight.delay = ConfigSelection(default="0", choices=[str(x) 
 config.plugins.enigmalight.blackbar_h = ConfigOnOff(default=False)
 config.plugins.enigmalight.blackbar_v = ConfigOnOff(default=False)
 config.plugins.enigmalight.blackbar_f = ConfigSelection(default="10", choices=[str(x) for x in range(10, 101, 10)])
-config.plugins.enigmalight.type = ConfigSelection(default="Atmolight", choices=[
+config.plugins.enigmalight.type = ConfigSelection(default="Adalight/Momo", choices=[
 	("Adalight/Momo", "Adalight/Momo"),
 	("Ambioder", "Ambioder"),
 	("Atmolight", "Atmolight"),
@@ -279,7 +293,7 @@ config.plugins.enigmalight.serial = ConfigText(default="", fixed_size=False)  # 
 
 config.plugins.enigmalight.output = ConfigDirectory(default="/dev/ttyUSB0")
 
-config.plugins.enigmalight.rate = ConfigInteger(default=38400, limits=(1, 500000))
+config.plugins.enigmalight.rate = ConfigInteger(default=115200, limits=(1, 500000))
 config.plugins.enigmalight.lights_left = ConfigInteger(default=0, limits=(0, 999))
 config.plugins.enigmalight.lights_top = ConfigInteger(default=0, limits=(0, 999))
 config.plugins.enigmalight.lights_right = ConfigInteger(default=0, limits=(0, 999))
@@ -338,7 +352,7 @@ config.plugins.enigmalight.begincount_bw = ConfigSelection(default="bottom-left"
 
 config.plugins.enigmalight.clockwise = ConfigSelection(default="1", choices=[
 	("1", _("Clockwise")),
-	("2", _("Backwards"))
+	("2", _("Anti-clockwise"))
 ])
 config.plugins.enigmalight.floorstand = ConfigSelection(default="1", choices=[
 	("1", _("No")),

@@ -16,12 +16,13 @@ from time import strftime
 from Components.config import config
 
 from . import __version__, TMP_PATH
-from .__common__ import getBoxInformation, getLogPath
+from .__common__ import getBoxInformation, getLogFolder
 
 HUE_SETTINGS = "/etc/enigma2/enigmalight_hue.json"
 LAMP_SETTINGS = "/etc/enigma2/enigmalight_lamps.json"
-SUPPORT_PATH = "/home/root/logs"  # if no folder is chosen for the logs, /tmp is lost after a restart
+SUPPORT_PATH = "/home/root/logs"  # if the disk of the chosen folder is missing
 MAX_SIZE = 200000
+LOGS = ("enigmalight_crash", "enigmalight_gui", "enigmalight_hue", "enigmalight_lamps", "enigmalight_daemon")  # the last two of each
 SECRETS = ("key", "clientkey", "fingerprint", "token")
 
 
@@ -48,12 +49,12 @@ def readLampSettings(filename):
 
 
 def getLogFiles():
-	"""The logs of the chosen folder and the ones from before in /tmp"""
+	"""The newest logs of the chosen folder and of /tmp, where they are without debug logs"""
 	files = []
-	for folder in dict.fromkeys((getLogPath(), TMP_PATH)):
-		for name in ("enigmalight_gui_crash.txt", "enigmalight_gui.log.old.1", "enigmalight_gui.log", "enigmalight_hue.log.old.1", "enigmalight_hue.log", "enigmalight_lamps.log.old.1", "enigmalight_lamps.log", "enigmalight.log", "enigmalight.log.old.1", "enigmalight.log.old.2"):
-			if os.path.isfile(os.path.join(folder, name)):
-				files.append(os.path.join(folder, name))
+	folders = {getLogFolder() or SUPPORT_PATH, TMP_PATH}
+	for name in LOGS:
+		found = [x for folder in folders for x in glob.glob(os.path.join(glob.escape(folder), name + "_[0-9]*"))]
+		files += sorted(found, key=os.path.getmtime)[-2:]
 	return files
 
 
@@ -83,9 +84,7 @@ def getSupportText():
 
 def saveSupportFile():
 	"""Returns the name of the new file"""
-	folder = getLogPath()
-	if folder == TMP_PATH:
-		folder = SUPPORT_PATH
+	folder = getLogFolder() or SUPPORT_PATH
 	os.makedirs(folder, exist_ok=True)
 	filename = os.path.join(folder, strftime("enigmalight_support_%Y%m%d_%H%M%S.txt"))
 	with open(filename, "w", encoding="utf-8") as handle:

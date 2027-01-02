@@ -7,6 +7,7 @@ it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 2 of the License, or
 (at your option) any later version.
 """
+import glob
 import json
 import os
 import socket
@@ -26,9 +27,21 @@ MDNS = ("224.0.0.251", 5353)  # NOSONAR the address of mDNS
 class Log:
 
 	def __init__(self, name):
-		self.filename = os.path.join(os.environ.get("ELIGHT_LOGPATH") or TMP_PATH, name)
+		self.path = os.environ.get("ELIGHT_LOGPATH") or TMP_PATH
+		self.name = name
+		self.filename = None
 		self.day = None
 		self.lock = threading.Lock()
+
+	def newFile(self):
+		"""name_version_date_time.log, the plugin sets the version. Only the last five are kept"""
+		os.makedirs(self.path, exist_ok=True)
+		files = sorted(glob.glob(os.path.join(glob.escape(self.path), self.name + "_[0-9]*")), key=os.path.getmtime)
+		for filename in files[:max(0, len(files) - 4)]:
+			os.remove(filename)
+		version = os.environ.get("ELIGHT_VERSION")
+		self.filename = os.path.join(self.path, "%s%s_%s.log" % (self.name, "_" + version if version else "", time.strftime("%Y%m%d_%H%M%S")))
+		self.day = None
 
 	def __call__(self, text):
 		now = time.time()
@@ -37,10 +50,8 @@ class Log:
 		line = "%s %s" % (clock, text)
 		with self.lock:
 			try:
-				os.makedirs(os.path.dirname(self.filename), exist_ok=True)
-				if os.path.isfile(self.filename) and os.path.getsize(self.filename) > 100000:
-					os.replace(self.filename, self.filename + ".old.1")
-					self.day = None
+				if self.filename is None or os.path.isfile(self.filename) and os.path.getsize(self.filename) > 100000:
+					self.newFile()
 				if day != self.day:
 					line = "%s === %s ===\n%s" % (clock, day, line)
 					self.day = day

@@ -28,7 +28,7 @@ from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 
 from . import _
-from .__common__ import Clamp
+from .__common__ import Clamp, EnigmaLight_log as log
 
 try:
 	from Components.ListHeader import ListHeader  # OpenViX only draws the colors of a heading for this class
@@ -105,6 +105,10 @@ class EL_ConfigScreenBase(EL_ScreenBase, ConfigListScreen):
 
 	def saveSettings(self):
 		"""Also saves the settings that are hidden at the moment"""
+		for name, element in config.plugins.enigmalight.dict().items():
+			if isinstance(element, ConfigElement) and element.isChanged():
+				before = element.saved_value
+				log("", self, "%s: %s -> %s" % (name, "default" if before is None else before, element.value))
 		config.plugins.enigmalight.save()
 		configfile.save()
 

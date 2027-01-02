@@ -51,11 +51,14 @@ class EL_Screen_Tuning(EL_ConfigScreenBase):
 		self.profiles = {}  # changed ones, name: values. They are written with the other settings
 		self.oldService = None
 		self.sampleShown = False
+		self["txt_red"] = Label(_("Close"))
+		self["btn_red"] = Pixmap()
 		self["txt_green"] = Label(_("Save"))
 		self["btn_green"] = Pixmap()
-		self["txt_arrows"] = Label(_("Use < > to jump with 10 in slider"))
+		self["txt_arrows"] = Label(_("< > steps of 10"))
 		self["setupActions"] = ActionMap(["SetupActions", "ColorActions", "EL_Settings"], {
 			"green": self.keySave,
+			"red": self.keyCancel,
 			"cancel": self.keyCancel,
 			"ok": self.passKey,
 			"bouquet_up": self.keyBouquetUp,

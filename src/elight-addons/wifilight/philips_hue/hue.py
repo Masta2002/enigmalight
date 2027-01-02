@@ -43,7 +43,7 @@ from elight_common import findServices, Input, Log, readSettings, StatesBefore, 
 
 SETTINGS = "/etc/enigma2/enigmalight_hue.json"
 BEFORE = "/etc/enigma2/enigmalight_hue_before.json"
-log = Log("enigmalight_hue.log")
+log = Log("enigmalight_hue")
 
 COMMANDS_PER_SECOND = 10
 MINIMAL_SOFTWARE = 1948086000  # older bridges do not have the version 2 of the API

@@ -47,9 +47,25 @@ class ServiceWatch:
 		if event == iPlayableService.evStart:
 			callLater(0, self.serviceStarted)
 		elif event == iPlayableService.evVideoSizeChanged or event == GAMMA_CHANGED:
+			self.logVideo()
 			self.check(0.5)
 
+	def logVideo(self):
+		service = self.nav.getCurrentService()
+		info = service and service.info()
+		if info:
+			log("", self, "video: %sx%s, codec %s" % (info.getInfo(iServiceInformation.sVideoWidth), info.getInfo(iServiceInformation.sVideoHeight), info.getInfo(iServiceInformation.sVideoType)))
+
+	def logService(self):
+		"""The address of a stream may have a password, so it is not in the log"""
+		reference = self.nav and self.nav.getCurrentlyPlayingServiceReference()
+		if reference:
+			path = reference.getPath()
+			name = "stream" if "://" in path else "file (%s)" % os.path.splitext(path)[1] if path else ":".join(reference.toString().split(":")[:10])
+			log("", self, "%s %s" % ("radio" if self.isRadio() else "TV", name))
+
 	def serviceStarted(self):
+		self.logService()
 		self.controller.setHdr(SDR)
 		self.controller.setRadio(self.isRadio())
 		self.check(START_TIME)

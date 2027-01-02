@@ -37,7 +37,7 @@ class EL_Screen_About(EL_ScreenBase):
 			"",
 			_("Version: %s") % __version__,
 			"",
-			_("Authors: %s") % "Speedy1985, Oktay Oeztueter",
+			_("Authors: %s") % "Speedy1985, Oktay Oeztueter, NickerSK, AbuBaniaz",
 			_("Translations: %s") % "HolyMoly, Speedy1985, Dimitrij",
 			_("Parts of the GUI: %s") % "DonDavici (c) 2012",
 			"",
