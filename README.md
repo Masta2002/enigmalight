@@ -133,6 +133,7 @@ Package: `enigma2-plugin-extensions-enigmalight`
 ### 🚀 Key Features
 
 - 📺 **Dynamic:** the lights follow the picture, live TV and recordings
+- 🎞️ **Picture:** directly from the video device of the receiver if it has one, or from the `grab` program, 64 to 256 pixels wide
 - 🎬 **Black bars:** are detected and left out, at the top and bottom, left and right
 - 🌈 **Moodlamp:** static color from a color wheel, color fader or rainbow, with brightness and speed, also in standby
 - 🧩 **Config editor:** creates the configuration and tests the colors, no file has to be written by hand
@@ -189,11 +190,13 @@ opkg update && opkg install enigma2-plugin-extensions-enigmalight
 
 1. Open EnigmaLight and choose **Config Editor**
 2. Choose the device type and the number of LEDs on every side of the TV
-3. 🟡 starts a test with red, green and blue
-4. 🟢 saves `/etc/enigmalight.conf`. The old file is kept as `/etc/enigmalight.conf.bak`
+3. 🟡 **Test** shows red, green and blue on the LEDs
+4. 🟢 **Save** writes `/etc/enigma2/enigmalight/enigmalight.conf`. The old file is kept as `enigmalight.conf.bak` in the same folder
 5. Go back to the main menu, 🟢 turns the lights on
 
-Samples for special setups, for example two controllers at the same time, are in `/home/elight-addons/config_samples`. A `boblight.conf` can be copied to `/etc/enigmalight.conf`. The key `adjust` in it has no effect, use **Tuning** for that.
+Up to version 1.42 the configuration was `/etc/enigmalight.conf`. It is taken over automatically, the old file is kept as `/etc/enigmalight.conf.moved`.
+
+There are samples for special setups, for example two controllers at the same time: *Settings* → *Configuration File* → 🟡 **Samples**. The chosen sample is copied to `/etc/enigma2/enigmalight/enigmalight.conf`. A `boblight.conf` can be copied there, too. The key `adjust` in it has no effect, use **Tuning** for that.
 
 ---
 
@@ -369,6 +372,8 @@ data:
 - **The status line shows *No connection*:** the device behind it does not answer. EnigmaLight tries it again every 10 seconds, the other devices go on
 - **Wrong colors:** change the color order in the config editor and test again with 🟡
 - **The colors are too late or too early:** change speed in *Tuning*, or interval and delay in the settings
+- **The video stops for short moments:** choose the other source in the settings, *Picture*, or a longer interval. Some receivers with HiSilicon chipset (for example Zgemma H9S SE) need more than a second to read one picture, there only the moodlamp is useful
+- **HyperHDR or Hyperion:** device type UDP, its address and port 19446. Switch on the UDP raw receiver there and use the same number and order of LEDs
 - **The program hangs:** press 0️⃣ in the main menu
 
 ---
@@ -376,22 +381,21 @@ data:
 <a name="logs"></a>
 ### 🧪 Debug & Log
 
-Choose the folder in the settings, *Debug logs*, and start the lights again:
-
-```
-/tmp/enigmalight
-/hdd/enigmalight
-/home/root/logs
-```
+Settings, *Logs*: set *Debug logs* to *File* and start the lights again. *Folder for logs* is used for the debug logs and for the file of *Save logs for support*, the default is `/home/root/logs`. Without debug logs, or if the disk of the folder is missing, the logs are in `/tmp/enigmalight`, they are lost after a restart.
 
 | **File** | **Written by** |
 |---|---|
-| `enigmalight.log` | the program |
-| `enigmalight_gui.log` | the plugin |
-| `enigmalight_hue.log` | the Hue script |
-| `enigmalight_lamps.log` | the script for LIFX, Yeelight, Govee and Nanoleaf |
+| `enigmalight_daemon_<version>_<time>.log` | the program |
+| `enigmalight_gui_<version>_<time>.log` | the plugin |
+| `enigmalight_crash_<version>_<time>.txt` | the plugin, after a crash |
+| `enigmalight_hue_<version>_<time>.log` | the Hue script |
+| `enigmalight_lamps_<version>_<time>.log` | the script for LIFX, Yeelight, Govee and Nanoleaf |
 
-**Save logs for support** writes all logs, the settings and the configuration into one file, without the keys of the Hue bridge and the lamps. Please add this file when you report a problem.
+Every start writes a new file, the last five of every kind are kept.
+
+The program always writes its log: the chipset, every changed option, the black bars, errors and every five minutes the speed. It warns if the receiver is too slow to read the picture. The log of the plugin has to be switched on, it has the saved settings, channels, standby, timer, night and tests. Addresses of streams and names of files are not written.
+
+**Save logs for support** writes the last logs, the settings and the configuration into one file, without the keys of the Hue bridge and the lamps. Please add this file when you report a problem.
 
 ---
 
@@ -404,7 +408,7 @@ Choose the folder in the settings, *Debug logs*, and start the lights again:
 **Command line**
 
 ```sh
-enigmalight -m 2 -c /etc/enigmalight.conf    # dynamic, -h shows all options
+enigmalight -m 2 -c /etc/enigma2/enigmalight/enigmalight.conf    # dynamic, -h shows all options
 enigmalight -m 2 -s 192.168.1.20:19333       # use the lights of another EnigmaLight or boblight
 ```
 

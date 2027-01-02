@@ -48,5 +48,5 @@ jobs:
             test -f "$P/$NAME"
           done
           test -f home/elight-addons/wifilight/philips_hue/hue.py
-          test -f home/elight-addons/wifilight/config_samples/wled.conf
+          test -f home/elight-addons/config_samples/wled.conf
           test -f home/elight-addons/profiles_empty/custom_0.profile
