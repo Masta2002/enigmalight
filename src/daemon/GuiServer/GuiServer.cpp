@@ -523,7 +523,17 @@ bool CGuiServer::SetOption(const std::string& name, const std::string& value)
   else if (name == "blackbar_f")
   {
     if (m_grabber != NULL)
-      m_grabber->SetBlackbar_f(atoi(value.c_str()));
+      m_grabber->SetBlackbar_f(Clamp(atoi(value.c_str()), 1, 1000));
+  }
+  else if (name == "size")
+  {
+    if (m_grabber != NULL)
+      m_grabber->SetSize(Clamp(atoi(value.c_str()), 32, 512));
+  }
+  else if (name == "source")
+  {
+    if (m_grabber != NULL)
+      m_grabber->SetSource(atoi(value.c_str()));
   }
   else if (name == "interval")
   {
@@ -564,6 +574,14 @@ bool CGuiServer::ParseSet(CGuiClient* client, const char *message, CMessage& mes
   if (!GetWord(value, name))
     return true;
   value.erase(0, value.find_first_not_of(" \t"));
+
+  //the GUI sends all values again at every start, only the changes are interesting
+  map<string, string>::iterator logged = m_logged.find(name);
+  if (logged == m_logged.end())
+    Log("%s: %s", name.c_str(), value.c_str());
+  else if (logged->second != value)
+    Log("%s: %s -> %s", name.c_str(), logged->second.c_str(), value.c_str());
+  m_logged[name] = value;
 
   if (name == "mode")
     return ParseSetMode(client, value.c_str());

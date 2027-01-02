@@ -60,6 +60,8 @@ class CGrabber : public CThread
         void SetBlackbar_f(int blackbar_f)  { m_blackbar_f = blackbar_f; } // when blackbar will be activated
         void Set3DMode(int _3dmode)       { m_3d_mode  = _3dmode; }       // 
         void SetHdr(int hdr)              { m_hdr       = hdr; }          // format of the video, see HdrColor.h
+        void SetSize(int size)            { m_size      = size; }         // width of the picture
+        void SetSource(int source)        { m_source    = source; }       // see VideoDevice.h
         void SetGrabInfo(bool grabinfo)   { m_grabinfo  = grabinfo; }     // 
 
         void SetCluster(int cluster)      { m_cluster   = cluster; }      // Set cluster
@@ -73,7 +75,7 @@ class CGrabber : public CThread
         
         void            SendRGB();
         void            SetScanRange(int width, int height);
-        void            ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* blackbarDetector, Bounds m_bounds);
+        void            ProcessBlackbars(CBitmap* bitmap);
 
         // Timer
         double          m_interval;                                // interval in seconds
@@ -86,8 +88,9 @@ class CGrabber : public CThread
         int             m_delay;
         volatile int    m_hdr;
         int             m_adjust;
-        int             m_vscan_depth; 
-        int             m_hscan_depth; 
+        volatile int    m_size;                                    // width of the picture in pixels
+        volatile int    m_source;                                  // where the pictures come from
+        CBlackbarDetection m_blackbars;
         int             nrlights;
 
         bool            m_grabinfo;

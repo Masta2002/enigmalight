@@ -136,6 +136,7 @@ class CGuiServer: public CThread
 
         std::set<std::string>              m_errors;       //names of devices that do not work at the moment
         std::map<std::string, std::string> m_settings;     //the last value of every option
+        std::map<std::string, std::string> m_logged;       //the values that are already in the log
 
         CMutex          m_handlermutex; //for m_client, m_grabber and m_settings
     	CClient*		m_client;

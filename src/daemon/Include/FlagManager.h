@@ -23,7 +23,7 @@
 #define FLAGMANAGER
 
 #define VIDEOGAMMA 2.2
-#define DEFAULTCONF "/etc/enigmalight.conf"
+#define DEFAULTCONF "/etc/enigma2/enigmalight/enigmalight.conf"
 
 #include <string>
 #include <vector>

@@ -2,8 +2,8 @@
  * EnigmaLight (c) 2014 Speedy1985, Oktay Oeztueter (Based on Boblight from Bob Loosen)
  * parts of this code were taken from
  *
- * - aiograb        (http://schwerkraft.elitedvb.net/projects/aio-grab/)
- * - Boblight (c) 2009 Bob Loosen
+ * - aiograb		(http://schwerkraft.elitedvb.net/projects/aio-grab/)
+ * - enigmalight (c) 2009 Bob Loosen
  * 
  * EnigmaLight is free software: you can redistribute it and/or modify it
  * under the terms of the GNU General Public License as published by the
@@ -19,75 +19,48 @@
  * with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #ifndef CBLACKBAR
 #define CBLACKBAR
 
-#include <string>
-#include <sys/resource.h>
-
-#include "Config.h"
 #include "Util/Bitmap.h"
 
-typedef struct { 
-  int Y;
-  int X;
-  int Height;
-  int Width;
+//The black bars of one direction: top and bottom or left and right, both have the same size.
+class CBlackbars
+{
+  public:
+    CBlackbars() { Reset(); }
 
-} Bounds;
+    void Reset();
+
+    //first and second: number of black lines at both edges, more than limit if no line has content.
+    //A new size counts after it was the same for this number of pictures. Returns true if the size changed
+    bool Update(int first, int second, int limit, int pictures);
+
+    int  GetSize() const { return m_size; }
+
+  private:
+    int m_size;
+    int m_newsize;
+    int m_count;
+};
 
 class CBlackbarDetection
 {
+  public:
+    void Reset();
 
-    public:
-        CBlackbarDetection(CBitmap* bitmapObject);
+    bool UpdateHorizontal(CBitmap* bitmap, int pictures); //bars at top and bottom
+    bool UpdateVertical(CBitmap* bitmap, int pictures);   //bars left and right
 
-        Bounds FindBounds(bool debug, bool picdump);
-        void ScanLine(int line, int start, int end, bool horizontal);
-        void ResetHistograms();
-        bool IsContent(int start, int end);
-        void DrawLine(int line, int start, int end, int color, bool horizontal);
-        
-        int m_blackCounter_h;
-        int m_blackCounter_v;
-        
-    private:        
+    int  GetTop() const  { return m_horizontal.GetSize(); }
+    int  GetLeft() const { return m_vertical.GetSize(); }
 
-        int Bitmap_xres;
-        int Bitmap_yres;
+    void ResetHorizontal() { m_horizontal.Reset(); }
+    void ResetVertical()   { m_vertical.Reset(); }
 
-        int topStart;
-        int topEnd;
-        int bottomStart;
-        int bottomEnd;
-
-        int leftStart;
-        int leftEnd;
-        int rightStart;
-        int rightEnd;
-
-        int maxBrightnessTreshold;
-        int minBrightnessTreshold;
-
-        double topScanStartFraction;
-        double topScanEndFraction;
-        double bottomScanEndFraction;
-        double bottomScanStartFraction;
-
-        double leftScanStartFraction;
-        double leftScanEndFraction;
-        double rightScanStartFraction;
-        double rightScanEndFraction;
-
-        bool m_debug;
-
-        int histR[256];
-        int histG[256];
-        int histB[256];        
-
-        CBitmap* bitmapInstance;
-
+  private:
+    CBlackbars m_horizontal;
+    CBlackbars m_vertical;
 };
 
 #endif //CBLACKBAR

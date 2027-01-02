@@ -111,7 +111,7 @@ int main (int argc, char *argv[])
 
   //init our logfile
   logtostderr = true;
-  SetLogFile("enigmalight.log");                                //Set Logfile
+  SetLogFile("enigmalight_daemon");                              //Set Logfile
 
   //set up signal handlers
   signal(SIGPIPE, SIG_IGN); //a script of a device that ends must not end the other devices

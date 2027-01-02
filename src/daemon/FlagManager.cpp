@@ -94,7 +94,7 @@ CFlagManager::CFlagManager()
   m_use             = true;
   m_interpolation   = false;
 
-  m_configfile  = "/etc/enigmalight.conf";
+  m_configfile  = DEFAULTCONF;
   
   for(int i=0; i < 3; i++){
     m_adjust[i] = 0;

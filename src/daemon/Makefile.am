@@ -41,6 +41,7 @@ enigmalight_SOURCES = \
 	Grabber/Grabber.cpp \
 	Grabber/FrameGrabber.cpp \
 	Grabber/BmpReader.cpp \
+	Grabber/VideoDevice.cpp \
 	Lights/EnigmaLightOptions.cpp \
 	Lights/Light.cpp \
 	Lights/Color.cpp \

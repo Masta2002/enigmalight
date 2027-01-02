@@ -2,7 +2,7 @@
  * EnigmaLight (c) 2014 Speedy1985, Oktay Oeztueter (Based on Boblight from Bob Loosen)
  * parts of this code were taken from
  *
- * - aiograb    (http://schwerkraft.elitedvb.net/projects/aio-grab/)
+ * - aiograb		(http://schwerkraft.elitedvb.net/projects/aio-grab/)
  * - enigmalight (c) 2009 Bob Loosen
  * 
  * EnigmaLight is free software: you can redistribute it and/or modify it
@@ -19,425 +19,103 @@
  * with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-  /// <summary>
-  /// The FrameAnalyzer class provides functionality to decide
-  /// the bounding box of a given Bitmap object containing
-  /// letterboxed video material.
-  /// </summary>
+#include <stdlib.h>
 
 #include "Util/BlackbarDetection.h"
 
-CBlackbarDetection::CBlackbarDetection(CBitmap* bitmapObject)
+//a pixel with one brighter color is no black, with the lower value it has to be a quarter of the line
+#define MAXBLACK   15
+#define MAXNOISE   5
+
+//a bar has not more than a quarter of the picture
+#define MAXBAR     4
+
+//differences up to this number of lines are only noise at the edge of the bar
+#define TOLERANCE  1
+
+void CBlackbars::Reset()
 {
-
-	//Set instance
-	bitmapInstance = bitmapObject;
-
-	/*topScanStartFraction    = (double)(100-0)/200.0; //??
-	topScanEndFraction      = 1.0 - topScanStartFraction;
-	bottomScanStartFraction = topScanStartFraction;
-	bottomScanEndFraction   = topScanEndFraction;
-
-	leftScanStartFraction   = (double)(100-0)/200.0; // ??
-	leftScanEndFraction     = 1.0 - topScanStartFraction;                                             
-	rightScanStartFraction  = leftScanStartFraction;
-	rightScanEndFraction    = leftScanEndFraction;*/
-
-	topStart = 0;
-	topEnd = 0;
-	bottomStart = 0;
-	bottomEnd = 0;
-
-	leftStart = 0;
-	leftEnd = 0;
-	rightStart = 0;
-	rightEnd = 0;
-
-	maxBrightnessTreshold = 15;
-	minBrightnessTreshold = 5;
-
-	topScanStartFraction = 0.3;
-	topScanEndFraction = 0.7;
-	bottomScanEndFraction = 0.7;
-	bottomScanStartFraction = 0.3;
-
-	leftScanStartFraction = 0.3;
-	leftScanEndFraction = 0.7;
-	rightScanStartFraction = 0.3;
-	rightScanEndFraction = 0.7;
-
-  m_blackCounter_h = 0;
-  m_blackCounter_v = 0;
-
-	m_debug = false;  
-
+  m_size    = 0;
+  m_newsize = 0;
+  m_count   = 0;
 }
 
-
-/// <summary>
-/// Find top and bottom bounds of a given bitmap. Performs a top down and bottom down scan
-/// to find the first top/bottom line that has content. Whether or not a line is 'content'
-/// is decided by the IsContent() method.
-/// </summary>
-/// <param name="frame"></param>
-/// <returns>True if analysis succeeded(ie is trustworthy) and false otherwise</returns>
-Bounds CBlackbarDetection::FindBounds(bool debug, bool picdump)
+bool CBlackbars::Update(int first, int second, int limit, int pictures)
 {
+  //the whole picture is dark, nobody can see if there are bars
+  if (first > limit && second > limit)
+    return false;
 
-  Bitmap_xres = bitmapInstance->GetXres();
-  Bitmap_yres = bitmapInstance->GetYres();
+  int smaller = first < second ? first : second;
+  int larger  = first < second ? second : first;
 
-  Bounds bounds;
-
-  bounds.Y = 0;
-  bounds.X = 0;
-
-  bounds.Height = Bitmap_yres;
-  bounds.Width =  Bitmap_xres;
-
-  m_debug = debug;
-
-  if(m_debug)
+  //the same bars as before, or subtitles in only one of them
+  if (abs(smaller - m_size) <= TOLERANCE || (m_size > 0 && abs(larger - m_size) <= TOLERANCE))
   {
-    Log("DBG -> FindBounds");
+    m_count = 0;
+    return false;
   }
 
-  int topLine       = 0;
-  int bottomLine    = Bitmap_yres - 1;
-  int leftLine      = 0;
-  int rightLine     = Bitmap_xres - 1;
-
-  bool foundTop     = false;
-  bool foundBottom  = false;
-  bool foundLeft    = false;
-  bool foundRight   = false;
-
-  topStart = (int)(topScanStartFraction * (double)Bitmap_xres);
-  topEnd = (int)(topScanEndFraction * (double)Bitmap_xres);
-  if (topEnd >= Bitmap_xres)
+  //real bars are on both sides, so a dark sky is none
+  if (m_count == 0 || abs(smaller - m_newsize) > TOLERANCE)
   {
-    topEnd--;
+    m_newsize = smaller;
+    m_count   = 0;
   }
+  if (++m_count < pictures)
+    return false;
 
-  bottomStart = (int)(bottomScanStartFraction * (double)Bitmap_xres);
-  bottomEnd = (int)(bottomScanEndFraction * (double)Bitmap_xres);
-  if (bottomEnd >= Bitmap_xres)
-  {
-    bottomEnd--;
-  }
-
-  leftStart = (int)(leftScanStartFraction * (double)Bitmap_yres);
-  leftEnd = (int)(leftScanEndFraction * (double)Bitmap_yres);
-  if (leftEnd >= Bitmap_yres)
-  {
-    leftEnd--;
-  }
-
-  rightStart = (int)(rightScanStartFraction * (double)Bitmap_yres);
-  rightEnd = (int)(rightScanEndFraction * (double)Bitmap_yres);
-  if (rightEnd >= Bitmap_yres)
-  {
-    rightEnd--;
-  }
-
-  if(m_debug)
-  {
-    Log("DBG ->  FindBounds: Scanning top: %i - %i, bottom: %i - %i, left: %i - %i, right: %i - %i",
-              topStart, topEnd,
-              bottomStart, bottomEnd, leftStart, leftEnd, rightStart, rightEnd);
-  }
-
-  //DrawLine(Bitmap_yres / 2, 0, Bitmap_xres - 1, 0X000099, true);
-
-  //Top black bar binary search scan
-  int mid = 1;
-  int low = 1;
-  int high = (int)((double)Bitmap_yres * 0.25);
-
-  while (low <= high)
-  {
-    ScanLine(mid, topStart, topEnd, true);
-    if (IsContent(topStart, topEnd))
-    {
-      high = mid - 1;
-      topLine = mid;
-      foundTop = true;
-
-      if(m_debug)
-      {
-        Log("DBG ->  FindBounds: Found top line: %i", topLine);
-        if(picdump)
-          DrawLine(topLine, topStart, topEnd, 0xFF0000, true);
-      }
-    }
-    else
-    {
-      low = mid + 1;
-    }
-    mid = (low + high) / 2;
-  }
-  if (topLine < 1)
-  {
-    topLine = 1;
-  }
-
-  //Left black bar binary search scan
-  mid = 1;
-  low = 1;
-  high = (int)((double)Bitmap_xres * 0.25);
-
-  while (low <= high)
-  {
-    ScanLine(mid, leftStart, leftEnd, false);
-    if (IsContent(leftStart, leftEnd))
-    {
-      high = mid - 1;
-      leftLine = mid;
-      foundLeft = true;
-      
-      if(m_debug)
-      {
-        Log("DBG ->  FindBounds: Found left line: %i", leftLine);
-        if(picdump)
-          DrawLine(leftLine, leftStart, leftEnd, 0XFF0000, false);
-      }
-    }
-    else
-    {
-      low = mid + 1;
-    }
-    mid = (low + high) / 2;
-  }
-  if (leftLine < 1)
-  {
-    leftLine = 1;
-  }
-
-  if (!foundLeft && !foundTop)
-  {
-    
-    bounds.Y = 0;
-    bounds.X = 0;
-    bounds.Height = Bitmap_yres;
-    bounds.Width =  Bitmap_xres;
-    return bounds;
-  }
-
-
-  //Right black bar binary search scan
-  low = (int)((double)Bitmap_xres * 0.75);
-  high = Bitmap_xres - 1;
-  mid = high;
-  while (low <= high)
-  {
-    ScanLine(mid, rightStart, rightEnd, false);
-    if (IsContent(rightStart, rightEnd))
-    {
-      low = mid + 1;
-      rightLine = mid;
-      foundRight = true;
-      if(m_debug)
-      {
-        Log("DBG ->  FindBounds: Found right line: %i", rightLine);
-        if(picdump)
-          DrawLine(rightLine, rightStart, rightEnd, 0xFF0000, false);
-      }
-    }
-    else
-    {
-      high = mid - 1;
-    }
-    mid = (low + high) / 2;
-  }
-  if (rightLine >= Bitmap_xres)
-  {
-    rightLine = Bitmap_xres - 1;
-  }
-
-  if (!foundLeft && !foundRight)
-  {
-
-    bounds.Y = 0;
-    bounds.X = 0;
-    bounds.Height = Bitmap_yres;
-    bounds.Width =  Bitmap_xres;
-    return bounds;
-  }
-
-  //Bottom black bar binary search scan
-  low = (int)((double)Bitmap_yres * 0.75);
-  high = Bitmap_yres - 1;
-  mid = high;
-  while (low <= high)
-  {
-    ScanLine(mid, bottomStart, bottomEnd, true);
-    if (IsContent(bottomStart, bottomEnd))
-    {
-      low = mid + 1;
-      bottomLine = mid;
-      foundBottom = true;
-      
-      if(m_debug)
-      {
-        Log("DBG ->  FindBounds: Found bottom line: %i", bottomLine);
-        if(picdump)
-          DrawLine(bottomLine, bottomStart, bottomEnd, 0xFF0000, true);
-      }
-    }
-    else
-    {
-      high = mid - 1;
-    }
-    mid = (low + high) / 2;
-  }
-  if (bottomLine >= Bitmap_yres)
-  {
-    bottomLine = Bitmap_yres - 1;
-  }
-
-  if (!foundBottom || (bottomLine - topLine) < (int)((double)Bitmap_yres * 0.25) ||
-      (rightLine - leftLine) < (int)((double)Bitmap_xres * 0.25))
-  {
-    if(m_debug)
-    {
-      Log("DBG ->  FindBounds: Sanity check failed, analysis failed, returning null to skip frame");
-      if(picdump)
-        DrawLine(Bitmap_yres / 2, 0, Bitmap_xres - 1, 0XFFCC00, true); // indicate give up
-    }
-    
-    return bounds;
-  }
-
-  //DrawLine(topLine, 0, Bitmap_xres - 1, 0xFF0000, true);
-  //DrawLine(bottomLine, 0, Bitmap_xres - 1, 0XFFCC00, true);
-
-  bounds.Y = topLine; //start line
-  bounds.X = leftLine; //start line
-  bounds.Height = bottomLine - topLine; //New height
-  bounds.Width = rightLine - leftLine; // New width
-
-  return bounds;
+  m_size  = m_newsize;
+  m_count = 0;
+  return true;
 }
 
-/// <summary>
-/// Scans a line in the frame, producing R,G and B histograms
-/// </summary>
-/// <param name="line"> The line to scan</param>
-/// <param name="start"> How far into the line to start scan (to avoid logos etc)</param>
-/// <param name="end"> How far into the line to stop the scan (to avoid logos etc) </param>
-/// <param name="horizontal"> Decides if this is a horizontal line scan (or vertical) </param>
-void CBlackbarDetection::ScanLine(int line, int start, int end, bool horizontal)
+//only the middle of the line is checked, because there may be a logo in the corner
+static bool IsContent(CBitmap* bitmap, int line, bool horizontal)
 {
-
-	if(m_debug)
-  		Log("DBG ->  Scanning line %i",line);
-	
-	ResetHistograms();
-	
-  //Struct
-  Color c;
-
-	for (int p = start; p <= end; p++)
-	{
-	    if (horizontal) //horizontal line scan
-	    {
-	      c = bitmapInstance->GetPixel(p, line);
-	    }
-	    else //vertical line scan
-	    {
-	      c = bitmapInstance->GetPixel(line, p);
-	    }
-
-	    histR[0xff & c.R]++;
-	    histG[0xff & c.G]++;
-	    histB[0xff & c.B]++;
-	}
+  int size  = horizontal ? bitmap->GetXres() : bitmap->GetYres();
+  int start = size / 5;
+  int end   = size - start;
+  int noise = 0;
+  for (int i = start; i < end; i++)
+  {
+    Color c = horizontal ? bitmap->GetPixel(i, line) : bitmap->GetPixel(line, i);
+    int brightest = Max(Max((int)c.R, (int)c.G), (int)c.B);
+    if (brightest > MAXBLACK)
+      return true;
+    if (brightest >= MAXNOISE)
+      noise++;
+  }
+  return noise > (end - start) / 4;
 }
 
-/// <summary>
-/// Resets the RGB histograms
-/// </summary>
-void CBlackbarDetection::ResetHistograms()
+static int CountBlackLines(CBitmap* bitmap, bool horizontal, bool fromend, int limit)
 {
-  for (int i = 0; i < 256; i++)
-  {
-    histR[i] = 0;
-    histG[i] = 0;
-    histB[i] = 0;
-  }
+  int last = (horizontal ? bitmap->GetYres() : bitmap->GetXres()) - 1;
+  int count = 0;
+  while (count <= limit && !IsContent(bitmap, fromend ? last - count : count, horizontal))
+    count++;
+  return count;
 }
 
-/// <summary>
-/// Determines if the last line scanned was content or not
-/// </summary>
-/// <returns></returns>
-bool CBlackbarDetection::IsContent(int start, int end)
+static bool UpdateBars(CBlackbars& bars, CBitmap* bitmap, bool horizontal, int pictures)
 {
-  int maxR = 0;
-  int maxG = 0;
-  int maxB = 0;
-  int sumR = 0;
-  int sumG = 0;
-  int sumB = 0;
-
-  //Check for brightest pixel value
-  for (int i = 0; i < 256; i++)
-  {
-    if (histR[i] > 0 && i >= maxR)
-    {
-      maxR = i;
-    }
-    if (histG[i] > 0 && i >= maxG)
-    {
-      maxG = i;
-    }
-    if (histB[i] > 0 && i >= maxB)
-    {
-      maxB = i;
-    }
-    if (i >= minBrightnessTreshold)
-    {
-      sumR = sumR + histR[i];
-      sumG = sumG + histG[i];
-      sumB = sumB + histB[i];
-    }
-  }
-  //if (ViewModeSwitcher.currentSettings.verboseLog)
-  
-  if(m_debug)
-  	Log("DBG -> IsContent: Max : R %i, G %i, B %i", maxR, maxG, maxB);
-
-  //At least one pixel with brightness level over 'LBMaxBlackLevel' is found
-  if (maxR > maxBrightnessTreshold || maxG > maxBrightnessTreshold || maxB > maxBrightnessTreshold)
-  {
-    return true;
-  }
-
-  //if (ViewModeSwitcher.currentSettings.verboseLog)
-  if(m_debug)
-  	Log("DBG -> IsContent: Number of pixel above treshold : R %i, G %i, B %i", sumR, sumG, sumB);
-
-  //Over 25% of the pixels in the line are above the minimum brightness treshold
-  if (sumR > ((end - start) / 4) || sumG > ((end - start) / 4) || sumB > ((end - start) / 4))
-  {
-    return true;
-  }
-
-  //No content detected
-  return false;
+  int limit = (horizontal ? bitmap->GetYres() : bitmap->GetXres()) / MAXBAR;
+  return bars.Update(CountBlackLines(bitmap, horizontal, false, limit), CountBlackLines(bitmap, horizontal, true, limit), limit, pictures);
 }
 
-void CBlackbarDetection::DrawLine(int line, int start, int end, int color, bool horizontal)
+void CBlackbarDetection::Reset()
 {
-  for (int p = start; p <= end; p++)
-  {
-    if (horizontal) //horizontal line scan
-    {
-      bitmapInstance->SetPixel(p, line, color);
-    }
-    else //vertical line scan
-    {
-      bitmapInstance->SetPixel(line, p, color);
-    }
-  }
+  m_horizontal.Reset();
+  m_vertical.Reset();
+}
+
+bool CBlackbarDetection::UpdateHorizontal(CBitmap* bitmap, int pictures)
+{
+  return UpdateBars(m_horizontal, bitmap, true, pictures);
+}
+
+bool CBlackbarDetection::UpdateVertical(CBitmap* bitmap, int pictures)
+{
+  return UpdateBars(m_vertical, bitmap, false, pictures);
 }

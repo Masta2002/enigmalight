@@ -37,6 +37,7 @@
 #include "Util/Lock.h"
 #include "Util/Log.h"
 #include "Grabber/Grabber.h"
+#include "Grabber/VideoDevice.h"
 
 class CGuiServer; //Forward declaration
 
@@ -58,6 +59,7 @@ class CFrameGrabber
 
                 bool            m_noVideo;
                 bool            m_errorGiven;
+                bool            m_lostGiven;
                 bool            m_stateBlank;
 
                 int64_t         m_lastframe;                    // time of the last good picture
@@ -66,8 +68,11 @@ class CFrameGrabber
                 long double     m_measurements;
                 int             m_nrmeasurements;
                 long double     m_fps;     
-                int64_t         m_grabtime;                     // time grab needed, sum of m_grabs pictures
+                int64_t         m_grabtime;                     // time the pictures needed, sum of m_grabs pictures
+                int64_t         m_slowest;
                 int             m_grabs;
+                int64_t         m_speedstart;
+                int64_t         m_speedtime;                    // until the next line in the log
 
                 CTimer          m_timer;                                   // our timer
                 std::string     m_error;                        // latest error
@@ -76,11 +81,19 @@ class CFrameGrabber
 
 	private:
                 bool            isStopped();
-                bool            runGrab();
+                void            ResetSpeed();
+                void            LogSpeed(int64_t needed, int xres, int yres);
+                bool            runGrab(int size);
+                bool            readGrab(int size, int& xres, int& yres);
+                bool            readPicture(int& xres, int& yres);
 
                 std::vector<unsigned char> m_buffer;            // output of grab
                 std::vector<unsigned char> m_rgb;
                 CHdrColor       m_hdrcolor;
+                CVideoDevice    m_device;
+                bool            m_isdirect;                     // the last picture is from the video device
+                int             m_devicefails;                  // only the grab program had a picture
+                int64_t         m_devicepause;                  // the video device is not used before this time
 
 };
 

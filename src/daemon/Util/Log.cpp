@@ -1,8 +1,11 @@
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <fstream>
+#include <dirent.h>
 #include <stdlib.h>
+#include <string.h>
 #include <iostream>
 #include <string>
 #include <sys/stat.h>
@@ -56,12 +59,49 @@ string GetStrTime()
   return buff;
 }
 
-bool InitLog(string filename, ofstream& logfile)
+//number of logs that are kept, with the new one. /tmp is in the memory
+#define KEEPLOGS 5
+
+//deletes the logs with the oldest changes
+static void RemoveOldLogs(const string& directory, const string& name)
+{
+  vector<pair<time_t, string> > files;
+  DIR* dir = opendir(directory.c_str());
+  if (dir == NULL)
+    return;
+  while (struct dirent* entry = readdir(dir))
+  {
+    string path = directory + entry->d_name;
+    struct stat info;
+    if (strncmp(entry->d_name, (name + "_").c_str(), name.length() + 1) == 0 && stat(path.c_str(), &info) == 0)
+      files.push_back(make_pair(info.st_mtime, path));
+  }
+  closedir(dir);
+
+  sort(files.begin(), files.end());
+  for (size_t i = 0; i + KEEPLOGS <= files.size(); i++)
+    remove(files[i].second.c_str());
+}
+
+//name_version_date_time.log, the plugin sets the version
+static string GetLogName(const string& name)
+{
+  time_t    now = time(NULL);
+  struct tm time;
+  localtime_r(&now, &time);
+  char date[40];
+  strftime(date, sizeof(date), "_%Y%m%d_%H%M%S.log", &time);
+
+  const char* version = getenv("ELIGHT_VERSION");
+  return name + (version && *version ? "_" + string(version) : "") + date;
+}
+
+bool InitLog(string name, ofstream& logfile)
 {
   //the plugin sets the folder that is chosen in its settings
   const char* logpath = getenv("ELIGHT_LOGPATH");
   string directory = logpath && *logpath ? string(logpath) + "/" : "/tmp/enigmalight/";  // NOSONAR
-  string fullpath = directory + filename;
+  string fullpath = directory + GetLogName(name);
 
   //try to make the directory the log goes in
   if (mkdir(directory.c_str(), S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) == -1)
@@ -74,13 +114,8 @@ bool InitLog(string filename, ofstream& logfile)
     }
   }
 
-  //we keep around 5 old logfiles
-  for (int i = 4; i > 0; i--)
-    rename(string(fullpath + ".old." + ToString(i)).c_str(), string(fullpath + ".old." + ToString(i + 1)).c_str());
+  RemoveOldLogs(directory, name);
 
-  rename(fullpath.c_str(), string(fullpath + ".old.1").c_str());
-
-  //open the logfile in append mode
   logfile.open(fullpath.c_str());
   if (logfile.fail())
   {

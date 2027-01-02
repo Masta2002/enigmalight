@@ -32,6 +32,7 @@
 #include "Util/TimeUtils.h"
 
 #include "Grabber/FrameGrabber.h"
+#include "Grabber/VideoDevice.h"
 #include "Effects/Effects.h"
 #include "Util/BlackbarDetection.h"
 
@@ -52,11 +53,11 @@ CGrabber::CGrabber(CGuiServer& g_guiserver, CEnigmaLight* g_enigmalight, CClient
 	m_delay         = 0;		// Video Delay	
 	m_blackbar_h	= false;	//
 	m_blackbar_v	= false;	//
-	m_vscan_depth	= 0;
-	m_hscan_depth	= 0;
 	m_blackbar_f	= 10;
 	m_picdump		= false;
 	m_manadjust		= false;
+	m_size			= 128;
+	m_source		= SOURCE_AUTO;
 }
 
 CGrabber::~CGrabber()
@@ -103,21 +104,11 @@ bool CGrabber::Run()
     	CBitmap* m_frameImage = new CBitmap((unsigned char*)malloc(2*2*4), 0, 0);
 
     	//
-    	// New blackbar object
-    	//
-    	CBlackbarDetection* blackbarDetector = new CBlackbarDetection(m_frameImage);
-
-    	//
     	// Setup the frameGrabber
     	//
     	m_framegrabber->Setup();
     	m_enigmalight->m_delayed.clear(); // no pictures from the last time
     	
-    	//
-    	// Constructor for blackbardetection
-    	//
-    	Bounds m_bounds;
-
     	//
         // GrabLoop
         //
@@ -137,7 +128,7 @@ bool CGrabber::Run()
 			//
 			// Detect blackbars
 			//
-			ProcessBlackbars(m_frameImage, blackbarDetector, m_bounds);
+			ProcessBlackbars(m_frameImage);
 
 			//
             // ProcessImage , get rgb pixels and at them info buffer
@@ -170,7 +161,6 @@ bool CGrabber::Run()
     	//
     	// Delete objects
     	//
-    	delete blackbarDetector;
     	delete m_framegrabber;
     	delete m_frameImage;
     }  
@@ -198,104 +188,36 @@ void CGrabber::SetScanRange(int width, int height)
 	m_enigmalight->SetScanRange(width, height);
 
 	// this also removed the depth of the blackbars
-	m_vscan_depth = 0;
-	m_hscan_depth = 0;
+	m_blackbars.Reset();
 }
 
-void CGrabber::ProcessBlackbars(CBitmap* m_frameImage, CBlackbarDetection* blackbarDetector, Bounds m_bounds)
+void CGrabber::ProcessBlackbars(CBitmap* bitmap)
 {
-	//
-	// Detect blackbars
-	//
-	if(m_blackbar_v || m_blackbar_h)
-		m_bounds = blackbarDetector->FindBounds(m_debug, m_picdump);
-		
-	//
-	// Set vertical scandepth
-	//
-	if(m_blackbar_h) //horizontal lines, top and bottom, depth is vertical
+	if (m_blackbar_h) // top and bottom, depth is vertical
 	{
-		if(m_bounds.Y > 4)
+		if (m_blackbars.UpdateHorizontal(bitmap, m_blackbar_f))
 		{
-
-			blackbarDetector->m_blackCounter_h += 1;
-		
-			if(blackbarDetector->m_blackCounter_h > m_blackbar_f)
-				blackbarDetector->m_blackCounter_h = m_blackbar_f;
-			
-			//Set scanning depth vertical
-			if(m_vscan_depth != m_bounds.Y and blackbarDetector->m_blackCounter_h == m_blackbar_f){
-				m_enigmalight->SetVscanDepth(m_bounds.Y);
-				m_vscan_depth = m_bounds.Y;
-			}
-
-		}else{
-
-			blackbarDetector->m_blackCounter_h -= 1;
-			
-			if(blackbarDetector->m_blackCounter_h < 0)
-				blackbarDetector->m_blackCounter_h = 0;
-
-			//Restore default scanning depth
-			if(m_vscan_depth != 0 and blackbarDetector->m_blackCounter_h == 0){
-				m_enigmalight->SetVscanDepth(0);
-				m_vscan_depth = 0;
-			}
+			m_enigmalight->SetVscanDepth(m_blackbars.GetTop());
+			Log("Blackbars top and bottom: %i of %i lines", m_blackbars.GetTop(), bitmap->GetYres());
 		}
 	}
-
-	//
-	//Set horizontal scandepth
-	//
-	if(m_blackbar_v) //vertical lines left and right, depth is horizontal
+	else if (m_blackbars.GetTop() != 0)
 	{
-		if(m_bounds.X > 4){	
-			//Set scanning depth horizontal
-
-			blackbarDetector->m_blackCounter_v += 1;
-		
-			if(blackbarDetector->m_blackCounter_v > m_blackbar_f)
-				blackbarDetector->m_blackCounter_v = m_blackbar_f;
-
-			if(m_hscan_depth != m_bounds.X and blackbarDetector->m_blackCounter_v == m_blackbar_f){
-				m_enigmalight->SetHscanDepth(m_bounds.X);
-				m_hscan_depth = m_bounds.X;
-			}
-		}
-		else{
-
-			blackbarDetector->m_blackCounter_v -= 1;
-			
-			if(blackbarDetector->m_blackCounter_v < 0)
-				blackbarDetector->m_blackCounter_v = 0;
-
-			//Restore default scanning depth
-			if(m_hscan_depth != 0 and blackbarDetector->m_blackCounter_v == 0){
-				m_enigmalight->SetHscanDepth(0);
-				m_hscan_depth = 0;
-			}					
-		}
+		m_enigmalight->SetVscanDepth(0);
+		m_blackbars.ResetHorizontal();
 	}
 
-	//
-	// Restore default scanning depth
-	//
-	if(!m_blackbar_h) //horizontal lines, top and bottom
+	if (m_blackbar_v) // left and right, depth is horizontal
 	{
-		if(m_vscan_depth != 0){
-			m_enigmalight->SetVscanDepth(0);
-			m_vscan_depth = 0;
-			blackbarDetector->m_blackCounter_h =0;
-		}	
-	}
-
-	if(!m_blackbar_v) //vertical lines left and right
-	{
-		if(m_hscan_depth != 0){
-			m_enigmalight->SetHscanDepth(0);
-			m_hscan_depth = 0;
-			blackbarDetector->m_blackCounter_v =0;
+		if (m_blackbars.UpdateVertical(bitmap, m_blackbar_f))
+		{
+			m_enigmalight->SetHscanDepth(m_blackbars.GetLeft());
+			Log("Blackbars left and right: %i of %i lines", m_blackbars.GetLeft(), bitmap->GetXres());
 		}
+	}
+	else if (m_blackbars.GetLeft() != 0)
+	{
+		m_enigmalight->SetHscanDepth(0);
+		m_blackbars.ResetVertical();
 	}
 }
-

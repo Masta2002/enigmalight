@@ -47,24 +47,33 @@
 
 using namespace std;
 
-//a picture of this size is enough, one pixel is less than one percent of the TV
-#define GRABSIZE     128
-
 //how long the last picture is kept when grab fails or needs longer
 #define GRABTIMEOUT  5000000LL
 
-//the speed is written to the log once, after this number of pictures
-#define SPEEDPICTURES 100
+//the speed is written to the log after the first time, later only from time to time
+#define FIRSTSPEED 10000000LL
+#define NEXTSPEED  300000000LL
+
+//a picture that needs longer is mentioned in the log, some receivers stop the video meanwhile
+#define SLOWPICTURE 300
+
+//after this number of pictures that only the grab program could deliver, the video device gets a pause.
+//That also happens for a moment while the channel is changed
+#define MAXDEVICEFAILS 3
+#define DEVICEPAUSE    5000000LL
 
 CFrameGrabber::CFrameGrabber(CGrabber* grabber) : m_grabber(grabber)
 {
 	m_old_3d_mode = 0;
 	m_noVideo     = true;
 	m_errorGiven  = false;
+	m_lostGiven   = false;
 	m_stateBlank  = false;
 	m_lastframe   = 0;
-	m_grabtime    = 0;
-	m_grabs       = 0;
+	m_isdirect    = false;
+	ResetSpeed();
+	m_devicefails = 0;
+	m_devicepause = 0;
 }
 
 CFrameGrabber::~CFrameGrabber() {}
@@ -77,7 +86,12 @@ void CFrameGrabber::Setup()
 		Log("Debug mode: enabled");
 
 	m_errorGiven = false;
+	m_lostGiven  = false;
 	m_fps        = 0;
+	m_devicefails = 0;
+	m_devicepause = 0;
+	ResetSpeed();
+	m_device.LogSupport();
 
 	//Set fps counters, updateInfo() uses them in every mode
 	m_lastupdate      = GetTimeSec<long double>();
@@ -93,7 +107,7 @@ bool CFrameGrabber::isStopped()
 }
 
 //starts grab and reads its output into m_buffer
-bool CFrameGrabber::runGrab()
+bool CFrameGrabber::runGrab(int width)
 {
 	int outpipe[2];
 	if (pipe2(outpipe, O_CLOEXEC) == -1)
@@ -103,7 +117,7 @@ bool CFrameGrabber::runGrab()
 	}
 
 	char size[16];
-	snprintf(size, sizeof(size), "%i", GRABSIZE);
+	snprintf(size, sizeof(size), "%i", width);
 
 	pid_t pid = fork();
 	if (pid == -1)
@@ -159,12 +173,74 @@ bool CFrameGrabber::runGrab()
 	return complete && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
+bool CFrameGrabber::readGrab(int size, int& xres, int& yres)
+{
+	return runGrab(size) && ReadBmp(m_buffer.empty() ? NULL : &m_buffer[0], m_buffer.size(), size, m_rgb, xres, yres);
+}
+
+//reads a picture into m_rgb, from the video device if that is possible
+bool CFrameGrabber::readPicture(int& xres, int& yres)
+{
+	int size = m_grabber->m_size;
+	bool direct = m_device.IsUsed(m_grabber->m_source) && GetTimeUs() >= m_devicepause;
+	bool found  = direct && m_device.Read(size, m_rgb, xres, yres);
+	bool isdirect = found;
+	if (!found)
+	{
+		m_device.Close();
+		found = readGrab(size, xres, yres);
+		if (found && direct && ++m_devicefails >= MAXDEVICEFAILS)
+		{
+			if (m_devicefails == MAXDEVICEFAILS)
+				Log("The video device has no picture, grab is used until it has one");
+			m_devicepause = GetTimeUs() + DEVICEPAUSE;
+		}
+	}
+	if (found && isdirect)
+		m_devicefails = 0;
+
+	if (found && isdirect != m_isdirect)
+	{
+		//measure the speed again
+		m_isdirect = isdirect;
+		ResetSpeed();
+	}
+	return found;
+}
+
+void CFrameGrabber::ResetSpeed()
+{
+	m_grabtime   = 0;
+	m_slowest    = 0;
+	m_grabs      = 0;
+	m_speedstart = GetTimeUs();
+	m_speedtime  = FIRSTSPEED;
+}
+
+void CFrameGrabber::LogSpeed(int64_t needed, int xres, int yres)
+{
+	m_grabtime += needed;
+	m_slowest = Max(m_slowest, needed);
+	m_grabs++;
+	int64_t time = GetTimeUs() - m_speedstart;
+	if (time < m_speedtime)
+		return;
+
+	const char* source = m_isdirect ? "the video device" : "grab";
+	int average = m_grabtime / m_grabs / 1000;
+	Log("Speed: %.1f FPS, %s needs %i ms for %ix%i, the slowest picture %i ms", m_grabs * 1000000.0 / time, source, average, xres, yres, (int)(m_slowest / 1000));
+	if (average > SLOWPICTURE)
+		Log("WARNING: %s is slow on this receiver, the lights react late and the video may stop while a picture is read", source);
+	ResetSpeed();
+	m_speedtime = NEXTSPEED;
+}
+
 //Returns false if there is no new picture. m_noVideo is only set if that lasts longer, so the lights don't flicker
 bool CFrameGrabber::grabFrame(CBitmap* bitmap)
 {
 	int xres, yres;
 	int64_t start = GetTimeUs();
-	if (runGrab() && ReadBmp(m_buffer.empty() ? NULL : &m_buffer[0], m_buffer.size(), GRABSIZE, m_rgb, xres, yres))
+	if (readPicture(xres, yres))
 	{
 		if (bitmap->GetXres() != xres || bitmap->GetYres() != yres)
 			bitmap->SetData((unsigned char*)malloc(xres * yres * 4), xres, yres);
@@ -173,23 +249,23 @@ bool CFrameGrabber::grabFrame(CBitmap* bitmap)
 		memcpy(bitmap->m_data, &m_rgb[0], m_rgb.size());
 		m_lastframe = GetTimeUs();
 		m_noVideo   = false;
-		if (m_grabs < SPEEDPICTURES)
-		{
-			m_grabtime += m_lastframe - start;
-			if (++m_grabs == SPEEDPICTURES)
-				Log("Speed: %.1Lf FPS, grab needs %i ms", m_fps, (int)(m_grabtime / SPEEDPICTURES / 1000));
-		}
+		LogSpeed(m_lastframe - start, xres, yres);
 		return true;
 	}
 
 	if (!isStopped())
 	{
 		if (!m_errorGiven)
-			LogError("grab: no picture (%zu bytes)", m_buffer.size());
+			Log("No picture at the moment, that is normal after a channel change");
 		m_errorGiven = true;
 		USleep(200000LL, &m_grabber->m_stop);
 	}
 	m_noVideo = GetTimeUs() - m_lastframe > GRABTIMEOUT;
+	if (m_noVideo && !m_lostGiven && !isStopped())
+	{
+		LogError("grab: no picture for %i seconds (%zu bytes)", (int)(GRABTIMEOUT / 1000000), m_buffer.size());
+		m_lostGiven = true;
+	}
 	return false;
 }
 
@@ -221,6 +297,7 @@ bool CFrameGrabber::CheckRes(CBitmap* bitmap)
 	}
 	m_stateBlank = false;
 	m_errorGiven = false;
+	m_lostGiven  = false;
 
 	int xres = bitmap->GetXres();
 	int yres = bitmap->GetYres();
